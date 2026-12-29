@@ -1,3 +1,4 @@
+#include "Demos/Sprites.h"
 #include "Demos/TexturedCube.h"
 
 #include <Engine.h>
@@ -6,6 +7,7 @@
 #include <imgui.h>
 
 #include <array>
+#include <format>
 
 using namespace Engine;
 
@@ -24,6 +26,7 @@ static Layer& Start(Application& application)
 
 static constexpr std::array Demos = {
 	Demo{ "cube", Start<TexturedCube> },
+	Demo{ "sprites", Start<Sprites> },
 };
 
 // Lets the user choose a demo. The argument "--demo NAME" does the same.
@@ -80,7 +83,7 @@ class DemoMenu : public Layer
 					return i;
 			}
 			if (!name.empty())
-				ENGINE_WARN("There is no demo called '{}'.", name);
+				ENGINE_ERROR("There is no demo called '{}'.", name);
 			return 0;
 		}
 
@@ -101,6 +104,10 @@ Scope<Application> Engine::CreateApplication(const CommandLine& arguments)
 	ApplicationSpecification specification;
 	specification.Name = "Sandbox";
 	specification.Arguments = arguments;
+	specification.ArgumentHelp = "  --demo NAME        start with this demo:";
+	for (const Demo& demo : Demos)
+		specification.ArgumentHelp += std::format(" {}", demo.Name);
+	specification.ArgumentHelp += "\n";
 
 	auto application = CreateScope<Application>(specification);
 	application->PushOverlay<DemoMenu>(arguments.GetValue("--demo").value_or(""));

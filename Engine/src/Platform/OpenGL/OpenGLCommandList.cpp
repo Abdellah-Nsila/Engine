@@ -1,7 +1,6 @@
 #include "enginepch.h"
 #include "Platform/OpenGL/OpenGLCommandList.h"
 #include "Engine/Core/Assert.h"
-#include "Engine/Core/Window.h"
 #include "Platform/OpenGL/OpenGLDevice.h"
 
 namespace Engine
@@ -68,8 +67,8 @@ namespace Engine
 
 		const auto* target = static_cast<const OpenGLFramebuffer*>(pass.Target);
 		m_IsWindow = !target;
-		const uint32_t width = target ? target->GetWidth() : m_Device.GetWindow().GetFramebufferWidth();
-		m_TargetHeight = target ? target->GetHeight() : m_Device.GetWindow().GetFramebufferHeight();
+		const glm::uvec2 size = target ? glm::uvec2(target->GetWidth(), target->GetHeight()) : m_Device.GetWindowSize();
+		m_TargetHeight = size.y;
 		glBindFramebuffer(GL_DRAW_FRAMEBUFFER, target ? target->GetId() : 0);
 
 		// Our textures start with the top row, so that is how we draw into them. The window of
@@ -80,7 +79,7 @@ namespace Engine
 		// never does, because the last pass of the renderer already writes sRGB.
 		SetCapability(m_State.SrgbTarget, GL_FRAMEBUFFER_SRGB, target && target->HasSrgbColor());
 		SetCapability(m_State.Scissor, GL_SCISSOR_TEST, false);
-		SetViewport(0, 0, width, m_TargetHeight);
+		SetViewport(0, 0, size.x, size.y);
 		Clear(pass);
 	}
 

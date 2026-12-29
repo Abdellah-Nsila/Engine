@@ -28,13 +28,13 @@ namespace Engine
 			void EndFrame() override;
 			void Present() override;
 			CommandList& GetCommandList() override { return m_CommandList; }
+			glm::uvec2 GetWindowSize() const override;
 			Image ReadWindow() override;
 
 			// For the command list
 			void BeginPassTiming(std::string_view name);
 			void EndPassTiming();
 			[[nodiscard]] const OpenGLTracker& GetTracker() const { return *m_Tracker; }
-			[[nodiscard]] const Window& GetWindow() const { return m_Window; }
 
 		private:
 			// The processor prepares one frame while the GPU draws the one before. More

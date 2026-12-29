@@ -7,6 +7,8 @@
 namespace Engine
 {
 
+	class Font;
+
 	// What all renderers share. The application starts and stops it.
 	class Renderer
 	{
@@ -18,6 +20,8 @@ namespace Engine
 
 			// One white pixel, for materials without an image.
 			[[nodiscard]] static const Ref<Texture>& GetWhiteTexture();
+			// Roboto Medium. The first call loads it.
+			[[nodiscard]] static const Ref<Font>& GetDefaultFont();
 
 			// Draws an image over the whole window. This is the last step of a frame. RGBA8
 			// images are copied as they are. All others contain linear light, which is converted

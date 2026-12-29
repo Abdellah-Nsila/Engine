@@ -61,9 +61,39 @@ cmake --build --preset debug --target MyGame
 ./build/debug/bin/MyGame
 ```
 
+## 2. Draw something and move it
+
+Replace the layer with this one. The keys A and D move the square:
+
+```cpp
+class GameLayer : public Layer
+{
+	public:
+		void OnUpdate(Timestep timestep) override
+		{
+			const float direction = float(Input::IsKeyDown(Key::D)) - float(Input::IsKeyDown(Key::A));
+			m_Position.x += direction * 5.0f * timestep; // 5 meters per second, at any frame rate
+
+			m_Renderer.Begin(m_Camera, { .ClearColor = Color::Hex(0x203040) });
+			m_Renderer.DrawRectangle({ .Position = m_Position }, { .Color = Color::Hex(0xF0A030), .CornerRadius = 0.2f });
+			m_Renderer.DrawText(
+				*Renderer::GetDefaultFont(), "Press A and D", { 0.0f, 3.0f }, { .Alignment = TextAlignment::Center });
+			m_Renderer.End();
+		}
+
+	private:
+		Renderer2D m_Renderer;
+		Camera2D m_Camera; // Shows 10 meters from bottom to top
+		glm::vec2 m_Position = { 0.0f, 0.0f };
+};
+```
+
+Images, animations and more shapes: [2D renderer](docs/features/renderer2d.md).
+
 ## Next steps
 
 - [Application and layers](docs/features/application.md)
 - [Input](docs/features/input.md)
+- [2D renderer](docs/features/renderer2d.md)
 - [Graphics interface](docs/features/graphics.md) and [shaders](docs/features/shaders.md)
 - [Finding problems](docs/features/debugging.md)

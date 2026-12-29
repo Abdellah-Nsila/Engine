@@ -27,3 +27,16 @@ function(engine_add_app target)
 	engine_target_options(${target})
 	install(TARGETS ${target} RUNTIME DESTINATION . COMPONENT Applications)
 endfunction()
+
+# Adds a test that runs an app for a moment. It fails if the app reports an error.
+# usage: engine_test_app(<app> <name of the test> <argument>...)
+function(engine_test_app app name)
+	if(NOT ENGINE_BUILD_TESTS)
+		return()
+	endif()
+	add_test(NAME "${app}: ${name}" COMMAND ${app} --headless --frames 30 ${ARGN})
+	set_tests_properties("${app}: ${name}" PROPERTIES
+		FAIL_REGULAR_EXPRESSION "(error|critical): "
+		ENVIRONMENT "LSAN_OPTIONS=suppressions=${CMAKE_SOURCE_DIR}/Tests/lsan.supp"
+	)
+endfunction()

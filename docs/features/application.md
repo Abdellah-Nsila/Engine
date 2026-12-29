@@ -53,6 +53,7 @@ Every application understands these, which makes automatic tests possible:
 
 | Argument | Effect |
 |---|---|
+| `--help` | Show all arguments, also the ones of the program itself |
 | `--frames N` | Close after N frames. Each frame counts as 1/60 of a second |
 | `--screenshot file.png` | Save the last frame |
 | `--headless` | Do not show a window |

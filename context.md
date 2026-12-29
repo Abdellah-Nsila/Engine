@@ -5,7 +5,7 @@ Status and history are in [PROGRESS.md](PROGRESS.md).
 
 ## Where we are
 
-- Branch: `feat/m2-graphics-interface`. Next branch: `feat/m3-renderer-2d`.
+- Branch: `feat/m3-renderer-2d`. Next branch: `feat/m4-renderer-3d`.
 
 ## How to continue
 
@@ -44,6 +44,9 @@ LSAN_OPTIONS=suppressions=Tests/lsan.supp ./build/asan/bin/Sandbox --frames 60
 - Mesa also reports shader compile errors through the debug callback. We skip those.
 - The GPU lowers its clock when it has little to do, so times of a light scene look too high.
 - Dear ImGui 1.93 changed `ImDrawList`: `AddLine` no longer adds half a pixel, and closed shapes draw their border inside.
+- `glfwSwapBuffers` of the headless window does not send work to the GPU. `Device::Present` calls `glFlush`,
+  or two frames would run together and the frame times would be wrong.
+- `dist` and `debug` images can differ by one step of brightness in a few pixels, because of rounding.
 - Glad is version 1 (0.1.36), so the loader function is `gladLoadGLLoader`.
 - The GPU has no bindless textures (`GL_ARB_bindless_texture`). It has S3TC, ASTC, anisotropic filtering,
   shader draw parameters and subgroups.

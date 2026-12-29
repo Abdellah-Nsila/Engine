@@ -31,16 +31,11 @@ namespace Engine
 			bool EnableImGui = true;
 			float FixedUpdatesPerSecond = 120.0f;
 
-			// Every application understands these arguments, so it can be tested without a user:
-			//   --frames N         close after N frames; each frame counts as 1/60 of a second
-			//   --screenshot FILE  save the last frame as a PNG; without --frames this is frame 60
-			//   --headless         do not show a window
-			//   --size WxH         size of the window
-			//   --no-vsync         do not wait for the monitor
-			//   --overlay          show the debug overlay, the same as pressing F3
-			//   --stats            print the speed at the end
-			//   --graphics-debug   report wrong use of the graphics driver; always on in debug builds
+			// Every application understands some arguments, so it can be tested without a user.
+			// Start it with --help to see them.
 			CommandLine Arguments;
+			// Describes the arguments that only your program has. Shown by --help.
+			std::string ArgumentHelp;
 	};
 
 	// Owns the window and the main loop. Your game goes into layers:

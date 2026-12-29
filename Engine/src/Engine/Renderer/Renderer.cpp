@@ -1,7 +1,9 @@
 #include "enginepch.h"
 #include "Engine/Renderer/Renderer.h"
 #include "Engine/Core/Assert.h"
+#include "Engine/Core/FileSystem.h"
 #include "Engine/RHI/Device.h"
+#include "Engine/Renderer/Font.h"
 
 namespace Engine
 {
@@ -13,6 +15,7 @@ namespace Engine
 		{
 				ShaderLibrary Shaders;
 				Ref<Texture> White;
+				Ref<Font> DefaultFont;
 				Ref<Pipeline> CopyEncoded;
 				Ref<Pipeline> CopyLinear;
 		};
@@ -57,6 +60,13 @@ namespace Engine
 	const Ref<Texture>& Renderer::GetWhiteTexture()
 	{
 		return s_Data->White;
+	}
+
+	const Ref<Font>& Renderer::GetDefaultFont()
+	{
+		if (!s_Data->DefaultFont)
+			s_Data->DefaultFont = Font::Load(FileSystem::GetAssetPath("engine/fonts/Roboto-Medium.ttf"));
+		return s_Data->DefaultFont;
 	}
 
 	void Renderer::DrawToWindow(const Ref<const Texture>& image)

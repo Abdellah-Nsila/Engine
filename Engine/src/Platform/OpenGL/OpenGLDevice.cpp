@@ -201,6 +201,9 @@ namespace Engine
 	void OpenGLDevice::Present()
 	{
 		ENGINE_PROFILE_FUNCTION();
+		// A headless window does not send the work to the GPU when it swaps. The GPU would then
+		// get two frames at once, and every second frame would wait for both.
+		glFlush();
 		m_Window.SwapBuffers();
 	}
 
@@ -237,10 +240,15 @@ namespace Engine
 		}
 	}
 
+	glm::uvec2 OpenGLDevice::GetWindowSize() const
+	{
+		return { m_Window.GetFramebufferWidth(), m_Window.GetFramebufferHeight() };
+	}
+
 	Image OpenGLDevice::ReadWindow()
 	{
-		const uint32_t width = m_Window.GetFramebufferWidth();
-		const uint32_t height = m_Window.GetFramebufferHeight();
+		const uint32_t width = GetWindowSize().x;
+		const uint32_t height = GetWindowSize().y;
 		Image image(width, height, 3);
 		glBindFramebuffer(GL_READ_FRAMEBUFFER, 0);
 		glPixelStorei(GL_PACK_ALIGNMENT, 1);

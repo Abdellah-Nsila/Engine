@@ -72,7 +72,7 @@ cmake --install build/dist --component Applications --prefix MyFolder
 
 - [Guide](GUIDE.md): your first application
 - Features: [application and layers](docs/features/application.md), [input](docs/features/input.md),
-  [graphics interface](docs/features/graphics.md), [shaders](docs/features/shaders.md),
-  [finding problems](docs/features/debugging.md)
+  [2D renderer](docs/features/renderer2d.md), [graphics interface](docs/features/graphics.md),
+  [shaders](docs/features/shaders.md), [finding problems](docs/features/debugging.md)
 - [Architecture](docs/ARCHITECTURE.md): structure and decisions
 - [Dependencies](docs/DEPENDENCIES.md): libraries, versions and licenses

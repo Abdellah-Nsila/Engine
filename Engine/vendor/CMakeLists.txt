@@ -51,13 +51,15 @@ target_include_directories(ImGui SYSTEM PUBLIC imgui imgui/backends imgui/misc/c
 target_compile_definitions(ImGui PUBLIC IMGUI_DISABLE_OBSOLETE_FUNCTIONS)
 target_link_libraries(ImGui PRIVATE glfw ${CMAKE_DL_LIBS})
 
-# --- stb: image files -----------------------------------------------------------
+# --- stb: image files and fonts -------------------------------------------------
 # These are single-header libraries, so we generate the source file that compiles them.
 file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/stb.c" CONTENT [[
 #define STB_IMAGE_IMPLEMENTATION
 #define STB_IMAGE_WRITE_IMPLEMENTATION
+#define STB_TRUETYPE_IMPLEMENTATION
 #include <stb_image.h>
 #include <stb_image_write.h>
+#include <stb_truetype.h>
 ]])
 add_library(Stb STATIC "${CMAKE_CURRENT_BINARY_DIR}/stb.c")
 target_include_directories(Stb SYSTEM PUBLIC stb)

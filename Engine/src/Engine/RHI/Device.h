@@ -16,6 +16,8 @@
 #include <string>
 #include <vector>
 
+#include <glm/vec2.hpp>
+
 namespace Engine
 {
 
@@ -107,6 +109,9 @@ namespace Engine
 			// Shows the finished frame in the window.
 			virtual void Present() = 0;
 			[[nodiscard]] virtual CommandList& GetCommandList() = 0;
+
+			// In pixels
+			[[nodiscard]] virtual glm::uvec2 GetWindowSize() const = 0;
 
 			// The current content of the window. Waits for the GPU.
 			[[nodiscard]] virtual Image ReadWindow() = 0;

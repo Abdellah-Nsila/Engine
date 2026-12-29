@@ -10,6 +10,7 @@
 #include "Engine/Core/Input.h"
 #include "Engine/Core/Layer.h"
 #include "Engine/Core/Log.h"
+#include "Engine/Core/Random.h"
 #include "Engine/Core/Timer.h"
 #include "Engine/Core/Timestep.h"
 #include "Engine/Core/UUID.h"
@@ -22,8 +23,13 @@
 
 #include "Engine/RHI/Device.h"
 
+#include "Engine/Renderer/Camera2D.h"
+#include "Engine/Renderer/Color.h"
+#include "Engine/Renderer/Font.h"
 #include "Engine/Renderer/Image.h"
 #include "Engine/Renderer/Projection.h"
 #include "Engine/Renderer/Renderer.h"
+#include "Engine/Renderer/Renderer2D.h"
+#include "Engine/Renderer/Sprite.h"
 
 #include "Engine/Debug/Profile.h"

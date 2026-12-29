@@ -15,7 +15,7 @@ Dependencies go one way only. The engine never includes editor or game code.
 |---|---|
 | `Core/` | Application, layers, events, input, time, log, files |
 | `RHI/` | The graphics interface: device, buffers, textures, pipelines, passes |
-| `Renderer/` | What draws with it: shader files, images, projections |
+| `Renderer/` | What draws with it: the 2D renderer, cameras, fonts, shader files, images |
 | `ImGui/` | Connects Dear ImGui to the application |
 | `Debug/` | Profiler marks, speed statistics, the debug overlay |
 
@@ -51,6 +51,14 @@ A third would add delay between the gamepad and the picture.
 
 **State is cached in the command list**, so renderers can set everything and pay only for
 changes. Deleting any object clears the cache, because OpenGL reuses the numbers of objects.
+
+**The 2D renderer sends one small record per picture**, and the vertex shader makes the four
+corners. Shapes, sprites and text share one shader, so they can share a draw call in any
+order. A `switch` in the shader chooses between 16 images, because the GPU has no way to
+use an unlimited number of them.
+
+**Letters are stored as distances to their edge.** One image then gives sharp text at all
+sizes, with outlines and glow for free. Normal letter images would need one per size.
 
 **Dear ImGui draws with its official OpenGL backend**, not through our interface. It is
 maintained by others, and a new graphics API gets its own official backend.

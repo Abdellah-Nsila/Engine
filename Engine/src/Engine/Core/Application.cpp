@@ -14,6 +14,7 @@
 
 #include <charconv>
 #include <cstdio>
+#include <cstdlib>
 
 namespace Engine
 {
@@ -21,6 +22,18 @@ namespace Engine
 	// A longer frame is treated as a pause, such as a breakpoint or a sleeping computer.
 	static constexpr float MaxFrameTime = 0.25f;
 	static constexpr float AutomatedFrameTime = 1.0f / 60.0f;
+
+	static constexpr const char* ArgumentHelp = R"(Arguments of every program:
+  --help             show this text
+  --frames N         close after N frames; each frame counts as 1/60 of a second
+  --screenshot FILE  save the last frame as a PNG image; without --frames this is frame 60
+  --headless         do not show a window
+  --size WxH         size of the window, for example 1920x1080
+  --no-vsync         do not wait for the monitor
+  --overlay          show the speed, the same as pressing F3
+  --stats            print the speed at the end
+  --graphics-debug   report wrong use of the graphics driver; always on in debug builds
+)";
 
 	Application* Application::s_Instance = nullptr;
 
@@ -76,6 +89,15 @@ namespace Engine
 	void Application::ReadArguments()
 	{
 		const CommandLine& arguments = m_Specification.Arguments;
+
+		if (arguments.Has("--help"))
+		{
+			if (!m_Specification.ArgumentHelp.empty())
+				std::printf(
+					"Arguments of %s:\n%s\n", m_Specification.Name.c_str(), m_Specification.ArgumentHelp.c_str());
+			std::fputs(ArgumentHelp, stdout);
+			std::exit(EXIT_SUCCESS);
+		}
 
 		m_IsHeadless = arguments.Has("--headless");
 		m_PrintStatistics = arguments.Has("--stats");

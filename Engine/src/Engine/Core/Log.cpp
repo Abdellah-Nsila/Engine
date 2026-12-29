@@ -32,7 +32,7 @@ namespace Engine
 			return;
 
 		auto sink = std::make_shared<spdlog::sinks::stdout_color_sink_mt>();
-		sink->set_pattern("%^[%T] %n: %v%$");
+		sink->set_pattern("%^[%T] %n %l: %v%$");
 
 		s_EngineLogger = std::make_shared<spdlog::logger>("ENGINE", sink);
 		s_AppLogger = std::make_shared<spdlog::logger>("APP", sink);

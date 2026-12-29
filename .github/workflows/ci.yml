@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        preset: [debug, asan, release]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build ccache mold clang-format \
+            libgl1-mesa-dev libegl1-mesa-dev libgl1-mesa-dri libx11-dev libxrandr-dev \
+            libxinerama-dev libxcursor-dev libxi-dev libxfixes-dev libwayland-dev \
+            libxkbcommon-dev wayland-protocols pkg-config
+
+      - uses: actions/cache@v4
+        with:
+          path: build/.ccache
+          key: ccache-${{ matrix.preset }}-${{ github.sha }}
+          restore-keys: ccache-${{ matrix.preset }}-
+
+      # Compilers on the runner differ from the ones we develop with, so a new
+      # warning there must not fail the build.
+      - name: Configure
+        run: cmake --preset ${{ matrix.preset }} -DENGINE_WARNINGS_AS_ERRORS=OFF
+
+      - name: Build
+        run: cmake --build --preset ${{ matrix.preset }}
+
+      - name: Test
+        run: ctest --preset ${{ matrix.preset }}

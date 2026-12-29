@@ -1,0 +1,29 @@
+cmake_minimum_required(VERSION 3.25)
+
+project(Engine
+	VERSION 0.1.0
+	DESCRIPTION "A C++ game engine for 3D and 2D games"
+	LANGUAGES C CXX
+)
+
+if(CMAKE_SOURCE_DIR STREQUAL CMAKE_BINARY_DIR)
+	message(FATAL_ERROR "Build in a separate folder. Use a preset: cmake --preset debug")
+endif()
+
+option(ENGINE_BUILD_TESTS "Build the unit and rendering tests" ON)
+option(ENGINE_SANITIZE "Enable the address and undefined behaviour sanitizers" OFF)
+option(ENGINE_DIST "Shipping build: no asserts, no logs, no profiler" OFF)
+option(ENGINE_WARNINGS_AS_ERRORS "Treat warnings in our own code as errors" OFF)
+set(ENGINE_CPU_BASELINE "x86-64-v3" CACHE STRING "Value for -march. Empty means the compiler default")
+
+list(APPEND CMAKE_MODULE_PATH "${CMAKE_SOURCE_DIR}/cmake")
+include(Toolchain)
+include(EngineTargets)
+
+add_subdirectory(Engine)
+add_subdirectory(Sandbox)
+
+if(ENGINE_BUILD_TESTS)
+	enable_testing()
+	add_subdirectory(Tests)
+endif()

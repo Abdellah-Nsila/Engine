@@ -1,0 +1,60 @@
+{
+	"version": 6,
+	"cmakeMinimumRequired": { "major": 3, "minor": 25, "patch": 0 },
+	"configurePresets": [
+		{
+			"name": "base",
+			"hidden": true,
+			"generator": "Ninja",
+			"binaryDir": "${sourceDir}/build/${presetName}"
+		},
+		{
+			"name": "debug",
+			"displayName": "Debug: asserts and symbols",
+			"inherits": "base",
+			"cacheVariables": {
+				"CMAKE_BUILD_TYPE": "Debug",
+				"ENGINE_WARNINGS_AS_ERRORS": "ON"
+			}
+		},
+		{
+			"name": "asan",
+			"displayName": "Debug with address and undefined behaviour sanitizers",
+			"inherits": "debug",
+			"cacheVariables": { "ENGINE_SANITIZE": "ON" }
+		},
+		{
+			"name": "release",
+			"displayName": "Release: optimized, profiler available",
+			"inherits": "base",
+			"cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
+		},
+		{
+			"name": "dist",
+			"displayName": "Dist: for players, no asserts, logs or profiler",
+			"inherits": "base",
+			"cacheVariables": {
+				"CMAKE_BUILD_TYPE": "Release",
+				"ENGINE_DIST": "ON",
+				"ENGINE_BUILD_TESTS": "OFF"
+			}
+		}
+	],
+	"buildPresets": [
+		{ "name": "debug", "configurePreset": "debug", "jobs": 4 },
+		{ "name": "asan", "configurePreset": "asan", "jobs": 4 },
+		{ "name": "release", "configurePreset": "release", "jobs": 4 },
+		{ "name": "dist", "configurePreset": "dist", "jobs": 4 }
+	],
+	"testPresets": [
+		{
+			"name": "test-base",
+			"hidden": true,
+			"output": { "outputOnFailure": true },
+			"execution": { "jobs": 4, "timeout": 120, "noTestsAction": "error" }
+		},
+		{ "name": "debug", "configurePreset": "debug", "inherits": "test-base" },
+		{ "name": "asan", "configurePreset": "asan", "inherits": "test-base" },
+		{ "name": "release", "configurePreset": "release", "inherits": "test-base" }
+	]
+}

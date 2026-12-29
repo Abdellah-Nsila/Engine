@@ -1,4 +1,5 @@
 #include <Engine.h>
+#include <Engine/EntryPoint.h>
 #include <glm/glm.hpp>
 
 namespace Engine

@@ -9,7 +9,7 @@
 extern Engine::Application* Engine::CreateApplication();
 
 #ifdef ENGINE_PLATFORM_LINUX
-	int	main(int argc, char** argv)
+	int	main()
 	{
 		Engine::Log::Init();
 		ENGINE_CORE_WARN("Initialize Log!");

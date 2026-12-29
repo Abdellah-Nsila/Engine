@@ -1,0 +1,8 @@
+# Leaks inside graphics drivers and system libraries, which we cannot fix.
+# Never add an entry for our own code.
+leak:libgallium
+leak:libEGL_mesa
+leak:libGLX_mesa
+leak:libdbus-1
+leak:libfontconfig
+leak:libdecor

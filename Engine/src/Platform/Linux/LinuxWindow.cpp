@@ -42,8 +42,8 @@ namespace Engine
 		glfwSetErrorCallback(GLFWErrorCallback);
 		if (!s_GLFWInitialized)
 		{
-			int	success = glfwInit();
-			s_GLFWInitialized = true;
+			s_GLFWInitialized = glfwInit() == GLFW_TRUE;
+			ENGINE_CORE_ASSERT(s_GLFWInitialized, "Failed to initialize GLFW!");
 		}
 
 		this->m_Window = glfwCreateWindow((int)props.Width, (int)props.Height, props.Title.c_str(), nullptr, nullptr);
@@ -79,7 +79,7 @@ namespace Engine
 		);
 
 		glfwSetKeyCallback(this->m_Window,
-			[](GLFWwindow* window, int key, int scancode, int action, int mods)
+			[](GLFWwindow* window, int key, int /*scancode*/, int action, int /*mods*/)
 			{
 				WindowData&	data = *(WindowData*)glfwGetWindowUserPointer(window);
 
@@ -119,7 +119,7 @@ namespace Engine
 			});
 
 		glfwSetMouseButtonCallback(this->m_Window,
-			[](GLFWwindow* window, int button, int action, int mods)
+			[](GLFWwindow* window, int button, int action, int /*mods*/)
 			{
 				WindowData&	data = *(WindowData*)glfwGetWindowUserPointer(window);
 

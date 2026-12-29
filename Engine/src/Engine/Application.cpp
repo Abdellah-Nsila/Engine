@@ -76,7 +76,7 @@ namespace Engine
 	}
 
 
-	bool	Application::OnWindowClose(WindowCloseEvent& e)
+	bool	Application::OnWindowClose(WindowCloseEvent&)
 	{
 		this->m_Running = false;
 		return true;

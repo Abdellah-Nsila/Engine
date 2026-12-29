@@ -1,0 +1,31 @@
+# Dependencies
+
+Every library is a Git submodule in `Engine/vendor/`, pinned to a release tag.
+We never edit third-party code.
+
+| Library | Version | License | Why we use it |
+|---|---|---|---|
+| [GLFW](https://github.com/glfw/glfw) | 3.5.1 | zlib | Windows, keyboard, mouse, gamepads. Works on X11 and Wayland, and can run with no window for tests |
+| [Glad](https://github.com/Dav1dde/glad) | 0.1.36, generated for GL 4.6 core | MIT, public domain output | Loads the OpenGL functions. The generated files are stored in this repo |
+| [GLM](https://github.com/g-truc/glm) | 1.0.3 | MIT | Vector and matrix math with the same names as GLSL |
+| [spdlog](https://github.com/gabime/spdlog) | 1.17.0 | MIT | Fast logging |
+| [Dear ImGui](https://github.com/ocornut/imgui) | 1.93.1-docking | MIT | Editor and debug windows |
+| [doctest](https://github.com/doctest/doctest) | 2.5.3 | MIT | Tests. Compiles faster than the alternatives |
+
+## Updating a library
+
+```bash
+cd Engine/vendor/GLFW
+git fetch --depth 1 origin tag 3.5.1
+git checkout 3.5.1
+cd -
+git add Engine/vendor/GLFW
+```
+
+Then update the table above, build every preset and run the tests.
+Always use a release tag, never the newest commit of a branch.
+
+## System libraries
+
+OpenGL, EGL, X11, Wayland and xkbcommon come from the Linux distribution.
+GLFW loads them when the program starts.

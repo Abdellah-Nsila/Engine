@@ -75,6 +75,7 @@ namespace Engine
 					std::optional<bool> DepthWrite;
 					std::optional<Compare> DepthCompare;
 					std::optional<std::pair<float, float>> DepthBias;
+					std::optional<bool> DepthClamp;
 					std::optional<Engine::Blend> Blend;
 					std::array<std::optional<BoundTexture>, BindGroup::MaxTextures> Textures;
 					std::array<std::optional<BoundBuffer>, BindGroup::MaxBuffers> UniformBuffers;

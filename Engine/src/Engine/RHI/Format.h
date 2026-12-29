@@ -38,12 +38,13 @@ namespace Engine
 		BC7SRGB,
 
 		// Depth
+		Depth16, // Enough for the shadow of a light that is far away, and half the size
 		Depth32F
 	};
 
 	[[nodiscard]] constexpr bool IsDepthFormat(TextureFormat format)
 	{
-		return format == TextureFormat::Depth32F;
+		return format == TextureFormat::Depth16 || format == TextureFormat::Depth32F;
 	}
 
 	[[nodiscard]] constexpr bool IsCompressedFormat(TextureFormat format)
@@ -65,7 +66,8 @@ namespace Engine
 			case TextureFormat::None: return 0;
 			case TextureFormat::R8: return 1;
 			case TextureFormat::RG8:
-			case TextureFormat::R16F: return 2;
+			case TextureFormat::R16F:
+			case TextureFormat::Depth16: return 2;
 			case TextureFormat::RGBA8:
 			case TextureFormat::SRGBA8:
 			case TextureFormat::RG16F:

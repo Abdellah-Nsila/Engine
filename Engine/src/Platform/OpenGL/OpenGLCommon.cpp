@@ -34,6 +34,7 @@ namespace Engine
 			case TextureFormat::BC5: return { GL_COMPRESSED_RG_RGTC2, 0, 0 };
 			case TextureFormat::BC7: return { GL_COMPRESSED_RGBA_BPTC_UNORM, 0, 0 };
 			case TextureFormat::BC7SRGB: return { GL_COMPRESSED_SRGB_ALPHA_BPTC_UNORM, 0, 0 };
+			case TextureFormat::Depth16: return { GL_DEPTH_COMPONENT16, GL_DEPTH_COMPONENT, GL_UNSIGNED_SHORT };
 			case TextureFormat::Depth32F: return { GL_DEPTH_COMPONENT32F, GL_DEPTH_COMPONENT, GL_FLOAT };
 		}
 		return { GL_RGBA8, GL_RGBA, GL_UNSIGNED_BYTE };
@@ -55,6 +56,7 @@ namespace Engine
 			case VertexFormat::UShort2Normalized: return { 2, GL_UNSIGNED_SHORT, true, false };
 			case VertexFormat::Short2Normalized: return { 2, GL_SHORT, true, false };
 			case VertexFormat::Short4Normalized: return { 4, GL_SHORT, true, false };
+			case VertexFormat::Int1010102Normalized: return { 4, GL_INT_2_10_10_10_REV, true, false };
 			case VertexFormat::UInt: return { 1, GL_UNSIGNED_INT, false, true };
 		}
 		return { 1, GL_FLOAT, false, false };

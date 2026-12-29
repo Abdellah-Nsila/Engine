@@ -5,7 +5,7 @@ Status and history are in [PROGRESS.md](PROGRESS.md).
 
 ## Where we are
 
-- Branch: `feat/m3-renderer-2d`. Next branch: `feat/m4-renderer-3d`.
+- Branch: `feat/m4-renderer-3d`. Next branch: `feat/m5-scenes`.
 
 ## How to continue
 
@@ -15,6 +15,29 @@ cmake --preset debug && cmake --build --preset debug -j4 && ctest --preset debug
 ```
 
 Then follow "Now" in PROGRESS.md.
+
+## Design of milestone 4
+
+`Renderer3D` works like `Renderer2D`: `Begin(camera, view settings)`, `DrawMesh`, `AddLight`, `End`. `End` does
+everything: cull, sort, upload, shadow passes, scene pass, effects, output to the window or an RGBA8 image.
+
+- **Relative to the camera**: all matrices for the GPU have the camera at the origin. Keeps precision in large worlds.
+- **Objects**: 64 bytes each (three rows of the transform, one color) in a storage buffer. Every pass has a list of
+  object numbers as a per-instance attribute, so one upload serves all passes.
+- **Sorting**: pipeline, material, mesh, part. Equal neighbours become one instanced draw call.
+- **Vertices**: positions alone (12 bytes, enough for shadows), other attributes packed into 20 bytes.
+- **Slots**: textures 0-7, uniform buffer 0 and storage buffers belong to the frame. Textures 8-15 and uniform
+  buffer 1 belong to the material.
+- **Material**: base color, one image with occlusion (R), roughness (G), metallic (B), normal map, emissive, clearcoat,
+  alpha mode. Flags in the uniform buffer choose the features, no shader variants except for alpha masks.
+- **Light units**: a sun with intensity 1 makes a white surface that faces it exactly white. A point light with
+  intensity 1 does that at a distance of 1 meter.
+- **Sky**: calculated from the sun direction, or an HDR image. Turned into a cubemap, then filtered for reflections
+  (one mip per roughness) and for diffuse light (small cubemap).
+- **Shadows**: 2 to 4 cascades in a depth array, fixed to the shadow pixels so edges do not crawl, soft comparison.
+- **Many lights**: the view is divided into a 3D grid on the CPU, and every cell has a list of its lights.
+- **After the scene**: bloom, tone mapping to sRGB, FXAA. The scene can have a lower resolution than the window.
+- **Own surface shaders** later: a shader file includes the engine files and changes the surface before lighting.
 
 ## Useful commands
 

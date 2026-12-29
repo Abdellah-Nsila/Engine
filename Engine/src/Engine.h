@@ -23,10 +23,14 @@
 
 #include "Engine/RHI/Device.h"
 
+#include "Engine/Renderer/Bounds.h"
+#include "Engine/Renderer/Camera.h"
 #include "Engine/Renderer/Camera2D.h"
 #include "Engine/Renderer/Color.h"
 #include "Engine/Renderer/Font.h"
 #include "Engine/Renderer/Image.h"
+#include "Engine/Renderer/Mesh.h"
+#include "Engine/Renderer/MeshShapes.h"
 #include "Engine/Renderer/Projection.h"
 #include "Engine/Renderer/Renderer.h"
 #include "Engine/Renderer/Renderer2D.h"

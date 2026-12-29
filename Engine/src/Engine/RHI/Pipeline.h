@@ -27,6 +27,7 @@ namespace Engine
 		UShort2Normalized,
 		Short2Normalized,
 		Short4Normalized,
+		Int1010102Normalized, // Three numbers with 10 bits and one with 2, for tangents
 		UInt
 	};
 
@@ -111,6 +112,9 @@ namespace Engine
 			// decals. The slope part grows with the angle between the surface and the camera.
 			float DepthBias = 0.0f;
 			float DepthBiasSlope = 0.0f;
+			// Draws things in front of the near plane or behind the far plane with the depth of
+			// that plane. Without it they are cut off. For shadow maps.
+			bool DepthClamp = false;
 
 			Engine::Blend Blend = Blend::None;
 			std::string Name = {};

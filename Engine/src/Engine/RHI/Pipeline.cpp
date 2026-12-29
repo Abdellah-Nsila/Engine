@@ -27,6 +27,7 @@ namespace Engine
 			case VertexFormat::UByte4Normalized:
 			case VertexFormat::Byte4Normalized:
 			case VertexFormat::UShort2Normalized:
+			case VertexFormat::Int1010102Normalized:
 			case VertexFormat::Short2Normalized:
 			case VertexFormat::UInt: return 4;
 			case VertexFormat::Float2:

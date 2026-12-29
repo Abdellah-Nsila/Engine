@@ -235,6 +235,7 @@ namespace Engine
 				glDepthFunc(ToOpenGL(compare));
 		}
 
+		SetCapability(m_State.DepthClamp, GL_DEPTH_CLAMP, description.DepthClamp);
 		if (Change(m_State.DepthBias, std::pair(description.DepthBias, description.DepthBiasSlope)))
 		{
 			const bool hasBias = description.DepthBias != 0.0f || description.DepthBiasSlope != 0.0f;

@@ -61,5 +61,7 @@ The script builds the app first if needed.
 
 ## Documentation
 
+- [Guide](GUIDE.md): your first application
+- Features: [application and layers](docs/features/application.md), [input](docs/features/input.md), [finding problems](docs/features/debugging.md)
 - [Architecture](docs/ARCHITECTURE.md): structure and decisions
 - [Dependencies](docs/DEPENDENCIES.md): libraries, versions and licenses

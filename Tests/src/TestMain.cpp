@@ -1,13 +1,16 @@
 #define DOCTEST_CONFIG_IMPLEMENT
 #include <doctest/doctest.h>
 
-#include "Engine/Log.h"
+#include "Engine/Core/Log.h"
 
-int	main(int argc, char** argv)
+int main(int argc, char** argv)
 {
 	Engine::Log::Init();
 
-	doctest::Context	context;
+	doctest::Context context;
 	context.applyCommandLine(argc, argv);
-	return context.run();
+	const int result = context.run();
+
+	Engine::Log::Shutdown();
+	return result;
 }

@@ -1,17 +1,23 @@
 #pragma once
 
-//For use by Engine App
+// Everything a game needs. An application also includes "Engine/Core/EntryPoint.h" in
+// exactly one .cpp file.
 
-#include "Engine/Core.h"
-#include "Engine/Application.h"
-#include "Engine/Input.h"
-#include "Engine/KeyCodes.h"
-#include "Engine/MouseButtonCodes.h"
-#include "Engine/Layer.h"
-#include "Engine/Events/ApplicationEvent.h"
-#include "Engine/Events/KeyEvent.h"
-#include "Engine/Events/MouseEvent.h"
-#include "Engine/Log.h"
-#include "Engine/ImGui/ImGuiLayer.h"
+#include "Engine/Core/Application.h"
+#include "Engine/Core/Assert.h"
+#include "Engine/Core/Base.h"
+#include "Engine/Core/FileSystem.h"
+#include "Engine/Core/Input.h"
+#include "Engine/Core/Layer.h"
+#include "Engine/Core/Log.h"
+#include "Engine/Core/Timer.h"
+#include "Engine/Core/Timestep.h"
+#include "Engine/Core/UUID.h"
+#include "Engine/Core/Window.h"
 
-// An application also includes "Engine/EntryPoint.h" in exactly one .cpp file.
+#include "Engine/Core/Events/ApplicationEvent.h"
+#include "Engine/Core/Events/GamepadEvent.h"
+#include "Engine/Core/Events/KeyEvent.h"
+#include "Engine/Core/Events/MouseEvent.h"
+
+#include "Engine/Debug/Profile.h"

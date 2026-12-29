@@ -1,0 +1,49 @@
+#pragma once
+
+#include "Engine/Core/Events/Event.h"
+
+namespace Engine
+{
+
+	class WindowCloseEvent : public Event
+	{
+		public:
+			EVENT_CLASS_TYPE(WindowClose)
+			EVENT_CLASS_CATEGORY(EventCategoryApplication)
+	};
+
+	// The size is in pixels, which is what rendering needs. On a scaled display it is
+	// larger than the size of the window in desktop units.
+	class WindowResizeEvent : public Event
+	{
+		public:
+			WindowResizeEvent(uint32_t width, uint32_t height) : m_Width(width), m_Height(height) {}
+
+			[[nodiscard]] uint32_t GetWidth() const { return m_Width; }
+			[[nodiscard]] uint32_t GetHeight() const { return m_Height; }
+
+			std::string ToString() const override;
+
+			EVENT_CLASS_TYPE(WindowResize)
+			EVENT_CLASS_CATEGORY(EventCategoryApplication)
+
+		private:
+			uint32_t m_Width;
+			uint32_t m_Height;
+	};
+
+	class WindowFocusEvent : public Event
+	{
+		public:
+			EVENT_CLASS_TYPE(WindowFocus)
+			EVENT_CLASS_CATEGORY(EventCategoryApplication)
+	};
+
+	class WindowLostFocusEvent : public Event
+	{
+		public:
+			EVENT_CLASS_TYPE(WindowLostFocus)
+			EVENT_CLASS_CATEGORY(EventCategoryApplication)
+	};
+
+}

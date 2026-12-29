@@ -1,52 +1,66 @@
 #include "enginepch.h"
 #include "Engine/ImGui/ImGuiLayer.h"
-#include "Engine/Application.h"
+#include "Engine/Core/Events/Event.h"
+#include "Engine/Core/Window.h"
+#include "Engine/Debug/Profile.h"
 
 #include <imgui.h>
 #include <imgui_impl_glfw.h>
 #include <imgui_impl_opengl3.h>
 
-#include <GLFW/glfw3.h>
-
 namespace Engine
 {
 
-	ImGuiLayer::ImGuiLayer() : Layer("ImGuiLayer")
-	{
-	}
-
-	void	ImGuiLayer::OnAttach()
+	ImGuiLayer::ImGuiLayer(const Window& window)
 	{
 		IMGUI_CHECKVERSION();
 		ImGui::CreateContext();
 		ImGui::StyleColorsDark();
 
-		ImGuiIO&	io = ImGui::GetIO();
+		ImGuiIO& io = ImGui::GetIO();
 		io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
 		io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
+		if (window.IsHeadless())
+			io.IniFilename = nullptr; // Tests must not depend on a saved window layout.
 
-		auto*	window = static_cast<GLFWwindow*>(Application::Get().GetWindow().GetNativeWindow());
-		ImGui_ImplGlfw_InitForOpenGL(window, true);
+		// The backend adds its callbacks in front of ours, so both receive the input.
+		auto* nativeWindow = static_cast<GLFWwindow*>(window.GetNativeWindow());
+		ImGui_ImplGlfw_InitForOpenGL(nativeWindow, true);
 		ImGui_ImplOpenGL3_Init("#version 460 core");
+
+		const float scale = ImGui_ImplGlfw_GetContentScaleForWindow(nativeWindow);
+		ImGuiStyle& style = ImGui::GetStyle();
+		style.ScaleAllSizes(scale);
+		style.FontScaleDpi = scale;
 	}
 
-	void	ImGuiLayer::OnDetach()
+	ImGuiLayer::~ImGuiLayer()
 	{
 		ImGui_ImplOpenGL3_Shutdown();
 		ImGui_ImplGlfw_Shutdown();
 		ImGui::DestroyContext();
 	}
 
-	void	ImGuiLayer::OnUpdate()
+	void ImGuiLayer::Begin()
 	{
+		ENGINE_PROFILE_FUNCTION();
 		ImGui_ImplOpenGL3_NewFrame();
 		ImGui_ImplGlfw_NewFrame();
 		ImGui::NewFrame();
+	}
 
-		ImGui::ShowDemoWindow();
-
+	void ImGuiLayer::End()
+	{
+		ENGINE_PROFILE_FUNCTION();
 		ImGui::Render();
 		ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
+	}
+
+	bool ImGuiLayer::WantsEvent(const Event& event) const
+	{
+		const ImGuiIO& io = ImGui::GetIO();
+		return (event.IsInCategory(EventCategoryMouse) && io.WantCaptureMouse) ||
+			   (event.IsInCategory(EventCategoryKeyboard) && io.WantCaptureKeyboard);
 	}
 
 }

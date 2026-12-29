@@ -18,3 +18,11 @@
 	path = Engine/vendor/doctest
 	url = https://github.com/doctest/doctest.git
 	shallow = true
+[submodule "Engine/vendor/tracy"]
+	path = Engine/vendor/tracy
+	url = https://github.com/wolfpld/tracy.git
+	shallow = true
+[submodule "Engine/vendor/stb"]
+	path = Engine/vendor/stb
+	url = https://github.com/nothings/stb.git
+	shallow = true

@@ -1,55 +1,52 @@
 #include <Engine.h>
-#include <Engine/EntryPoint.h>
-#include <glm/glm.hpp>
+#include <Engine/Core/EntryPoint.h>
 
-namespace Engine
+#include <imgui.h>
+
+using namespace Engine;
+
+class ExampleLayer : public Layer
 {
+	public:
+		ExampleLayer() : Layer("Example") {}
 
-	class ExampleLayer : public Engine::Layer
-	{
-		public:
-			ExampleLayer() : Layer("Example") {};
+		void OnAttach() override { ENGINE_INFO("Press Tab for a message, F11 for fullscreen, Escape to quit."); }
 
-			void	OnUpdate() override
-			{
-				if (Input::IsKeyPressed(ENGINE_KEY_TAB))
-				{
-					ENGINE_TRACE("Tap key is pressed!");
-				}
-			}
-
-			void	OnEvent(Engine::Event& event) override
-			{
-				if (event.GetEventType() == Engine::EventType::KeyPressed)
-				{
-					Engine::KeyPressedEvent& e = (Engine::KeyPressedEvent&)event; 
-					if (e.GetKeyCode() == ENGINE_KEY_ESCAPE)
-					{
-						ENGINE_TRACE("Escape key is pressed!");
-					}
-				}
-			}
-	};
-
-	class Sandbox : public Engine::Application
-	{
-		
-		public:
-		Sandbox()
+		void OnUpdate(Timestep) override
 		{
-			this->PushLayer(new ExampleLayer());
-			this->PushOverlay(new Engine::ImGuiLayer());
+			if (Input::IsKeyPressed(Key::Tab))
+				ENGINE_INFO("The mouse is at {:.0f}, {:.0f}", Input::GetMousePosition().x, Input::GetMousePosition().y);
+			if (Input::IsGamepadButtonPressed(0, GamepadButton::A))
+				ENGINE_INFO("Gamepad button A");
 		}
-		
-		~Sandbox()
+
+		void OnImGuiRender() override { ImGui::ShowDemoWindow(); }
+
+		void OnEvent(Event& event) override
 		{
+			EventDispatcher dispatcher(event);
+			dispatcher.Dispatch<KeyPressedEvent>(
+				[](KeyPressedEvent& e)
+				{
+					Application& application = Application::Get();
+					if (e.GetKey() == Key::Escape)
+						application.Close();
+					else if (e.GetKey() == Key::F11 && !e.IsRepeat())
+						application.GetWindow().SetFullscreen(!application.GetWindow().IsFullscreen());
+					else
+						return false;
+					return true;
+				});
 		}
-		
-	};
-	
-	Application*	CreateApplication()
-	{
-		return (new Sandbox());
-	}
-	
+};
+
+Scope<Application> Engine::CreateApplication(const CommandLine& arguments)
+{
+	ApplicationSpecification specification;
+	specification.Name = "Sandbox";
+	specification.Arguments = arguments;
+
+	auto application = CreateScope<Application>(specification);
+	application->PushLayer<ExampleLayer>();
+	return application;
 }

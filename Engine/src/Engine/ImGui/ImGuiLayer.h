@@ -1,20 +1,28 @@
 #pragma once
 
-#include "Engine/Layer.h"
-
 namespace Engine
 {
 
-	// Draws Dear ImGui on top of the application. The official GLFW backend
-	// listens to the window itself, so this layer forwards no events.
-	class ImGuiLayer : public Layer
+	class Event;
+	class Window;
+
+	// Runs Dear ImGui for the application. Other layers draw their windows in
+	// Layer::OnImGuiRender, which the application calls between Begin and End.
+	class ImGuiLayer
 	{
 		public:
-			ImGuiLayer();
+			explicit ImGuiLayer(const Window& window);
+			~ImGuiLayer();
 
-			void	OnAttach() override;
-			void	OnDetach() override;
-			void	OnUpdate() override;
+			ImGuiLayer(const ImGuiLayer&) = delete;
+			ImGuiLayer& operator=(const ImGuiLayer&) = delete;
+
+			void Begin();
+			void End();
+
+			// True if the event belongs to the UI, for example a click on one of its windows.
+			// The game must not react to it.
+			[[nodiscard]] bool WantsEvent(const Event& event) const;
 	};
 
 }

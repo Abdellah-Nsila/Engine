@@ -13,6 +13,7 @@ endif()
 option(ENGINE_BUILD_TESTS "Build the unit and rendering tests" ON)
 option(ENGINE_SANITIZE "Enable the address and undefined behaviour sanitizers" OFF)
 option(ENGINE_DIST "Shipping build: no asserts, no logs, no profiler" OFF)
+option(ENGINE_PROFILE "Build with support for the Tracy profiler" OFF)
 option(ENGINE_WARNINGS_AS_ERRORS "Treat warnings in our own code as errors" OFF)
 set(ENGINE_CPU_BASELINE "x86-64-v3" CACHE STRING "Value for -march. Empty means the compiler default")
 

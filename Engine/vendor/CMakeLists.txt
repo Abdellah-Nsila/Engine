@@ -51,6 +51,34 @@ target_include_directories(ImGui SYSTEM PUBLIC imgui imgui/backends imgui/misc/c
 target_compile_definitions(ImGui PUBLIC IMGUI_DISABLE_OBSOLETE_FUNCTIONS)
 target_link_libraries(ImGui PRIVATE glfw ${CMAKE_DL_LIBS})
 
+# --- stb: image files -----------------------------------------------------------
+# These are single-header libraries, so we generate the source file that compiles them.
+file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/stb.c" CONTENT [[
+#define STB_IMAGE_IMPLEMENTATION
+#define STB_IMAGE_WRITE_IMPLEMENTATION
+#include <stb_image.h>
+#include <stb_image_write.h>
+]])
+add_library(Stb STATIC "${CMAKE_CURRENT_BINARY_DIR}/stb.c")
+target_include_directories(Stb SYSTEM PUBLIC stb)
+
+# --- Tracy: profiler ------------------------------------------------------------
+if(ENGINE_PROFILE)
+	add_library(Tracy STATIC tracy/public/TracyClient.cpp)
+	target_include_directories(Tracy SYSTEM PUBLIC tracy/public)
+	target_compile_definitions(Tracy PUBLIC
+		TRACY_ENABLE
+		TRACY_ON_DEMAND			# record nothing until the profiler connects
+		TRACY_ONLY_LOCALHOST	# do not open a port to the network
+		TRACY_NO_BROADCAST
+		TRACY_NO_SYSTEM_TRACING	# needs root
+		TRACY_NO_CRASH_HANDLER
+		TRACY_NO_VSYNC_CAPTURE
+	)
+	find_package(Threads REQUIRED)
+	target_link_libraries(Tracy PUBLIC Threads::Threads ${CMAKE_DL_LIBS})
+endif()
+
 # --- doctest: tests -----------------------------------------------------------
 if(ENGINE_BUILD_TESTS)
 	add_library(Doctest INTERFACE)

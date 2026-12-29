@@ -11,11 +11,13 @@ target_precompile_headers(Engine PRIVATE src/enginepch.h)
 target_link_libraries(Engine
 	PUBLIC
 		Glm
-		spdlog::spdlog
 		ImGui
+		$<$<BOOL:${ENGINE_PROFILE}>:Tracy>
 	PRIVATE
+		spdlog::spdlog
 		glfw
 		Glad
+		Stb
 )
 
 target_compile_definitions(Engine
@@ -24,6 +26,7 @@ target_compile_definitions(Engine
 		$<$<CONFIG:Debug>:ENGINE_DEBUG ENGINE_ENABLE_ASSERTS>
 		$<$<AND:$<CONFIG:Release>,$<NOT:$<BOOL:${ENGINE_DIST}>>>:ENGINE_RELEASE>
 		$<$<BOOL:${ENGINE_DIST}>:ENGINE_DIST>
+		$<$<BOOL:${ENGINE_PROFILE}>:ENGINE_PROFILE>
 	PRIVATE
 		GLFW_INCLUDE_NONE
 )

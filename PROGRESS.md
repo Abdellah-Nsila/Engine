@@ -4,14 +4,22 @@ Read [CLAUDE.md](CLAUDE.md) first, then this file, then [context.md](context.md)
 
 ## Now
 
-Milestone 0, foundation. Next step: check a clean clone, commit, tag `m0-done`, start milestone 1.
+Milestone 2, graphics interface. Next step: design `Engine/src/Engine/RHI/` (device, buffer, texture,
+shader, pipeline, framebuffer) and its OpenGL backend.
 
 ## Done
 
+- **Milestone 1, core cleanup** (`m1-done`): everything in CLAUDE.md section 10 is fixed and tested.
+  New: fixed and variable updates, typed input codes, gamepads, UUID, command line arguments for
+  automatic runs, headless mode, screenshots, profiler marks, file helpers.
+- **Milestone 0, foundation** (`m0-done`): CMake with presets, pinned submodules, tests, format rules,
+  CI file, README. A clean clone was built and tested.
+
 ## Known issues
 
-- Everything in CLAUDE.md section 10 that is not listed under Done.
 - The CI file has never run, because nothing has been pushed yet.
+- Gamepad code is tested with fake data only. No gamepad was connected to this machine.
+- `release` starts 0.1 seconds slower than the others, because the profiler measures its clock.
 
 ## Decisions
 
@@ -21,6 +29,10 @@ Defaults chosen without the owner. Change any of them.
 - **`context.md`** holds the working notes needed to continue after an interruption. This file holds the status.
 - **CLAUDE.md is committed**, because it calls itself the source of truth for the repo.
 - New code uses one space between a type and a name. `clang-format` cannot keep the tab used in the old files.
+- **Input names changed**: `IsKeyDown` means held, `IsKeyPressed` means "just now". Key codes are typed: `Key::W` instead of `ENGINE_KEY_W`.
+- **Layers are owned by the application**: `PushLayer<GameLayer>()` instead of `PushLayer(new GameLayer())`.
+- **The skills in CLAUDE.md section 17 are not installed.** I read both. They are short summaries of the C++ Core Guidelines and GoogleTest, which add nothing to CLAUDE.md, and installing them runs a third-party program.
+- **AVX2 is required** (`x86-64-v3`). Change `ENGINE_CPU_BASELINE` for older computers.
 
 ## Needs owner
 

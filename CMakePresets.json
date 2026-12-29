@@ -27,7 +27,10 @@
 			"name": "release",
 			"displayName": "Release: optimized, profiler available",
 			"inherits": "base",
-			"cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
+			"cacheVariables": {
+				"CMAKE_BUILD_TYPE": "Release",
+				"ENGINE_PROFILE": "ON"
+			}
 		},
 		{
 			"name": "dist",

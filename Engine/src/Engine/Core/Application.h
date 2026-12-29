@@ -5,6 +5,7 @@
 #include "Engine/Core/FixedTimestep.h"
 #include "Engine/Core/InputState.h"
 #include "Engine/Core/LayerStack.h"
+#include "Engine/Core/Window.h"
 
 #include <concepts>
 #include <string>
@@ -15,7 +16,6 @@ namespace Engine
 
 	class Event;
 	class ImGuiLayer;
-	class Window;
 
 	struct ApplicationSpecification
 	{
@@ -96,7 +96,7 @@ namespace Engine
 			{
 				T& result = *layer;
 				m_NewLayers.push_back({ std::move(layer), isOverlay });
-				if (!m_IsInFrame)
+				if (!m_AreLayersLocked)
 					ApplyLayerChanges();
 				return result;
 			}
@@ -105,6 +105,7 @@ namespace Engine
 			void RunFrame(Timestep timestep);
 			void RunLayers(Timestep timestep);
 			void ApplyLayerChanges();
+			void RemoveAllLayers();
 			void SaveScreenshot();
 
 			static Application* s_Instance;
@@ -121,7 +122,10 @@ namespace Engine
 			LayerStack m_LayerStack;
 			std::vector<NewLayer> m_NewLayers;
 			std::vector<const Layer*> m_LayersToPop;
-			bool m_IsInFrame = false; // Layers are being updated, so the stack must not change.
+			// True while a function of a layer runs. The stack must not change then, so new
+			// requests wait until the start of the next frame.
+			bool m_AreLayersLocked = false;
+			CursorMode m_LastCursorMode = CursorMode::Normal;
 
 			uint64_t m_FrameCount = 0;
 			int m_ExitCode = 0;

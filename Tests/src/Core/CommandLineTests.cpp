@@ -20,6 +20,7 @@ TEST_CASE("CommandLine: reads flags, values and numbers")
 	CHECK(line.GetInt("--frames", 0) == 60);
 	CHECK(line.GetInt("--missing", 7) == 7);
 	CHECK(line.GetInt("--bad", 5) == 5);
+	CHECK(line.GetInt("--headless", 3) == 3);
 
 	// The next word is another flag, so there is no value.
 	CHECK_FALSE(line.GetValue("--headless").has_value());

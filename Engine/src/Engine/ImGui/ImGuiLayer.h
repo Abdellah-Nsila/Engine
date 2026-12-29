@@ -23,6 +23,12 @@ namespace Engine
 			// True if the event belongs to the UI, for example a click on one of its windows.
 			// The game must not react to it.
 			[[nodiscard]] bool WantsEvent(const Event& event) const;
+
+		private:
+			// A locked cursor belongs to the game, for example to its camera.
+			[[nodiscard]] bool IsMouseLocked() const;
+
+			const Window& m_Window;
 	};
 
 }

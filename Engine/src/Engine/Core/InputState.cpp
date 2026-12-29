@@ -9,18 +9,24 @@
 namespace Engine
 {
 
-	void InputState::OnEvent(const Event& event)
+	void InputState::OnEvent(const Event& event, bool isForUI)
 	{
 		switch (event.GetEventType())
 		{
 			case EventType::KeyPressed:
-				m_Keys.Set(Index(static_cast<const KeyPressedEvent&>(event).GetKey()), true);
+			{
+				// A repeat is not a new press. It would look like one if the first press went to the UI.
+				const auto& pressed = static_cast<const KeyPressedEvent&>(event);
+				if (!isForUI && !pressed.IsRepeat())
+					m_Keys.Set(Index(pressed.GetKey()), true);
 				break;
+			}
 			case EventType::KeyReleased:
 				m_Keys.Set(Index(static_cast<const KeyReleasedEvent&>(event).GetKey()), false);
 				break;
 			case EventType::MouseButtonPressed:
-				m_Mouse.Set(Index(static_cast<const MouseButtonPressedEvent&>(event).GetMouseButton()), true);
+				if (!isForUI)
+					m_Mouse.Set(Index(static_cast<const MouseButtonPressedEvent&>(event).GetMouseButton()), true);
 				break;
 			case EventType::MouseButtonReleased:
 				m_Mouse.Set(Index(static_cast<const MouseButtonReleasedEvent&>(event).GetMouseButton()), false);
@@ -30,7 +36,7 @@ namespace Engine
 				const auto& moved = static_cast<const MouseMovedEvent&>(event);
 				const glm::vec2 position(moved.GetX(), moved.GetY());
 				// The first position is not a movement. Without this check the camera would jump.
-				if (m_HasMousePosition)
+				if (m_HasMousePosition && !isForUI)
 				{
 					for (Motion& motion : m_Motion)
 						motion.Delta += position - m_MousePosition;
@@ -41,6 +47,8 @@ namespace Engine
 			}
 			case EventType::MouseScrolled:
 			{
+				if (isForUI)
+					break;
 				const auto& scrolled = static_cast<const MouseScrolledEvent&>(event);
 				for (Motion& motion : m_Motion)
 					motion.Scroll += glm::vec2(scrolled.GetXOffset(), scrolled.GetYOffset());

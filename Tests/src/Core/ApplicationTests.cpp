@@ -3,10 +3,14 @@
 #include "Engine/Core/Application.h"
 #include "Engine/Core/Events/ApplicationEvent.h"
 #include "Engine/Core/Events/KeyEvent.h"
+#include "Engine/Core/Events/MouseEvent.h"
 #include "Engine/Core/Input.h"
 #include "Engine/Core/Window.h"
 #include "Engine/Renderer/Image.h"
 #include "TestFiles.h"
+
+#include <GLFW/glfw3.h>
+#include <imgui.h>
 
 #include <functional>
 #include <initializer_list>
@@ -129,6 +133,117 @@ TEST_CASE("Application: layers can be added and removed while layers run")
 	CHECK(second.Attached == 1);
 	CHECK(second.Updates == 3); // Frames 3, 4 and 5
 	CHECK(second.Detached == 1);
+}
+
+TEST_CASE("Application: a layer can remove itself while it is being added")
+{
+	class ShyLayer : public Layer
+	{
+		public:
+			void OnAttach() override
+			{
+				Application::Get().PopLayer(*this);
+				m_Name = "still alive"; // The sanitizer reports this line if the layer is gone.
+			}
+
+		private:
+			std::string m_Name;
+	};
+
+	Counts counts;
+	Application application(MakeSpecification({ "--frames", "3" }));
+	application.PushLayer<ShyLayer>();
+	application.PushLayer<CountingLayer>(counts);
+	CHECK(application.Run() == 0);
+	CHECK(counts.Updates == 3);
+}
+
+TEST_CASE("Application: a layer added in the last frame is destroyed before the window")
+{
+	class LateLayer : public Layer
+	{
+		public:
+			explicit LateLayer(uint32_t& width) : m_Width(width) {}
+			~LateLayer() override { m_Width = Application::Get().GetWindow().GetWidth(); }
+
+		private:
+			uint32_t& m_Width;
+	};
+
+	uint32_t width = 0;
+	Counts counts;
+	counts.OnFrame = [&](int frame)
+	{
+		if (frame == 2)
+			Application::Get().PushLayer<LateLayer>(width);
+	};
+	{
+		Application application(MakeSpecification({ "--frames", "2" }));
+		application.PushLayer<CountingLayer>(counts);
+		application.Run();
+	}
+	CHECK(width == 320);
+}
+
+TEST_CASE("Application: debug windows and the game share the input")
+{
+	class DebugWindowLayer : public Layer
+	{
+		public:
+			int EventCount = 0;
+
+			void OnImGuiRender() override
+			{
+				ImGui::SetNextWindowPos({ 0.0f, 0.0f });
+				ImGui::SetNextWindowSize({ 200.0f, 150.0f });
+				ImGui::SetNextWindowFocus();
+				ImGui::Begin("Debug");
+				ImGui::Button("A button that can be selected with the keyboard");
+				ImGui::End();
+			}
+			void OnEvent(Event&) override { EventCount++; }
+	};
+
+	Counts counts;
+	Application application(MakeSpecification({ "--frames", "12" }));
+	glfwSetCursorPos(static_cast<GLFWwindow*>(application.GetWindow().GetNativeWindow()), 50.0, 50.0);
+	auto& layer = application.PushLayer<DebugWindowLayer>();
+	const InputState& input = application.GetInputState();
+
+	MouseButtonPressedEvent press(MouseButton::Left);
+	MouseButtonReleasedEvent release(MouseButton::Left);
+	KeyPressedEvent key(Key::W);
+	counts.OnFrame = [&](int frame)
+	{
+		// The mouse is over the window, so the click is not for the game.
+		if (frame == 5)
+		{
+			REQUIRE(ImGui::GetIO().WantCaptureMouse);
+			application.OnEvent(press);
+			CHECK(press.IsHandled());
+			CHECK_FALSE(input.IsMouseButtonDown(MouseButton::Left));
+			CHECK(layer.EventCount == 0);
+
+			application.OnEvent(release);
+			CHECK(layer.EventCount == 1);
+
+			// The window is selected, but no text field is active, so the game gets the keys.
+			application.OnEvent(key);
+			CHECK(input.IsKeyDown(Key::W));
+			CHECK(layer.EventCount == 2);
+			Input::SetCursorMode(CursorMode::Locked);
+		}
+		// A locked cursor belongs to the game, wherever it is.
+		if (frame == 10)
+		{
+			MouseButtonPressedEvent lockedPress(MouseButton::Left);
+			application.OnEvent(lockedPress);
+			CHECK(input.IsMouseButtonDown(MouseButton::Left));
+		}
+	};
+	application.PushOverlay<CountingLayer>(counts);
+	application.Run();
+	CHECK(counts.Updates == 12);
 }
 
 TEST_CASE("Application: input reaches both kinds of update")

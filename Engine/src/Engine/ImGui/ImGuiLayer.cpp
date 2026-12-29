@@ -11,7 +11,7 @@
 namespace Engine
 {
 
-	ImGuiLayer::ImGuiLayer(const Window& window)
+	ImGuiLayer::ImGuiLayer(const Window& window) : m_Window(window)
 	{
 		IMGUI_CHECKVERSION();
 		ImGui::CreateContext();
@@ -20,6 +20,8 @@ namespace Engine
 		ImGuiIO& io = ImGui::GetIO();
 		io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
 		io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
+		// Otherwise the game gets no keys while any debug window is selected.
+		io.ConfigNavCaptureKeyboard = false;
 		if (window.IsHeadless())
 			io.IniFilename = nullptr; // Tests must not depend on a saved window layout.
 
@@ -44,6 +46,13 @@ namespace Engine
 	void ImGuiLayer::Begin()
 	{
 		ENGINE_PROFILE_FUNCTION();
+		// The invisible cursor must not press buttons of the windows that it passes over.
+		ImGuiIO& io = ImGui::GetIO();
+		if (IsMouseLocked())
+			io.ConfigFlags |= ImGuiConfigFlags_NoMouse;
+		else
+			io.ConfigFlags &= ~ImGuiConfigFlags_NoMouse;
+
 		ImGui_ImplOpenGL3_NewFrame();
 		ImGui_ImplGlfw_NewFrame();
 		ImGui::NewFrame();
@@ -59,8 +68,14 @@ namespace Engine
 	bool ImGuiLayer::WantsEvent(const Event& event) const
 	{
 		const ImGuiIO& io = ImGui::GetIO();
-		return (event.IsInCategory(EventCategoryMouse) && io.WantCaptureMouse) ||
-			   (event.IsInCategory(EventCategoryKeyboard) && io.WantCaptureKeyboard);
+		if (event.IsInCategory(EventCategoryMouse))
+			return io.WantCaptureMouse && !IsMouseLocked();
+		return event.IsInCategory(EventCategoryKeyboard) && io.WantCaptureKeyboard;
+	}
+
+	bool ImGuiLayer::IsMouseLocked() const
+	{
+		return m_Window.GetCursorMode() == CursorMode::Locked;
 	}
 
 }

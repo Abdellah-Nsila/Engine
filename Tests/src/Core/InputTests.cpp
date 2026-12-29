@@ -71,6 +71,59 @@ TEST_CASE("Input: mouse movement adds up during a frame")
 	CHECK(input.GetMouseScroll() == glm::vec2(0.0f));
 }
 
+TEST_CASE("Input: a repeated key is not a new press")
+{
+	// The first press went to the debug UI. When the game gets the keyboard back, the
+	// repeats of the held key must not start an action.
+	InputState input;
+	input.OnEvent(KeyPressedEvent(Key::Space), true);
+	input.OnEvent(KeyPressedEvent(Key::Space, true));
+	CHECK_FALSE(input.IsKeyPressed(Key::Space));
+	CHECK_FALSE(input.IsKeyDown(Key::Space));
+}
+
+TEST_CASE("Input: the debug UI keeps its events, but releases get through")
+{
+	InputState input;
+	input.OnEvent(KeyPressedEvent(Key::W));
+	input.OnEvent(MouseButtonPressedEvent(MouseButton::Left));
+	input.OnEvent(KeyPressedEvent(Key::A), true);
+	input.OnEvent(MouseButtonPressedEvent(MouseButton::Right), true);
+	input.OnEvent(MouseScrolledEvent(0.0f, 1.0f), true);
+	input.OnEvent(KeyReleasedEvent(Key::W), true);
+	input.OnEvent(MouseButtonReleasedEvent(MouseButton::Left), true);
+
+	CHECK_FALSE(input.IsKeyDown(Key::W));
+	CHECK_FALSE(input.IsMouseButtonDown(MouseButton::Left));
+	CHECK_FALSE(input.IsKeyDown(Key::A));
+	CHECK_FALSE(input.IsMouseButtonDown(MouseButton::Right));
+	CHECK(input.GetMouseScroll() == glm::vec2(0.0f));
+}
+
+TEST_CASE("Input: crossing a debug window does not make the camera jump")
+{
+	InputState input;
+	input.OnEvent(MouseMovedEvent(100.0f, 0.0f));
+	input.OnEvent(MouseMovedEvent(400.0f, 0.0f), true);
+	input.OnEvent(MouseMovedEvent(700.0f, 0.0f), true);
+	CHECK(input.GetMousePosition().x == 700.0f);
+	CHECK(input.GetMouseDelta().x == 0.0f);
+
+	input.OnEvent(MouseMovedEvent(705.0f, 0.0f));
+	CHECK(input.GetMouseDelta().x == 5.0f);
+}
+
+TEST_CASE("Input: a new cursor mode does not make the camera jump")
+{
+	InputState input;
+	input.OnEvent(MouseMovedEvent(5000.0f, 0.0f));
+	input.ForgetMousePosition();
+	input.OnEvent(MouseMovedEvent(640.0f, 0.0f));
+	CHECK(input.GetMouseDelta().x == 0.0f);
+	input.OnEvent(MouseMovedEvent(641.0f, 0.0f));
+	CHECK(input.GetMouseDelta().x == 1.0f);
+}
+
 TEST_CASE("Input: losing focus releases everything")
 {
 	InputState input;

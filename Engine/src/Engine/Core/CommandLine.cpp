@@ -29,16 +29,16 @@ namespace Engine
 
 	int CommandLine::GetInt(std::string_view name, int fallback) const
 	{
-		std::optional<std::string_view> text = GetValue(name);
-		if (!text)
+		if (!Has(name))
 			return fallback;
+		const std::string_view text = GetValue(name).value_or("");
 
 		int value = 0;
-		const char* end = text->data() + text->size();
-		auto [last, error] = std::from_chars(text->data(), end, value);
+		const char* end = text.data() + text.size();
+		auto [last, error] = std::from_chars(text.data(), end, value);
 		if (error != std::errc() || last != end)
 		{
-			ENGINE_CORE_WARN("{} needs a whole number, not '{}'. Using {}.", name, *text, fallback);
+			ENGINE_CORE_WARN("{} needs a whole number, not '{}'. Using {}.", name, text, fallback);
 			return fallback;
 		}
 		return value;

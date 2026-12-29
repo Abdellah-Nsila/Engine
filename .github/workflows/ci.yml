@@ -5,6 +5,13 @@ on:
     branches: [master]
   pull_request:
 
+env:
+  # The runners have no graphics card. Mesa's software renderer implements OpenGL 4.6,
+  # but older versions only announce 4.5.
+  LIBGL_ALWAYS_SOFTWARE: 1
+  MESA_GL_VERSION_OVERRIDE: "4.6"
+  MESA_GLSL_VERSION_OVERRIDE: "460"
+
 jobs:
   build:
     runs-on: ubuntu-latest

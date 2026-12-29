@@ -88,11 +88,16 @@ namespace Engine
 		public:
 			static constexpr int MaxGamepads = 4;
 
-			void OnEvent(const Event& event);
+			// Events for the debug UI only update what must stay correct: a key that goes up, and
+			// the position of the mouse. The game sees no press, movement or scrolling from them.
+			void OnEvent(const Event& event, bool isForUI = false);
 			void SetGamepad(int gamepad, const GamepadSnapshot& snapshot);
 
 			// Releases every key and button, for example when the window loses focus.
 			void ReleaseAll();
+			// The next mouse position does not count as a movement. Needed when the cursor
+			// mode changes, because the system then moves the cursor.
+			void ForgetMousePosition() { m_HasMousePosition = false; }
 
 			void BeginPhase(InputPhase phase) { m_Phase = phase; }
 			// Forgets what was pressed, released and moved, as seen by the current phase.

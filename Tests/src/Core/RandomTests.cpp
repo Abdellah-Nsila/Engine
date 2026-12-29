@@ -47,6 +47,9 @@ TEST_CASE("Random: numbers stay inside the range and reach all of it")
 
 	CHECK(random.Range(5, 5) == 5);
 	CHECK(random.Range(-3.0f, -3.0f) == -3.0f);
+	// Large numbers have little precision, and rounding must not reach the maximum.
+	for (int i = 0; i < 200'000; i++)
+		REQUIRE(random.Range(1000.0f, 1001.0f) < 1001.0f);
 	// The largest range must not overflow.
 	bool hasNegative = false;
 	bool hasPositive = false;

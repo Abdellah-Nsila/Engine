@@ -39,7 +39,8 @@ namespace Engine
 
 	Sprite SpriteSheet::Get(uint32_t index) const
 	{
-		return m_Columns == 0 ? Sprite(m_Image, m_Filter) : Get(index % m_Columns, index / m_Columns);
+		// Without pictures the whole image is better than a crash.
+		return GetCount() == 0 ? Sprite(m_Image, m_Filter) : Get(index % m_Columns, index / m_Columns);
 	}
 
 	Sprite SpriteSheet::Get(uint32_t column, uint32_t row) const
@@ -55,6 +56,8 @@ namespace Engine
 
 	uint32_t SpriteAnimation::GetPicture(float time) const
 	{
+		if (PictureCount == 0)
+			return FirstPicture;
 		const auto picture = static_cast<uint32_t>(std::max(time, 0.0f) * PicturesPerSecond);
 		return FirstPicture + (IsLooping ? picture % PictureCount : std::min(picture, PictureCount - 1));
 	}

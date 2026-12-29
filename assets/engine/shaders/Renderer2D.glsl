@@ -48,8 +48,6 @@ void main()
 	v_Position = extent * v_HalfSize;
 	v_UV = mix(a_UV.xw, a_UV.zy, corner * 0.5 + 0.5);
 	v_UVBounds = vec4(min(a_UV.xy, a_UV.zw), max(a_UV.xy, a_UV.zw));
-	if (a_Options.x == KindImage)
-		v_UVBounds += vec4(a_Parameters.xy, -a_Parameters.xy);
 	v_Color = a_Color;
 	v_Parameters = a_Parameters;
 	v_Options = a_Options.xyz;
@@ -70,28 +68,28 @@ layout(location = 6) flat in uvec3 v_Options;
 
 layout(location = 0) out vec4 o_Color;
 
-vec4 SampleImage(uint slot, vec2 uv)
+vec4 SampleImage(uint slot, vec2 uv, float mip)
 {
 	// One draw call contains rectangles with different images. GPUs need a constant number
 	// for the image, because they shade many pixels at once.
 	switch (slot)
 	{
-		case 0u: return texture(u_Images[0], uv);
-		case 1u: return texture(u_Images[1], uv);
-		case 2u: return texture(u_Images[2], uv);
-		case 3u: return texture(u_Images[3], uv);
-		case 4u: return texture(u_Images[4], uv);
-		case 5u: return texture(u_Images[5], uv);
-		case 6u: return texture(u_Images[6], uv);
-		case 7u: return texture(u_Images[7], uv);
-		case 8u: return texture(u_Images[8], uv);
-		case 9u: return texture(u_Images[9], uv);
-		case 10u: return texture(u_Images[10], uv);
-		case 11u: return texture(u_Images[11], uv);
-		case 12u: return texture(u_Images[12], uv);
-		case 13u: return texture(u_Images[13], uv);
-		case 14u: return texture(u_Images[14], uv);
-		default: return texture(u_Images[15], uv);
+		case 0u: return textureLod(u_Images[0], uv, mip);
+		case 1u: return textureLod(u_Images[1], uv, mip);
+		case 2u: return textureLod(u_Images[2], uv, mip);
+		case 3u: return textureLod(u_Images[3], uv, mip);
+		case 4u: return textureLod(u_Images[4], uv, mip);
+		case 5u: return textureLod(u_Images[5], uv, mip);
+		case 6u: return textureLod(u_Images[6], uv, mip);
+		case 7u: return textureLod(u_Images[7], uv, mip);
+		case 8u: return textureLod(u_Images[8], uv, mip);
+		case 9u: return textureLod(u_Images[9], uv, mip);
+		case 10u: return textureLod(u_Images[10], uv, mip);
+		case 11u: return textureLod(u_Images[11], uv, mip);
+		case 12u: return textureLod(u_Images[12], uv, mip);
+		case 13u: return textureLod(u_Images[13], uv, mip);
+		case 14u: return textureLod(u_Images[14], uv, mip);
+		default: return textureLod(u_Images[15], uv, mip);
 	}
 }
 
@@ -108,9 +106,21 @@ void main()
 	uint kind = v_Options.x;
 	if (kind == KindImage)
 	{
-		// Parameters: the size of half an image pixel. The clamp keeps neighbours in a
-		// sprite sheet out of the picture.
-		color *= SampleImage(v_Options.y, clamp(v_UV, v_UVBounds.xy, v_UVBounds.zw));
+		// Parameters: the size of an image pixel, the last mip level without neighbours in a
+		// sprite sheet, and 1 if the image is not repeated
+		vec2 stepX = dFdx(v_UV) / v_Parameters.xy;
+		vec2 stepY = dFdy(v_UV) / v_Parameters.xy;
+		float mip = 0.5 * log2(max(max(dot(stepX, stepX), dot(stepY, stepY)), 1.0e-8));
+		mip = clamp(mip, 0.0, v_Parameters.z);
+		vec2 uv = v_UV;
+		if (v_Parameters.w > 0.0)
+		{
+			// Smooth filtering reads half a pixel around the position.
+			vec2 border = v_Parameters.xy * 0.5 * exp2(ceil(mip));
+			uv = clamp(uv, min(v_UVBounds.xy + border, 0.5 * (v_UVBounds.xy + v_UVBounds.zw)),
+					   max(v_UVBounds.zw - border, 0.5 * (v_UVBounds.xy + v_UVBounds.zw)));
+		}
+		color *= SampleImage(v_Options.y, uv, mip);
 	}
 	else
 	{
@@ -127,7 +137,7 @@ void main()
 		else
 		{
 			// Parameters: distance range of the font in the world, extra weight, softness
-			float distance = (SampleImage(v_Options.y, v_UV).r - 0.5) * v_Parameters.x + v_Parameters.y;
+			float distance = (SampleImage(v_Options.y, v_UV, 0.0).r - 0.5) * v_Parameters.x + v_Parameters.y;
 			float blur = max(pixel, v_Parameters.z);
 			color.a *= clamp(distance / blur + 0.5, 0.0, 1.0);
 		}

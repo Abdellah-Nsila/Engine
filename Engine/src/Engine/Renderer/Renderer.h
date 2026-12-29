@@ -20,7 +20,7 @@ namespace Engine
 
 			// One white pixel, for materials without an image.
 			[[nodiscard]] static const Ref<Texture>& GetWhiteTexture();
-			// Roboto Medium. The first call loads it.
+			// Roboto Medium. The first call loads it. Never null.
 			[[nodiscard]] static const Ref<Font>& GetDefaultFont();
 
 			// Draws an image over the whole window. This is the last step of a frame. RGBA8

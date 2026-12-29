@@ -21,48 +21,204 @@ namespace Engine
 		{ 0x2212, 0x2212 }, // Minus
 	} };
 
-	static constexpr int Padding = 8; // Pixels around a letter for the distances
-	static constexpr unsigned char EdgeValue = 128; // Where a letter ends
+	// How far around an edge the image knows the distance, for a text size of 1. Enough for soft
+	// shadows, and little enough to keep 8 bits per pixel precise.
+	static constexpr float MaxDistance = 1.0f / 6.0f;
 
 	namespace
 	{
 
-		struct GlyphBitmap
+		struct Line
 		{
-				struct Free
-				{
-						void operator()(unsigned char* pixels) const { stbtt_FreeSDF(pixels, nullptr); }
-				};
-
-				std::unique_ptr<unsigned char, Free> Pixels;
-				int Width = 0;
-				int Height = 0;
-				glm::ivec2 Position = {}; // In the image of the font
+				glm::vec2 From;
+				glm::vec2 To;
 		};
 
-		// Places the bitmaps in rows and returns the height of the image.
-		uint32_t Arrange(std::vector<GlyphBitmap>& bitmaps, int imageWidth)
+		// Where a letter goes. All values are in pixels.
+		struct GlyphPicture
 		{
-			// Bitmaps of similar height in one row waste little space.
-			std::vector<GlyphBitmap*> order;
-			for (GlyphBitmap& bitmap : bitmaps)
-				order.push_back(&bitmap);
-			std::ranges::sort(order, std::ranges::greater(), &GlyphBitmap::Height);
+				std::vector<Line> Outline; // +Y is up.
+				glm::ivec2 Minimum = { 0, 0 }; // The lower left corner, seen from the start of the letter
+				glm::ivec2 Size = { 0, 0 };
+				glm::ivec2 Position = { 0, 0 }; // The top left corner in the image of the font
+		};
+
+		// Replaces a curve by lines that are at most 1/20 of a pixel away from it.
+		void AddCurve(
+			std::vector<Line>& lines, const glm::vec2& start, const glm::vec2& control1, const glm::vec2& control2,
+			const glm::vec2& end)
+		{
+			const float bend = std::max(
+				glm::length(start - 2.0f * control1 + control2), glm::length(control1 - 2.0f * control2 + end));
+			const int count = std::max(1, static_cast<int>(std::ceil(std::sqrt(0.75f * bend / 0.05f))));
+			glm::vec2 last = start;
+			for (int i = 1; i <= count; i++)
+			{
+				const float t = static_cast<float>(i) / static_cast<float>(count);
+				const float u = 1.0f - t;
+				const glm::vec2 point =
+					u * u * u * start + 3.0f * u * u * t * control1 + 3.0f * u * t * t * control2 + t * t * t * end;
+				lines.push_back({ last, point });
+				last = point;
+			}
+		}
+
+		std::vector<Line> GetOutline(const stbtt_fontinfo& info, int glyph, float scale)
+		{
+			std::vector<Line> lines;
+			stbtt_vertex* vertices = nullptr;
+			const int count = stbtt_GetGlyphShape(&info, glyph, &vertices);
+			glm::vec2 last = { 0.0f, 0.0f };
+			for (const stbtt_vertex& vertex : std::span(vertices, static_cast<size_t>(count)))
+			{
+				const glm::vec2 end = glm::vec2(vertex.x, vertex.y) * scale;
+				const glm::vec2 control1 = glm::vec2(vertex.cx, vertex.cy) * scale;
+				const glm::vec2 control2 = glm::vec2(vertex.cx1, vertex.cy1) * scale;
+				if (vertex.type == STBTT_vline)
+					lines.push_back({ last, end });
+				else if (vertex.type == STBTT_vcurve) // One control point, in TrueType fonts
+					AddCurve(
+						lines, last, glm::mix(last, control1, 2.0f / 3.0f), glm::mix(end, control1, 2.0f / 3.0f), end);
+				else if (vertex.type == STBTT_vcubic) // Two control points, in PostScript fonts
+					AddCurve(lines, last, control1, control2, end);
+				last = end;
+			}
+			stbtt_FreeShape(&info, vertices);
+			return lines;
+		}
+
+		// A letter without an outline, such as a space, gets no size.
+		GlyphPicture PlanGlyph(const stbtt_fontinfo& info, int glyph, float scale, float pixelSize)
+		{
+			GlyphPicture picture;
+			picture.Outline = GetOutline(info, glyph, scale);
+			if (picture.Outline.empty())
+				return picture;
+
+			glm::vec2 low = picture.Outline[0].From;
+			glm::vec2 high = low;
+			for (const Line& line : picture.Outline)
+			{
+				low = glm::min(low, glm::min(line.From, line.To));
+				high = glm::max(high, glm::max(line.From, line.To));
+			}
+			const float border = MaxDistance * pixelSize;
+			picture.Minimum = glm::floor(low - border);
+			picture.Size = glm::ivec2(glm::ceil(high + border)) - picture.Minimum;
+			return picture;
+		}
+
+		float GetSquaredDistance(const glm::vec2& point, const Line& line)
+		{
+			const glm::vec2 direction = line.To - line.From;
+			const glm::vec2 offset = point - line.From;
+			const float squaredLength = glm::dot(direction, direction);
+			const float t =
+				squaredLength > 0.0f ? glm::clamp(glm::dot(offset, direction) / squaredLength, 0.0f, 1.0f) : 0.0f;
+			const glm::vec2 difference = offset - direction * t;
+			return glm::dot(difference, difference);
+		}
+
+		// Every pixel stores the distance to the edge: 255 is deep inside of the letter, 0 is far
+		// outside, and the edge is in the middle.
+		void DrawGlyph(const GlyphPicture& picture, float pixelSize, Image& image)
+		{
+			const std::vector<Line>& lines = picture.Outline;
+			if (lines.empty())
+				return;
+
+			const float maxDistance = MaxDistance * pixelSize;
+			const auto width = static_cast<size_t>(picture.Size.x);
+			const auto height = static_cast<size_t>(picture.Size.y);
+			const glm::vec2 minimum = picture.Minimum;
+			// The position of a pixel. The first row is the top one.
+			const auto getX = [&](size_t column) { return minimum.x + static_cast<float>(column) + 0.5f; };
+			const auto getY = [&](size_t row) { return minimum.y + static_cast<float>(height - row) - 0.5f; };
+
+			// The distance to the closest line. Only pixels that a line can reach are visited.
+			std::vector<float> distances(width * height, maxDistance * maxDistance);
+			for (const Line& line : lines)
+			{
+				const glm::vec2 lineLow = glm::min(line.From, line.To) - maxDistance - minimum;
+				const glm::vec2 lineHigh = glm::max(line.From, line.To) + maxDistance - minimum;
+				const auto firstColumn = static_cast<size_t>(std::max(lineLow.x, 0.0f));
+				const auto lastColumn = std::min(static_cast<size_t>(std::max(lineHigh.x, 0.0f)), width - 1);
+				const auto firstRow =
+					height - 1 - std::min(static_cast<size_t>(std::max(lineHigh.y, 0.0f)), height - 1);
+				const auto lastRow = height - 1 - std::min(static_cast<size_t>(std::max(lineLow.y, 0.0f)), height - 1);
+				for (size_t row = firstRow; row <= lastRow; row++)
+				{
+					for (size_t column = firstColumn; column <= lastColumn; column++)
+					{
+						float& distance = distances[row * width + column];
+						distance = std::min(distance, GetSquaredDistance({ getX(column), getY(row) }, line));
+					}
+				}
+			}
+
+			// Walk through every row and count the edges: up is +1, down is -1. Everywhere the
+			// sum is not zero, we are inside of the letter.
+			std::vector<std::pair<float, int>> crossings;
+			for (size_t row = 0; row < height; row++)
+			{
+				const float y = getY(row);
+				crossings.clear();
+				for (const Line& line : lines)
+				{
+					if ((line.From.y <= y) == (line.To.y <= y))
+						continue;
+					const float t = (y - line.From.y) / (line.To.y - line.From.y);
+					crossings.emplace_back(glm::mix(line.From.x, line.To.x, t), line.From.y <= y ? 1 : -1);
+				}
+				std::ranges::sort(crossings);
+
+				const size_t start = (static_cast<size_t>(picture.Position.y) + row) * image.GetWidth() +
+									 static_cast<size_t>(picture.Position.x);
+				const std::span<uint8_t> pixels = image.GetPixels().subspan(start, width);
+				int sum = 0;
+				size_t next = 0;
+				for (size_t column = 0; column < width; column++)
+				{
+					for (; next < crossings.size() && crossings[next].first <= getX(column); next++)
+						sum += crossings[next].second;
+					const float distance = std::sqrt(distances[row * width + column]) * (sum != 0 ? 1.0f : -1.0f);
+					pixels[column] = static_cast<uint8_t>(std::lround((distance / maxDistance * 0.5f + 0.5f) * 255.0f));
+				}
+			}
+		}
+
+		// Places the pictures in rows and returns the size of the image.
+		glm::uvec2 Arrange(std::vector<GlyphPicture>& pictures)
+		{
+			// Pictures of similar height in one row waste little space.
+			std::vector<GlyphPicture*> order;
+			int64_t area = 0;
+			int width = 64;
+			for (GlyphPicture& picture : pictures)
+			{
+				order.push_back(&picture);
+				area += static_cast<int64_t>(picture.Size.x) * picture.Size.y;
+				width = std::max(width, picture.Size.x);
+			}
+			std::ranges::sort(
+				order, std::ranges::greater(), [](const GlyphPicture* picture) { return picture->Size.y; });
+			// About as wide as high
+			width = std::max(width, static_cast<int>(std::ceil(std::sqrt(static_cast<double>(area) * 1.05))));
 
 			glm::ivec2 position = { 0, 0 };
 			int rowHeight = 0;
-			for (GlyphBitmap* bitmap : order)
+			for (GlyphPicture* picture : order)
 			{
-				if (position.x + bitmap->Width > imageWidth)
+				if (position.x + picture->Size.x > width)
 				{
 					position = { 0, position.y + rowHeight };
 					rowHeight = 0;
 				}
-				bitmap->Position = position;
-				position.x += bitmap->Width;
-				rowHeight = std::max(rowHeight, bitmap->Height);
+				picture->Position = position;
+				position.x += picture->Size.x;
+				rowHeight = std::max(rowHeight, picture->Size.y);
 			}
-			return static_cast<uint32_t>(position.y + rowHeight);
+			return { width, std::max(position.y + rowHeight, 1) };
 		}
 
 	}
@@ -94,10 +250,9 @@ namespace Engine
 		font->m_Ascent = static_cast<float>(ascent) * unitScale;
 		font->m_Descent = static_cast<float>(-descent) * unitScale;
 		font->m_LineHeight = static_cast<float>(ascent - descent + lineGap) * unitScale;
-		font->m_DistanceRange = 255.0f / (static_cast<float>(EdgeValue) / Padding) / pixelSize;
+		font->m_DistanceRange = MaxDistance * 2.0f;
 
-		// Draw every letter.
-		std::vector<GlyphBitmap> bitmaps;
+		std::vector<GlyphPicture> pictures;
 		for (const auto& [first, last] : CharacterRanges)
 		{
 			for (char32_t code = first; code <= last; code++)
@@ -111,21 +266,9 @@ namespace Engine
 				Character& character = font->m_Characters.emplace_back(Character{ code, {} });
 				character.Picture.Advance = static_cast<float>(advance) * unitScale;
 
-				GlyphBitmap& bitmap = bitmaps.emplace_back();
-				glm::ivec2 start = { 0, 0 };
-				bitmap.Pixels.reset(stbtt_GetGlyphSDF(
-					&info, scale, index, Padding, EdgeValue, static_cast<float>(EdgeValue) / Padding, &bitmap.Width,
-					&bitmap.Height, &start.x, &start.y));
-				if (!bitmap.Pixels)
-				{
-					// A space
-					bitmap.Width = 0;
-					bitmap.Height = 0;
-					continue;
-				}
-				// The library counts pixels downwards.
-				character.Picture.Min = glm::vec2(start.x, -(start.y + bitmap.Height)) / pixelSize;
-				character.Picture.Max = glm::vec2(start.x + bitmap.Width, -start.y) / pixelSize;
+				const GlyphPicture& picture = pictures.emplace_back(PlanGlyph(info, index, scale, pixelSize));
+				character.Picture.Min = glm::vec2(picture.Minimum) / pixelSize;
+				character.Picture.Max = glm::vec2(picture.Minimum + picture.Size) / pixelSize;
 			}
 		}
 		if (font->m_Characters.empty())
@@ -134,23 +277,22 @@ namespace Engine
 			return nullptr;
 		}
 
-		// Copy them into one image.
-		constexpr int imageWidth = 1024;
-		Image image(imageWidth, Arrange(bitmaps, imageWidth), 1);
-		for (size_t i = 0; i < bitmaps.size(); i++)
+		// Draw them into one image.
+		const glm::uvec2 imageSize = Arrange(pictures);
+		if (std::max(imageSize.x, imageSize.y) > Device::Get().GetInfo().MaxTextureSize)
 		{
-			const GlyphBitmap& bitmap = bitmaps[i];
-			for (int row = 0; row < bitmap.Height; row++)
-			{
-				const std::span<uint8_t> target = image.GetPixels().subspan(
-					static_cast<size_t>((bitmap.Position.y + row) * imageWidth + bitmap.Position.x));
-				std::copy_n(bitmap.Pixels.get() + row * bitmap.Width, bitmap.Width, target.begin());
-			}
-			const glm::vec2 imageSize = { image.GetWidth(), image.GetHeight() };
-			const glm::vec2 topLeft = glm::vec2(bitmap.Position) / imageSize;
-			const glm::vec2 bottomRight =
-				glm::vec2(bitmap.Position + glm::ivec2(bitmap.Width, bitmap.Height)) / imageSize;
-			font->m_Characters[i].Picture.UV = { topLeft, bottomRight };
+			ENGINE_CORE_ERROR(
+				"The font '{}' would need an image of {}x{} pixels. Use a smaller pixel size than {}.", path.string(),
+				imageSize.x, imageSize.y, pixelSize);
+			return nullptr;
+		}
+		Image image(imageSize.x, imageSize.y, 1);
+		for (size_t i = 0; i < pictures.size(); i++)
+		{
+			const GlyphPicture& picture = pictures[i];
+			DrawGlyph(picture, pixelSize, image);
+			font->m_Characters[i].Picture.UV =
+				glm::vec4(picture.Position, picture.Position + picture.Size) / glm::vec4(imageSize, imageSize);
 		}
 
 		// No smaller mip levels: they would mix the distances of neighbouring letters.
@@ -163,6 +305,7 @@ namespace Engine
 		font->m_Image->Write(std::as_bytes(image.GetPixels()));
 
 		font->m_Missing = font->GetGlyph('?');
+		font->m_Tab.Advance = font->GetGlyph(' ').Advance * 4.0f;
 
 		std::array<int, KerningCount> indices = {};
 		for (size_t i = 0; i < indices.size(); i++)
@@ -183,6 +326,12 @@ namespace Engine
 
 	const Font::Glyph& Font::GetGlyph(char32_t character) const
 	{
+		if (character == '\t')
+			return m_Tab;
+		// Control characters, such as the \r in text files from Windows, and marks without a width
+		if (character < ' ' || character == 0x7F || character == 0x200B || character == 0xFEFF)
+			return m_Invisible;
+
 		// The first letters have no gaps between them, so most searches end here.
 		const auto direct = static_cast<size_t>(character - CharacterRanges[0].first);
 		if (direct < m_Characters.size() && m_Characters[direct].Code == character)

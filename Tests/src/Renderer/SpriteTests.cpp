@@ -31,6 +31,9 @@ TEST_CASE_FIXTURE(GraphicsFixture, "Sprite sheet: finds the pictures")
 	const SpriteSheet tooLarge(image, { 100, 100 });
 	CHECK(tooLarge.GetCount() == 0);
 	CHECK(tooLarge.Get(0).BottomRight == glm::vec2(1.0f, 1.0f));
+	const SpriteSheet tooHigh(image, { 32, 64 }); // Two columns, but not even one row
+	CHECK(tooHigh.GetCount() == 0);
+	CHECK(tooHigh.Get(0).BottomRight == glm::vec2(1.0f, 1.0f));
 	CHECK(SpriteSheet().GetCount() == 0);
 	CHECK(SpriteSheet().Get(0).GetAspectRatio() == 1.0f);
 }
@@ -48,4 +51,10 @@ TEST_CASE("Sprite animation: chooses the picture for a time")
 	animation.IsLooping = false;
 	CHECK(animation.GetPicture(0.35f) == 11);
 	CHECK(animation.GetPicture(100.0f) == 11);
+
+	// A sheet that could not be loaded has no pictures.
+	animation.PictureCount = 0;
+	CHECK(animation.GetPicture(1.0f) == 8);
+	animation.IsLooping = true;
+	CHECK(animation.GetPicture(1.0f) == 8);
 }

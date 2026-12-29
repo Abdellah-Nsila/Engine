@@ -42,7 +42,10 @@ namespace Engine
 
 	float Random::Range(float minimum, float maximum)
 	{
-		return minimum + (maximum - minimum) * Float();
+		ENGINE_CORE_ASSERT(minimum <= maximum);
+		const float number = minimum + (maximum - minimum) * Float();
+		// Rounding can reach the maximum, which is not part of the range.
+		return number < maximum || minimum == maximum ? number : std::nextafter(maximum, minimum);
 	}
 
 	int Random::Range(int minimum, int maximum)

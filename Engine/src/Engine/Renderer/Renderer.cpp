@@ -2,6 +2,7 @@
 #include "Engine/Renderer/Renderer.h"
 #include "Engine/Core/Assert.h"
 #include "Engine/Core/FileSystem.h"
+#include "Engine/Core/Log.h"
 #include "Engine/RHI/Device.h"
 #include "Engine/Renderer/Font.h"
 
@@ -65,7 +66,12 @@ namespace Engine
 	const Ref<Font>& Renderer::GetDefaultFont()
 	{
 		if (!s_Data->DefaultFont)
-			s_Data->DefaultFont = Font::Load(FileSystem::GetAssetPath("engine/fonts/Roboto-Medium.ttf"));
+		{
+			const std::filesystem::path path = FileSystem::GetAssetPath("engine/fonts/Roboto-Medium.ttf");
+			s_Data->DefaultFont = Font::Load(path);
+			if (!s_Data->DefaultFont)
+				Log::Exit(std::format("The font '{}' is missing or damaged.", path.string()));
+		}
 		return s_Data->DefaultFont;
 	}
 

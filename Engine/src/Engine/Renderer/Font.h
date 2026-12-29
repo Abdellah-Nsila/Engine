@@ -29,9 +29,9 @@ namespace Engine
 					float Advance = 0.0f; // The distance to the next letter
 			};
 
-			// Reads a TrueType or OpenType file. Use only files that you trust, because a
-			// damaged one can crash the program. The pixel size is the size of the letters in
-			// the image: more keeps the corners of very large text sharp.
+			// Reads a TrueType or OpenType file (.ttf or .otf). Use only files that you trust,
+			// because a damaged one can crash the program. The pixel size is the size of the
+			// letters in the image: more keeps the corners of very large text sharp.
 			// Returns null if the file cannot be read.
 			[[nodiscard]] static Ref<Font> Load(const std::filesystem::path& path, float pixelSize = 48.0f);
 
@@ -72,6 +72,8 @@ namespace Engine
 			std::vector<Character> m_Characters; // Sorted by code
 			std::vector<float> m_Kerning; // For all pairs of ASCII letters
 			Glyph m_Missing;
+			Glyph m_Tab;
+			Glyph m_Invisible;
 			Ref<Texture> m_Image;
 			float m_Ascent = 0.0f;
 			float m_Descent = 0.0f;

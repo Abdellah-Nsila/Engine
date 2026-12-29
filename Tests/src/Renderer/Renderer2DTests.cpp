@@ -165,6 +165,68 @@ TEST_CASE_FIXTURE(Renderer2DFixture, "2D renderer: sprites show the right part o
 	CHECK(m_Device->GetStatistics().DrawCalls == 1);
 }
 
+TEST_CASE_FIXTURE(Renderer2DFixture, "2D renderer: small pictures of a sheet do not mix with their neighbours")
+{
+	// Four pictures of 10x10 pixels: red, green, blue, white. The smaller versions of the image
+	// have blocks of 4x4 or 8x8 pixels, which do not fit into 10.
+	Image pixels(40, 10, 4);
+	const std::array<Rgba, 4> colors = { Red, Green, Blue, White };
+	for (uint32_t y = 0; y < 10; y++)
+	{
+		for (uint32_t x = 0; x < 40; x++)
+			std::ranges::copy(colors[x / 10], pixels.GetPixel(x, y).begin());
+	}
+	const SpriteSheet sheet(m_Device->CreateTexture(pixels, true), { 10, 10 });
+	const Image image = Draw(
+		[&]
+		{
+			// From 14 pixels down to 2 pixels
+			for (uint32_t size = 1; size <= 7; size++)
+			{
+				for (uint32_t i = 0; i < 4; i++)
+					m_Renderer.DrawSprite(
+						{ .Position = { -15.0f + float(i) * 2.0f, -9.0f + float(size) * 2.0f },
+						  .Size = glm::vec2(float(size) * 0.2f) },
+						sheet.Get(i));
+			}
+		});
+	for (uint32_t y = 0; y < Height; y++)
+	{
+		for (uint32_t x = 0; x < 80; x++)
+		{
+			const Rgba pixel = GetPixel(image, x, y);
+			const Rgba& expected = colors[x / 20];
+			REQUIRE_MESSAGE((pixel == Black || pixel == expected), x, " ", y);
+		}
+	}
+}
+
+TEST_CASE_FIXTURE(Renderer2DFixture, "2D renderer: pixel art never blends two sizes of an image")
+{
+	const Ref<Texture> texture = m_Device->CreateTexture(
+		{ .Format = TextureFormat::SRGBA8, .Width = 16, .Height = 16, .MipLevels = 2, .Name = "Two sizes" });
+	const auto fill = [&](uint32_t mip, const std::array<uint8_t, 4>& color)
+	{
+		std::vector<std::array<uint8_t, 4>> pixels((16u >> mip) * (16u >> mip), color);
+		texture->Write(std::as_bytes(std::span(pixels)), mip);
+	};
+	fill(0, { 255, 0, 0, 255 });
+	fill(1, { 0, 255, 0, 255 });
+	const Image image = Draw(
+		[&]
+		{
+			// 11 pixels are between the two sizes.
+			m_Renderer.DrawSprite(
+				{ .Position = { -5.0f, 0.0f }, .Size = { 1.1f, 1.1f } }, Sprite(texture, Filter::Nearest));
+			m_Renderer.DrawSprite({ .Position = { 5.0f, 0.0f }, .Size = { 1.1f, 1.1f } }, Sprite(texture));
+		});
+	const Rgba sharp = GetPixel(image, 110, 100);
+	CHECK((sharp == Red || sharp == Green));
+	const Rgba smooth = GetPixel(image, 210, 100);
+	CHECK(smooth[0] > 50);
+	CHECK(smooth[1] > 50);
+}
+
 TEST_CASE_FIXTURE(Renderer2DFixture, "2D renderer: layers decide what is in front")
 {
 	const auto draw = [&](int layer, const glm::vec4& color)
@@ -265,6 +327,10 @@ TEST_CASE_FIXTURE(Renderer2DFixture, "2D renderer: things in a 3D scene can be h
 	m_Commands.BeginRenderPass({ .Target = target.get(), .ClearDepth = 0.5f });
 	m_Commands.EndRenderPass();
 	const glm::mat4 matrix = m_Camera.GetViewProjection(1.6f);
+	// A pass without a depth test must not change the depth.
+	m_Renderer.Begin(matrix, { .Target = target.get() });
+	m_Renderer.DrawRectangle({ .Position = { 0.0f, 8.0f } });
+	m_Renderer.End();
 	m_Renderer.Begin(matrix, { .Target = target.get(), .HasDepthTest = true });
 	m_Renderer.DrawRectangle(at(-5.0f, 0.5f));
 	m_Renderer.DrawRectangle(at(5.0f, -0.5f));

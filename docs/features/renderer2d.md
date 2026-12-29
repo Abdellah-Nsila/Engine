@@ -60,5 +60,5 @@ sprites need 0.9 ms of CPU and 2.1 ms of GPU time at 1920x1080.
 ## Limits
 
 - Fonts contain the letters of western and central European languages.
-- Loading a font takes 0.2 seconds.
+- Loading a font takes about 0.05 seconds. Load it at the start, not during the game.
 - Text has no automatic line breaks. `Font::Measure` helps to place it.

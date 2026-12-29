@@ -94,9 +94,10 @@ void Sprites::OnImGuiRender()
 	ImGui::SetNextWindowPos({ 10.0f, 600.0f }, ImGuiCond_FirstUseEver);
 	if (ImGui::Begin("Sprites", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
 	{
-		if (ImGui::SliderInt("Coins", &m_Count, 0, 100'000, "%d", ImGuiSliderFlags_Logarithmic))
+		if (ImGui::SliderInt(
+				"Coins", &m_Count, 0, 100'000, "%d", ImGuiSliderFlags_Logarithmic | ImGuiSliderFlags_AlwaysClamp))
 			SetCount(static_cast<size_t>(m_Count));
-		ImGui::SliderFloat("Camera height", &m_Camera.Height, 1.0f, 40.0f);
+		ImGui::SliderFloat("Camera height", &m_Camera.Height, 1.0f, 40.0f, "%.1f", ImGuiSliderFlags_AlwaysClamp);
 		ImGui::SliderAngle("Camera rotation", &m_Camera.Rotation);
 	}
 	ImGui::End();

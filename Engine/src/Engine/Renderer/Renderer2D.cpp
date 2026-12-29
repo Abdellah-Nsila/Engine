@@ -22,6 +22,21 @@ namespace Engine
 
 	static constexpr uint8_t NoSlot = 255;
 
+	// A smaller version of an image mixes pixels: blocks of 2x2, then 4x4, and so on. Returns
+	// the last version that does not mix a picture with its neighbours in a sprite sheet. The
+	// corners of the picture are in pixels.
+	static float GetLastCleanMip(const glm::vec4& corners, const glm::vec2& imageSize)
+	{
+		constexpr float allLevels = 32.0f;
+		if (corners == glm::vec4(0.0f, 0.0f, imageSize))
+			return allLevels;
+		const glm::vec4 rounded = glm::round(corners);
+		if (glm::any(glm::greaterThan(glm::abs(corners - rounded), glm::vec4(0.01f))))
+			return 0.0f;
+		const glm::ivec4 pixels = rounded;
+		return static_cast<float>(std::countr_zero(static_cast<uint32_t>(pixels.x | pixels.y | pixels.z | pixels.w)));
+	}
+
 	Renderer2D::Renderer2D()
 	{
 		PipelineDescription description;
@@ -94,7 +109,7 @@ namespace Engine
 		description.ClearColor = m_Pass.ClearColor.value_or(Color::Transparent);
 		if (NeedsSrgbValues(m_Pass.Target))
 			description.ClearColor = { Color::LinearToSrgb(description.ClearColor), description.ClearColor.a };
-		description.Depth = m_Pass.HasDepthTest ? LoadOperation::Keep : LoadOperation::Discard;
+		description.Depth = LoadOperation::Keep; // A later pass may need the depth of the 3D scene.
 
 		CommandList& commands = Device::Get().GetCommandList();
 		commands.BeginRenderPass(description);
@@ -273,16 +288,20 @@ namespace Engine
 		item.UV = { sprite.TopLeft, sprite.BottomRight };
 
 		const Ref<Texture>& image = sprite.Image ? sprite.Image : Renderer::GetWhiteTexture();
+		const glm::vec2 imageSize = { image->GetWidth(), image->GetHeight() };
 		SamplerDescription sampler;
 		sampler.Magnify = sprite.Filtering;
 		sampler.Minify = sprite.Filtering;
+		sampler.Mipmap = sprite.Filtering;
+		item.Parameters = { 1.0f / imageSize, GetLastCleanMip(item.UV * glm::vec4(imageSize, imageSize), imageSize),
+							0.0f };
 		if (style.Repeat != glm::vec2(1.0f))
 			item.UV *= glm::vec4(style.Repeat, style.Repeat);
 		else
 		{
 			sampler.WrapU = Wrap::ClampToEdge;
 			sampler.WrapV = Wrap::ClampToEdge;
-			item.Parameters = glm::vec4(0.5f / glm::vec2(image->GetWidth(), image->GetHeight()), 0.0f, 0.0f);
+			item.Parameters.w = 1.0f;
 		}
 		if (style.FlipX)
 			std::swap(item.UV.x, item.UV.z);

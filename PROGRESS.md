@@ -4,12 +4,13 @@ Read [CLAUDE.md](CLAUDE.md) first, then this file, then [context.md](context.md)
 
 ## Now
 
-Milestone 3, 2D renderer: finished and tested. Next step: fix what `/code-review m2-done..HEAD` finds, tag
-`m3-done`, then milestone 4, the 3D renderer, on `feat/m4-renderer-3d`.
+Milestone 4, 3D renderer, on `feat/m4-renderer-3d`. Order: camera, bounds and meshes; `Renderer3D` with
+materials and the sun; sky and light from the sky; shadows; point and spot lights; bloom, tone mapping, FXAA
+and quality settings; debug lines; demo, docs and speed. The design is in [context.md](context.md).
 
 ## Done
 
-- **Milestone 3, 2D renderer**: rectangles, circles, lines, sprites, sprite sheets, animations and text in one
+- **Milestone 3, 2D renderer** (`m3-done`): rectangles, circles, lines, sprites, sprite sheets, animations and text in one
   draw call, a 2D camera, colors, random numbers, `--help`, automatic start tests for every demo.
   10,000 sprites need 2.1 ms per frame at 1920x1080.
 - **Milestone 2, graphics interface** (`m2-done`): `Engine/src/Engine/RHI/` with an OpenGL backend, shader files
@@ -25,7 +26,6 @@ Milestone 3, 2D renderer: finished and tested. Next step: fix what `/code-review
 
 - The CI file has never run, because nothing has been pushed yet.
 - Gamepad code is tested with fake data only. No gamepad was connected to this machine.
-- Loading a font takes 0.2 seconds. Milestone 6 adds worker threads and a cache, which solve this.
 - `release` starts 0.1 seconds slower than the others, because the profiler measures its clock.
 
 ## Decisions
@@ -41,7 +41,7 @@ Defaults chosen without the owner. Change any of them.
 - **Input names changed**: `IsKeyDown` means held, `IsKeyPressed` means "just now". Key codes are typed: `Key::W` instead of `ENGINE_KEY_W`.
 - **Layers are owned by the application**: `PushLayer<GameLayer>()` instead of `PushLayer(new GameLayer())`.
 - **The skills in CLAUDE.md section 17 are not installed.** I read both. They are short summaries of the C++ Core Guidelines and GoogleTest, which add nothing to CLAUDE.md, and installing them runs a third-party program.
-- **Text uses distance images made with stb_truetype**, not a separate font library. Good quality, no new dependency.
+- **Text uses distance images that we draw ourselves** from the outlines that stb_truetype reads. No separate font library.
 - **AVX2 is required** (`x86-64-v3`). Change `ENGINE_CPU_BASELINE` for older computers.
 
 ## Needs owner

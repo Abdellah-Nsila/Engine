@@ -31,15 +31,15 @@ TEST_CASE("Shader files: stages, shared code, includes and defines")
 	const std::vector<std::string> defines = { "SHADOWS", "LIGHTS 4" };
 	const ShaderFile file = LoadShaderFile(folder / "Test.glsl", "Test", defines);
 	REQUIRE(file.IsComplete);
+	const std::string header = "#define SHADOWS\n#define LIGHTS 4\n#line 1 0\nfloat shared_value;\n";
+	const std::string light = "#ifndef ENGINE_INCLUDED_2\n#define ENGINE_INCLUDED_2\n"
+							  "#line 1 2\nfloat light;\n\n#endif\n";
+	const std::string common = "#ifndef ENGINE_INCLUDED_1\n#define ENGINE_INCLUDED_1\n#line 1 1\n" + light +
+							   "#line 2 1\nfloat common;\n\n#endif\n";
 	CHECK(
-		file.Source.Vertex == "#define SHADOWS\n#define LIGHTS 4\n"
-							  "#line 1 0\nfloat shared_value;\n#line 3 0\n"
-							  "#line 1 1\n#line 1 2\nfloat light;\n\n#line 2 1\nfloat common;\n\n#line 4 0\n"
-							  "#line 5 0\nfloat vertex_value;\n");
-	CHECK(
-		file.Source.Fragment == "#define SHADOWS\n#define LIGHTS 4\n"
-								"#line 1 0\nfloat shared_value;\n"
-								"#line 7 0\n#line 1 2\nfloat light;\n\n#line 8 0\nfloat fragment_value;\n");
+		file.Source.Vertex ==
+		header + "#line 3 0\n" + common + "#line 4 0\n" + light + "#line 5 0\nfloat vertex_value;\n");
+	CHECK(file.Source.Fragment == header + "#line 7 0\n" + light + "#line 8 0\nfloat fragment_value;\n");
 	CHECK(file.Source.Files == std::vector<std::string>{ "Test.glsl", "Common.glsl", "Light.glsl" });
 }
 
@@ -56,13 +56,54 @@ TEST_CASE("Shader files: mistakes are reported")
 	CHECK_FALSE(load("#type geometry\n").IsComplete);
 	CHECK_FALSE(load("#type vertex\n#include Light.glsl\n").IsComplete);
 
-	// The missing file is listed, so the shader loads again when the file appears.
+	// Both places for the missing file are listed, so the shader loads again when it appears.
 	const ShaderFile missing = load("#type vertex\n#include \"Missing.glsl\"\nvoid main() {}\n");
 	CHECK_FALSE(missing.IsComplete);
-	CHECK(missing.Files.size() == 2);
+	REQUIRE(missing.Inputs.size() == 3);
+	CHECK(missing.Inputs[1].Path == folder / "Missing.glsl");
+	CHECK(missing.Inputs[2].Path == FileSystem::GetAssetPath("Missing.glsl"));
 
 	FileSystem::WriteText(folder / "Stage.glsl", "#type fragment\n");
 	CHECK_FALSE(load("#type vertex\n#include \"Stage.glsl\"\nvoid main() {}\n").IsComplete);
+}
+
+TEST_CASE("Shader files: two files can include each other")
+{
+	const TemporaryFolder folder("shader");
+	FileSystem::WriteText(folder / "A.glsl", "#include \"B.glsl\"\nfloat a;\n");
+	FileSystem::WriteText(folder / "B.glsl", "#include \"A.glsl\"\nfloat b;\n");
+	FileSystem::WriteText(folder / "Test.glsl", "#type vertex\n#include \"A.glsl\"\nvoid main() {}\n");
+	const ShaderFile file = LoadShaderFile(folder / "Test.glsl", "Test");
+	CHECK(file.IsComplete);
+	CHECK(file.Source.Vertex.find("float a;") != std::string::npos);
+	CHECK(file.Source.Vertex.find("float b;") != std::string::npos);
+}
+
+TEST_CASE("Shader files: the time of a file is taken before it is read")
+{
+	// Otherwise a change while the shader compiles would never be noticed.
+	const TemporaryFolder folder("shader");
+	FileSystem::WriteText(folder / "Test.glsl", "#type vertex\nvoid main() {}\n");
+	const auto time = GetFileTime(folder / "Test.glsl");
+	const ShaderFile file = LoadShaderFile(folder / "Test.glsl", "Test");
+	std::filesystem::last_write_time(folder / "Test.glsl", time + std::chrono::seconds(1));
+	REQUIRE(file.Inputs.size() == 1);
+	CHECK((file.Inputs[0].Time == time));
+	CHECK((GetFileTime(folder / "Missing.glsl") < time));
+}
+
+TEST_CASE_FIXTURE(GraphicsFixture, "Shader files: an include inside #ifdef does not hide a later one")
+{
+	const TemporaryFolder folder("shader");
+	FileSystem::WriteText(folder / "Light.glsl", "const float Light = 1.0;\n");
+	FileSystem::WriteText(
+		folder / "Test.glsl", "#type vertex\n#include \"engine/shaders/Fullscreen.glsl\"\n#type fragment\n"
+							  "#ifdef SHADOWS\n#include \"Light.glsl\"\n#endif\n#include \"Light.glsl\"\n"
+							  "layout(location = 0) out vec4 o_Color;\nvoid main() { o_Color = vec4(Light); }\n");
+	ShaderLibrary library;
+	const std::string path = (folder / "Test.glsl").string();
+	CHECK(library.Load(path)->IsValid());
+	CHECK(library.Load(path, { "SHADOWS" })->IsValid());
 }
 
 // Colors the whole target.

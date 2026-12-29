@@ -23,8 +23,8 @@ Paths start in the `assets/` folder. The second line adds `#define SOFT` and
 `#define SAMPLES 4`, which gives another version of the same shader.
 
 - Do not write a `#version` line. The engine adds it.
-- `#include "file.glsl"` looks next to the shader first, then in `assets/`. A file is
-  added only once, so it needs no include guard.
+- `#include "file.glsl"` looks next to the shader first, then in `assets/`. The file needs
+  no include guard.
 - `INSTANCE_INDEX` is the number of the instance, including the first instance of the draw call.
 - `#include "engine/shaders/Fullscreen.glsl"` is a ready vertex stage for effects that
   cover the whole image. Draw it with `Draw(3)` and no vertex buffer.

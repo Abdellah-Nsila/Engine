@@ -8,8 +8,6 @@ namespace Engine
 	OpenGLPipeline::OpenGLPipeline(PipelineDescription description, Ref<OpenGLTracker> tracker)
 		: Pipeline(std::move(description)), m_Tracker(std::move(tracker))
 	{
-		ENGINE_CORE_ASSERT(m_Description.Shader, "The pipeline '{}' has no shader.", m_Description.Name);
-
 		// OpenGL needs a vertex array even when the shader reads no vertices.
 		glCreateVertexArrays(1, &m_VertexArray);
 		for (GLuint slot = 0; slot < m_Description.VertexBuffers.size(); slot++)

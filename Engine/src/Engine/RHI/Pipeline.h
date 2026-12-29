@@ -119,6 +119,8 @@ namespace Engine
 	class Pipeline
 	{
 		public:
+			static constexpr size_t MaxVertexBuffers = 8;
+
 			virtual ~Pipeline() = default;
 
 			Pipeline(const Pipeline&) = delete;
@@ -127,7 +129,7 @@ namespace Engine
 			[[nodiscard]] const PipelineDescription& GetDescription() const { return m_Description; }
 
 		protected:
-			explicit Pipeline(PipelineDescription description) : m_Description(std::move(description)) {}
+			explicit Pipeline(PipelineDescription description);
 
 			PipelineDescription m_Description;
 	};

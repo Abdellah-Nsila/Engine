@@ -55,6 +55,8 @@ complete example with a texture, depth and an own framebuffer.
 - Colors in shaders are linear light. Use an sRGB format for images that contain colors.
 - The window has no depth buffer. Draw 3D scenes into a framebuffer, then show it with
   `Renderer::DrawToWindow`.
+- C++ structs for `SetUniforms` must follow the std140 rules: `vec3` and `vec4` start at a
+  multiple of 16 bytes.
 - For data that changes every frame, use `SetUniforms` or `UploadTransient`. They need no
   new memory and never wait for the GPU.
 - Drawing works between `Device::BeginFrame` and `EndFrame`. The application does this around `OnUpdate`.

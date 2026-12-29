@@ -10,8 +10,8 @@
 #include "Engine/RHI/Texture.h"
 #include "Engine/Renderer/Image.h"
 
+#include <algorithm>
 #include <cstdint>
-#include <cstring>
 #include <span>
 #include <string>
 #include <vector>
@@ -85,18 +85,19 @@ namespace Engine
 				return CreateBuffer(
 					{ .Size = items.size_bytes(), .Usage = usage, .Name = std::move(name) }, std::as_bytes(items));
 			}
-			// Creates a 2D texture from an image, with all its mip levels. Use sRGB for colors
-			// and not for normal maps or other data.
+			// Creates a 2D texture from an image, with all its mip levels. Use sRGB for colors,
+			// also for gray ones, and not for normal maps or other data.
 			[[nodiscard]] Ref<Texture> CreateTexture(const Image& image, bool isSrgb, std::string name = {});
 
 			// Fast memory for data that changes every frame. Use it between BeginFrame and
-			// EndFrame, and do not keep it for the next frame.
+			// EndFrame, and do not keep it for the next frame. The GPU cannot use an empty
+			// range, so a size of zero gives 16 zero bytes. Tell shaders how many items there are.
 			[[nodiscard]] virtual TransientAllocation AllocateTransient(uint64_t size) = 0;
 			template <typename T>
 			[[nodiscard]] BufferRange UploadTransient(std::span<const T> items)
 			{
 				TransientAllocation allocation = AllocateTransient(items.size_bytes());
-				std::memcpy(allocation.Data.data(), items.data(), items.size_bytes());
+				std::ranges::copy(std::as_bytes(items), allocation.Data.begin());
 				return allocation.Range;
 			}
 

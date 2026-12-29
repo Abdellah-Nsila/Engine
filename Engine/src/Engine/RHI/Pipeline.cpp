@@ -1,8 +1,21 @@
 #include "enginepch.h"
 #include "Engine/RHI/Pipeline.h"
+#include "Engine/Core/Assert.h"
 
 namespace Engine
 {
+
+	Pipeline::Pipeline(PipelineDescription description) : m_Description(std::move(description))
+	{
+		ENGINE_CORE_ASSERT(m_Description.Shader, "The pipeline '{}' has no shader.", m_Description.Name);
+		if (m_Description.VertexBuffers.size() > MaxVertexBuffers)
+		{
+			ENGINE_CORE_ERROR(
+				"The pipeline '{}' uses {} vertex buffers, but only {} are possible.", m_Description.Name,
+				m_Description.VertexBuffers.size(), MaxVertexBuffers);
+			m_Description.VertexBuffers.resize(MaxVertexBuffers);
+		}
+	}
 
 	uint32_t GetVertexFormatSize(VertexFormat format)
 	{

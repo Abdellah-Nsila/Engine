@@ -9,32 +9,30 @@ namespace Engine
 	namespace
 	{
 
-		struct Stage
-		{
-				std::string Code;
-				std::vector<size_t> Included; // Indices into ShaderFile::Files
-		};
-
 		class Preprocessor
 		{
 			public:
 				explicit Preprocessor(ShaderFile& result) : m_Result(result) {}
 
-				// Adds a file to the shared part and the stages. Only the main file can change the stage.
-				bool AddFile(const std::filesystem::path& path, Stage*& stage, bool isMainFile);
+				bool AddMainFile(const std::filesystem::path& path);
 
-				Stage Shared;
-				Stage Vertex;
-				Stage Fragment;
+				// Code of the shared part and the stages
+				std::string Shared;
+				std::string Vertex;
+				std::string Fragment;
 
 			private:
-				bool AddInclude(
-					std::string_view line, const std::filesystem::path& path, size_t lineNumber, Stage*& stage);
-				bool StartStage(
-					std::string_view line, const std::filesystem::path& path, size_t lineNumber, Stage*& stage);
+				// Adds the lines of a file to the current part.
+				bool AddFile(const std::filesystem::path& path);
+				bool AddInclude(std::string_view line, const std::filesystem::path& path, size_t lineNumber);
+				bool StartStage(std::string_view line, const std::filesystem::path& path, size_t lineNumber);
 				size_t GetFileIndex(const std::filesystem::path& path);
+				void Watch(const std::filesystem::path& path);
 
 				ShaderFile& m_Result;
+				std::string* m_Current = &Shared;
+				std::vector<std::filesystem::path> m_Files; // The number of a file is its place here.
+				std::vector<std::filesystem::path> m_OpenFiles; // The file that is read and the ones that include it
 		};
 
 		std::string_view Trim(std::string_view text)
@@ -45,33 +43,40 @@ namespace Engine
 			return text.substr(first, text.find_last_not_of(" \t\r") - first + 1);
 		}
 
-		size_t Preprocessor::GetFileIndex(const std::filesystem::path& path)
+		void Preprocessor::Watch(const std::filesystem::path& path)
 		{
-			const auto found = std::ranges::find(m_Result.Files, path);
-			if (found != m_Result.Files.end())
-				return static_cast<size_t>(found - m_Result.Files.begin());
-			m_Result.Files.push_back(path);
-			m_Result.Source.Files.push_back(path.filename().string());
-			return m_Result.Files.size() - 1;
+			if (std::ranges::find(m_Result.Inputs, path, &ShaderFile::Input::Path) == m_Result.Inputs.end())
+				m_Result.Inputs.push_back({ path, GetFileTime(path) });
 		}
 
-		bool Preprocessor::AddFile(const std::filesystem::path& path, Stage*& stage, bool isMainFile)
+		size_t Preprocessor::GetFileIndex(const std::filesystem::path& path)
+		{
+			const auto found = std::ranges::find(m_Files, path);
+			if (found != m_Files.end())
+				return static_cast<size_t>(found - m_Files.begin());
+			m_Files.push_back(path);
+			m_Result.Source.Files.push_back(path.filename().string());
+			return m_Files.size() - 1;
+		}
+
+		bool Preprocessor::AddMainFile(const std::filesystem::path& path)
+		{
+			Watch(path);
+			return AddFile(path);
+		}
+
+		bool Preprocessor::AddFile(const std::filesystem::path& path)
 		{
 			const size_t index = GetFileIndex(path);
-			const auto hasFile = [index](const Stage& part)
-			{ return std::ranges::find(part.Included, index) != part.Included.end(); };
-			if (hasFile(*stage) || hasFile(Shared))
-				return true;
-			stage->Included.push_back(index);
-
 			const std::optional<std::string> text = FileSystem::ReadText(path);
 			if (!text)
 				return false;
 
+			m_OpenFiles.push_back(path);
 			bool success = true;
 			size_t number = 0;
 			// Tells the compiler the file and the line, so its messages name the right place.
-			const auto markLine = [&] { stage->Code += std::format("#line {} {}\n", number + 1, index); };
+			const auto markLine = [&] { *m_Current += std::format("#line {} {}\n", number + 1, index); };
 			markLine();
 			for (const auto part : std::views::split(*text, '\n'))
 			{
@@ -80,27 +85,22 @@ namespace Engine
 				const std::string_view trimmed = Trim(line);
 				if (trimmed.starts_with("#include"))
 				{
-					success &= AddInclude(trimmed, path, number, stage);
+					success &= AddInclude(trimmed, path, number);
 					markLine();
 				}
 				else if (trimmed.starts_with("#type"))
 				{
-					if (!isMainFile)
-					{
-						ENGINE_CORE_ERROR("{}:{}: An included file cannot start a stage.", path.string(), number);
-						return false;
-					}
-					success &= StartStage(trimmed, path, number, stage);
+					success &= StartStage(trimmed, path, number);
 					markLine();
 				}
 				else
-					stage->Code.append(line).append("\n");
+					m_Current->append(line).append("\n");
 			}
+			m_OpenFiles.pop_back();
 			return success;
 		}
 
-		bool Preprocessor::AddInclude(
-			std::string_view line, const std::filesystem::path& path, size_t lineNumber, Stage*& stage)
+		bool Preprocessor::AddInclude(std::string_view line, const std::filesystem::path& path, size_t lineNumber)
 		{
 			const size_t open = line.find('"');
 			const size_t close = line.rfind('"');
@@ -113,19 +113,36 @@ namespace Engine
 			const std::filesystem::path name = line.substr(open + 1, close - open - 1);
 			std::error_code error;
 			std::filesystem::path included = (path.parent_path() / name).lexically_normal();
+			Watch(included);
 			if (!std::filesystem::exists(included, error))
+			{
 				included = FileSystem::GetAssetPath(name).lexically_normal();
-			return AddFile(included, stage, false);
+				Watch(included);
+			}
+			if (std::ranges::find(m_OpenFiles, included) != m_OpenFiles.end())
+				return true; // Two files that include each other
+
+			// The compiler must decide what is used, because an include can be inside an #ifdef.
+			const std::string guard = std::format("ENGINE_INCLUDED_{}", GetFileIndex(included));
+			*m_Current += std::format("#ifndef {0}\n#define {0}\n", guard);
+			const bool success = AddFile(included);
+			*m_Current += "#endif\n";
+			return success;
 		}
 
-		bool Preprocessor::StartStage(
-			std::string_view line, const std::filesystem::path& path, size_t lineNumber, Stage*& stage)
+		bool Preprocessor::StartStage(std::string_view line, const std::filesystem::path& path, size_t lineNumber)
 		{
+			if (m_OpenFiles.size() > 1)
+			{
+				ENGINE_CORE_ERROR("{}:{}: An included file cannot start a stage.", path.string(), lineNumber);
+				return false;
+			}
+
 			const std::string_view type = Trim(line.substr(std::string_view("#type").size()));
 			if (type == "vertex")
-				stage = &Vertex;
+				m_Current = &Vertex;
 			else if (type == "fragment")
-				stage = &Fragment;
+				m_Current = &Fragment;
 			else
 			{
 				ENGINE_CORE_ERROR(
@@ -144,9 +161,8 @@ namespace Engine
 		result.Source.Name = name;
 
 		Preprocessor preprocessor(result);
-		Stage* stage = &preprocessor.Shared;
-		result.IsComplete = preprocessor.AddFile(path.lexically_normal(), stage, true);
-		if (result.IsComplete && preprocessor.Vertex.Code.empty())
+		result.IsComplete = preprocessor.AddMainFile(path.lexically_normal());
+		if (result.IsComplete && preprocessor.Vertex.empty())
 		{
 			ENGINE_CORE_ERROR("{}: The line '#type vertex' is missing.", path.string());
 			result.IsComplete = false;
@@ -157,12 +173,19 @@ namespace Engine
 		std::string header;
 		for (const std::string& define : defines)
 			header += std::format("#define {}\n", define);
-		header += preprocessor.Shared.Code;
+		header += preprocessor.Shared;
 
-		result.Source.Vertex = header + preprocessor.Vertex.Code;
-		if (!preprocessor.Fragment.Code.empty())
-			result.Source.Fragment = header + preprocessor.Fragment.Code;
+		result.Source.Vertex = header + preprocessor.Vertex;
+		if (!preprocessor.Fragment.empty())
+			result.Source.Fragment = header + preprocessor.Fragment;
 		return result;
+	}
+
+	std::filesystem::file_time_type GetFileTime(const std::filesystem::path& path)
+	{
+		std::error_code error;
+		const auto time = std::filesystem::last_write_time(path, error);
+		return error ? std::filesystem::file_time_type::min() : time;
 	}
 
 }

@@ -14,9 +14,11 @@ namespace Engine
 	// A piece of a buffer.
 	struct BufferRange
 	{
+			static constexpr uint64_t WholeBuffer = ~0ull; // From the offset to the end
+
 			Ref<const Engine::Buffer> Buffer = {};
 			uint64_t Offset = 0;
-			uint64_t Size = 0; // 0 means up to the end of the buffer
+			uint64_t Size = WholeBuffer;
 	};
 
 	// The resources that shaders read. A slot is the number in layout(binding = N).

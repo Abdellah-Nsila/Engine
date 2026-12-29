@@ -44,8 +44,6 @@ namespace Engine
 			[[nodiscard]] RenderStatistics TakeStatistics();
 
 		private:
-			static constexpr size_t MaxVertexBuffers = 8;
-
 			struct BoundBuffer
 			{
 					OpenGLId Id = 0;
@@ -106,11 +104,11 @@ namespace Engine
 			Engine::Topology m_Topology = Topology::Triangles;
 			OpenGLId m_VertexArray = 0;
 			size_t m_VertexBufferCount = 0;
-			std::array<uint32_t, MaxVertexBuffers> m_Strides = {};
+			std::array<uint32_t, Pipeline::MaxVertexBuffers> m_Strides = {};
 
 			// OpenGL stores these in the vertex array of the pipeline. Here they are independent,
 			// so they are sent right before drawing.
-			std::array<BoundBuffer, MaxVertexBuffers> m_VertexBuffers;
+			std::array<BoundBuffer, Pipeline::MaxVertexBuffers> m_VertexBuffers;
 			uint32_t m_ChangedVertexBuffers = 0; // One bit per slot
 			BoundBuffer m_IndexBuffer;
 			IndexFormat m_IndexFormat = IndexFormat::UInt32;

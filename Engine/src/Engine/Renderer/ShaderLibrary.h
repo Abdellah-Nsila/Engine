@@ -2,8 +2,8 @@
 
 #include "Engine/Core/Base.h"
 #include "Engine/RHI/Shader.h"
+#include "Engine/Renderer/ShaderPreprocessor.h"
 
-#include <filesystem>
 #include <string>
 #include <vector>
 
@@ -25,21 +25,13 @@ namespace Engine
 			int ReloadChanged();
 
 		private:
-			struct WatchedFile
-			{
-					std::filesystem::path Path;
-					std::filesystem::file_time_type Time;
-			};
-
 			struct Entry
 			{
 					std::string Path;
 					std::vector<std::string> Defines;
 					Ref<Shader> Program;
-					std::vector<WatchedFile> Files;
+					std::vector<ShaderFile::Input> Inputs;
 			};
-
-			static void WatchFiles(Entry& entry, const std::vector<std::filesystem::path>& files);
 
 			std::vector<Entry> m_Entries;
 	};

@@ -34,20 +34,23 @@ namespace Engine
 
 	Ref<Texture> Device::CreateTexture(const Image& image, bool isSrgb, std::string name)
 	{
-		// GPUs have no format with three 8-bit channels.
-		if (image.GetChannels() == 3)
+		// GPUs have no format with three 8-bit channels, and none for gray colors in sRGB. One and
+		// two channels stay as they are if they contain data.
+		const uint32_t channels = image.GetChannels();
+		if (channels == 3 || (isSrgb && channels < 3))
 		{
-			Image padded(image.GetWidth(), image.GetHeight(), 4);
+			Image expanded(image.GetWidth(), image.GetHeight(), 4);
 			const std::span<const uint8_t> source = image.GetPixels();
-			const std::span<uint8_t> target = padded.GetPixels();
-			for (size_t from = 0, to = 0; from < source.size(); from += 3, to += 4)
+			const std::span<uint8_t> target = expanded.GetPixels();
+			for (size_t from = 0, to = 0; from < source.size(); from += channels, to += 4)
 			{
+				const bool isGray = channels < 3;
 				target[to] = source[from];
-				target[to + 1] = source[from + 1];
-				target[to + 2] = source[from + 2];
-				target[to + 3] = 255;
+				target[to + 1] = source[isGray ? from : from + 1];
+				target[to + 2] = source[isGray ? from : from + 2];
+				target[to + 3] = channels == 2 ? source[from + 1] : 255;
 			}
-			return CreateTexture(padded, isSrgb, std::move(name));
+			return CreateTexture(expanded, isSrgb, std::move(name));
 		}
 
 		TextureDescription description;

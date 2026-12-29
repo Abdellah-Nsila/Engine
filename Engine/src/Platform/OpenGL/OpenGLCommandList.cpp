@@ -24,7 +24,9 @@ namespace Engine
 
 	static uint64_t GetSize(const BufferRange& range)
 	{
-		return range.Size > 0 || !range.Buffer ? range.Size : range.Buffer->GetSize() - range.Offset;
+		if (!range.Buffer)
+			return 0;
+		return range.Size == BufferRange::WholeBuffer ? range.Buffer->GetSize() - range.Offset : range.Size;
 	}
 
 	void OpenGLCommandList::InvalidateState()
@@ -290,6 +292,9 @@ namespace Engine
 		GLenum target, std::optional<BoundBuffer>& current, uint32_t slot, const BufferRange& range)
 	{
 		const BoundBuffer next = { GetId(range), range.Offset, GetSize(range) };
+		ENGINE_CORE_ASSERT(
+			target != GL_UNIFORM_BUFFER || next.Size % 16 == 0,
+			"The uniform buffer in slot {} has {} bytes, which is not a multiple of 16.", slot, next.Size);
 		if (!Change(current, next))
 			return;
 		if (next.Id == 0)
@@ -303,14 +308,17 @@ namespace Engine
 	{
 		ENGINE_CORE_ASSERT(slot < BindGroup::MaxBuffers);
 		ForgetDeletedObjects();
-		const TransientAllocation allocation = m_Device.AllocateTransient(data.size());
-		std::ranges::copy(data, allocation.Data.begin());
+		// A uniform block in a shader has a multiple of 16 bytes, and the range that we bind must
+		// not be smaller.
+		const TransientAllocation allocation = m_Device.AllocateTransient((data.size() + 15) / 16 * 16);
+		const auto padding = std::ranges::copy(data, allocation.Data.begin()).out;
+		std::fill(padding, allocation.Data.end(), std::byte(0));
 		SetBuffer(GL_UNIFORM_BUFFER, m_State.UniformBuffers[slot], slot, allocation.Range);
 	}
 
 	void OpenGLCommandList::SetVertexBuffer(uint32_t slot, const BufferRange& range)
 	{
-		ENGINE_CORE_ASSERT(slot < MaxVertexBuffers);
+		ENGINE_CORE_ASSERT(slot < Pipeline::MaxVertexBuffers);
 		ForgetDeletedObjects();
 		const BoundBuffer next = { GetId(range), range.Offset, GetSize(range) };
 		if (m_VertexBuffers[slot] != next)

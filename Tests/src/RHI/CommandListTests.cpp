@@ -403,6 +403,36 @@ TEST_CASE_FIXTURE(GraphicsFixture, "Bind group: textures, uniform and storage bu
 	CHECK(IsNear(GetColor(ReadImage(*target->GetColor()), 5, 5), { 64, 128, 191, 255 }));
 }
 
+TEST_CASE_FIXTURE(GraphicsFixture, "Bind group: empty arrays and small structs")
+{
+	const Ref<Pipeline> pipeline = CreateFullscreenPipeline(R"(
+		layout(std140, binding = 0) uniform Settings { vec4 u_Color; float u_Alpha; };
+		layout(std430, binding = 0) readonly buffer Lights { mat4 b_Lights[]; };
+		layout(location = 0) out vec4 o_Color;
+		void main() { o_Color = vec4(u_Color.r, float(b_Lights.length()), 0.0, u_Alpha); }
+	)");
+	struct Settings // 20 bytes, but the block in the shader has 32.
+	{
+			glm::vec4 Color;
+			float Alpha;
+	};
+	const Ref<Framebuffer> target = CreateTarget();
+	m_Device->BeginFrame();
+	// Something else must be in the memory behind the empty array.
+	const std::vector<float> other(1000, 1.0f);
+	const BufferRange empty = m_Device->UploadTransient(std::span<const glm::mat4>());
+	CHECK(empty.Size == 16);
+	(void)m_Device->UploadTransient(std::span<const float>(other));
+	m_Commands.BeginRenderPass({ .Target = target.get() });
+	m_Commands.SetPipeline(*pipeline);
+	m_Commands.SetBindGroup(BindGroup().SetStorageBuffer(0, empty));
+	m_Commands.SetUniforms(0, Settings{ glm::vec4(1.0f), 1.0f });
+	m_Commands.Draw(3);
+	m_Commands.EndRenderPass();
+	m_Device->EndFrame();
+	CHECK(GetColor(ReadImage(*target->GetColor()), 5, 5) == Red);
+}
+
 TEST_CASE_FIXTURE(GraphicsFixture, "Objects that reuse the number of a deleted one are not confused with it")
 {
 	const Ref<Pipeline> pipeline = CreateFullscreenPipeline(R"(

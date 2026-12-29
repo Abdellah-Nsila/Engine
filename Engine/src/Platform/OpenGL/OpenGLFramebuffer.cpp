@@ -25,13 +25,30 @@ namespace Engine
 			return nullptr;
 		}
 
+		// OpenGL would accept different sizes and silently draw only where the images overlap.
+		const auto getSize = [](const Attachment& attachment)
+		{
+			return glm::uvec2(
+				std::max(1u, attachment.Target->GetWidth() >> attachment.Mip),
+				std::max(1u, attachment.Target->GetHeight() >> attachment.Mip));
+		};
+		const glm::uvec2 size = getSize(description.Colors.empty() ? description.Depth : description.Colors.front());
+		const bool isSameSize =
+			std::ranges::all_of(description.Colors, [&](const Attachment& color) { return getSize(color) == size; }) &&
+			(!description.Depth.Target || getSize(description.Depth) == size);
+		if (!isSameSize)
+		{
+			ENGINE_CORE_ERROR("The images of the framebuffer '{}' have different sizes.", description.Name);
+			return nullptr;
+		}
+
 		Ref<OpenGLFramebuffer> framebuffer(new OpenGLFramebuffer(description, std::move(tracker)));
 		const GLenum status = glCheckNamedFramebufferStatus(framebuffer->m_Id, GL_FRAMEBUFFER);
 		if (status != GL_FRAMEBUFFER_COMPLETE)
 		{
 			ENGINE_CORE_ERROR(
-				"The images of the framebuffer '{}' do not fit together (0x{:x}). They need the same size and the same "
-				"number of samples.",
+				"The images of the framebuffer '{}' do not fit together (0x{:x}). They need the same number of "
+				"samples.",
 				description.Name, status);
 			return nullptr;
 		}

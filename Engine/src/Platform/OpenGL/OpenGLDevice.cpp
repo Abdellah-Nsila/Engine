@@ -129,6 +129,13 @@ namespace Engine
 	TransientAllocation OpenGLDevice::AllocateTransient(uint64_t size)
 	{
 		ENGINE_CORE_ASSERT(m_IsInFrame, "Transient memory exists only between BeginFrame and EndFrame.");
+		if (size == 0)
+		{
+			const TransientAllocation empty = AllocateTransient(16);
+			std::ranges::fill(empty.Data, std::byte(0));
+			return empty;
+		}
+
 		Frame& frame = m_Frames[m_FrameIndex];
 		while (frame.CurrentChunk < frame.Chunks.size() &&
 			   frame.ChunkOffset + size > frame.Chunks[frame.CurrentChunk]->GetSize())

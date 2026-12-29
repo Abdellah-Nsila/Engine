@@ -4,25 +4,9 @@
 #include "Engine/Core/Log.h"
 #include "Engine/Debug/Profile.h"
 #include "Engine/RHI/Device.h"
-#include "Engine/Renderer/ShaderPreprocessor.h"
 
 namespace Engine
 {
-
-	static std::filesystem::file_time_type GetTime(const std::filesystem::path& path)
-	{
-		// A missing file has the lowest time, so it counts as changed when it appears.
-		std::error_code error;
-		const auto time = std::filesystem::last_write_time(path, error);
-		return error ? std::filesystem::file_time_type::min() : time;
-	}
-
-	void ShaderLibrary::WatchFiles(Entry& entry, const std::vector<std::filesystem::path>& files)
-	{
-		entry.Files.clear();
-		for (const std::filesystem::path& file : files)
-			entry.Files.push_back({ file, GetTime(file) });
-	}
 
 	Ref<Shader> ShaderLibrary::Load(const std::string& path, const std::vector<std::string>& defines)
 	{
@@ -37,10 +21,10 @@ namespace Engine
 		for (const std::string& define : defines)
 			name += std::format(" [{}]", define);
 
-		const ShaderFile file = LoadShaderFile(FileSystem::GetAssetPath(path), name, defines);
-		Entry entry = { path, defines, Device::Get().CreateShader(file.Source), {} };
-		WatchFiles(entry, file.Files);
-		return m_Entries.emplace_back(std::move(entry)).Program;
+		ShaderFile file = LoadShaderFile(FileSystem::GetAssetPath(path), name, defines);
+		Ref<Shader> shader = Device::Get().CreateShader(file.Source);
+		m_Entries.push_back({ path, defines, shader, std::move(file.Inputs) });
+		return shader;
 	}
 
 	int ShaderLibrary::ReloadChanged()
@@ -50,13 +34,13 @@ namespace Engine
 		for (Entry& entry : m_Entries)
 		{
 			const bool isChanged = std::ranges::any_of(
-				entry.Files, [](const WatchedFile& file) { return GetTime(file.Path) != file.Time; });
+				entry.Inputs, [](const ShaderFile::Input& input) { return GetFileTime(input.Path) != input.Time; });
 			if (!isChanged)
 				continue;
 
-			const ShaderFile file =
+			ShaderFile file =
 				LoadShaderFile(FileSystem::GetAssetPath(entry.Path), entry.Program->GetName(), entry.Defines);
-			WatchFiles(entry, file.Files);
+			entry.Inputs = std::move(file.Inputs);
 			if (file.IsComplete && entry.Program->Compile(file.Source))
 			{
 				ENGINE_CORE_INFO("Reloaded the shader '{}'.", entry.Program->GetName());

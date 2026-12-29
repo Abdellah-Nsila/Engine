@@ -50,10 +50,21 @@ namespace Tests
 	// The vertex stage of one triangle that covers everything, with v_UV from the top left.
 	extern const char* const FullscreenVertex;
 
-	// Compares an image with Tests/references/<name>.png. Graphics cards round differently, so
-	// small differences are fine. If the test fails, Tests/output/ has the new image and the
-	// difference. To accept new images, look at them and run the test with
-	// ENGINE_UPDATE_REFERENCES=1.
+	// Compares two images. Graphics cards filter textures and round edges in slightly different
+	// ways, so single pixels may differ a lot, but the average of a small block must stay the
+	// same. The part of wrong blocks goes from 0 to 1. The difference shows where they are.
+	struct ImageComparison
+	{
+			double WrongPart = 1.0;
+			Engine::Image Difference;
+
+			[[nodiscard]] bool IsSame() const { return WrongPart <= 0.002; }
+	};
+	[[nodiscard]] ImageComparison CompareImages(const Engine::Image& a, const Engine::Image& b);
+
+	// Compares an image with Tests/references/<name>.png. If the test fails, Tests/output/ has
+	// the new image and the difference. To accept new images, look at them and run the test
+	// with ENGINE_UPDATE_REFERENCES=1.
 	[[nodiscard]] bool MatchesReference(const Engine::Image& image, const std::string& name);
 
 }

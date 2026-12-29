@@ -79,6 +79,40 @@ namespace Tests
 		return image;
 	}
 
+	ImageComparison CompareImages(const Image& a, const Image& b)
+	{
+		if (a.GetWidth() != b.GetWidth() || a.GetHeight() != b.GetHeight() || a.GetChannels() != b.GetChannels())
+			return {};
+
+		constexpr uint32_t blockSize = 4;
+		constexpr double tolerance = 10.0;
+		ImageComparison result;
+		result.Difference = Image(a.GetWidth() / blockSize, a.GetHeight() / blockSize, 3);
+		uint32_t wrongBlocks = 0;
+		for (uint32_t y = 0; y < result.Difference.GetHeight(); y++)
+		{
+			for (uint32_t x = 0; x < result.Difference.GetWidth(); x++)
+			{
+				double largest = 0.0;
+				for (uint32_t channel = 0; channel < a.GetChannels(); channel++)
+				{
+					int sum = 0;
+					for (uint32_t i = 0; i < blockSize * blockSize; i++)
+					{
+						const uint32_t pixelX = x * blockSize + i % blockSize;
+						const uint32_t pixelY = y * blockSize + i / blockSize;
+						sum += int(a.GetPixel(pixelX, pixelY)[channel]) - int(b.GetPixel(pixelX, pixelY)[channel]);
+					}
+					largest = std::max(largest, std::abs(sum) / double(blockSize * blockSize));
+				}
+				wrongBlocks += largest > tolerance ? 1 : 0;
+				result.Difference.GetPixel(x, y)[0] = static_cast<uint8_t>(std::min(largest * 8.0, 255.0));
+			}
+		}
+		result.WrongPart = double(wrongBlocks) / (result.Difference.GetWidth() * result.Difference.GetHeight());
+		return result;
+	}
+
 	bool MatchesReference(const Image& image, const std::string& name)
 	{
 		const std::filesystem::path folder = ENGINE_TEST_DIRECTORY;
@@ -89,51 +123,17 @@ namespace Tests
 			return image.SavePng(referencePath);
 		}
 
-		const std::filesystem::path outputPath = folder / "output" / (name + ".png");
 		const std::optional<Image> reference = Image::Load(referencePath, image.GetChannels());
-		if (!reference || reference->GetWidth() != image.GetWidth() || reference->GetHeight() != image.GetHeight())
-		{
-			image.SavePng(outputPath);
-			MESSAGE("The reference is missing or has another size. See " << outputPath.string());
-			return false;
-		}
-
-		// Graphics cards filter textures and round edges in slightly different ways, so single
-		// pixels may differ a lot. The average of a small block must stay the same.
-		constexpr uint32_t blockSize = 4;
-		constexpr double tolerance = 10.0;
-		constexpr double allowedPart = 0.002;
-		Image difference(image.GetWidth() / blockSize, image.GetHeight() / blockSize, 3);
-		uint32_t wrongBlocks = 0;
-		for (uint32_t y = 0; y < difference.GetHeight(); y++)
-		{
-			for (uint32_t x = 0; x < difference.GetWidth(); x++)
-			{
-				double largest = 0.0;
-				for (uint32_t channel = 0; channel < image.GetChannels(); channel++)
-				{
-					int sum = 0;
-					for (uint32_t i = 0; i < blockSize * blockSize; i++)
-					{
-						const uint32_t pixelX = x * blockSize + i % blockSize;
-						const uint32_t pixelY = y * blockSize + i / blockSize;
-						sum += int(image.GetPixel(pixelX, pixelY)[channel]) -
-							   int(reference->GetPixel(pixelX, pixelY)[channel]);
-					}
-					largest = std::max(largest, std::abs(sum) / double(blockSize * blockSize));
-				}
-				wrongBlocks += largest > tolerance ? 1 : 0;
-				difference.GetPixel(x, y)[0] = static_cast<uint8_t>(std::min(largest * 8.0, 255.0));
-			}
-		}
-
-		const double part = double(wrongBlocks) / (difference.GetWidth() * difference.GetHeight());
-		if (part <= allowedPart)
+		const ImageComparison comparison = reference ? CompareImages(image, *reference) : ImageComparison();
+		if (comparison.IsSame())
 			return true;
+
+		const std::filesystem::path outputPath = folder / "output" / (name + ".png");
 		image.SavePng(outputPath);
-		difference.SavePng(folder / "output" / (name + ".difference.png"));
+		if (!comparison.Difference.IsEmpty())
+			comparison.Difference.SavePng(folder / "output" / (name + ".difference.png"));
 		const std::string message =
-			std::format("{:.2f}% of the image is different. See {}", part * 100.0, outputPath.string());
+			std::format("{:.2f}% of the image is different. See {}", comparison.WrongPart * 100.0, outputPath.string());
 		MESSAGE(message);
 		return false;
 	}

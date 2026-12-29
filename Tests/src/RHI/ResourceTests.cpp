@@ -110,6 +110,25 @@ TEST_CASE_FIXTURE(GraphicsFixture, "Texture: an image with three channels gets a
 	CHECK(texture->GetNativeHandle() != 0);
 }
 
+TEST_CASE_FIXTURE(GraphicsFixture, "Texture: gray images are gray, not red")
+{
+	Image gray(1, 1, 1);
+	gray.GetPixel(0, 0)[0] = 90;
+	CHECK(
+		std::ranges::equal(
+			ReadImage(*m_Device->CreateTexture(gray, true)).GetPixels(), std::array<uint8_t, 4>{ 90, 90, 90, 255 }));
+
+	Image transparentGray(1, 1, 2);
+	std::ranges::copy(std::array<uint8_t, 2>{ 90, 20 }, transparentGray.GetPixels().begin());
+	CHECK(
+		std::ranges::equal(
+			ReadImage(*m_Device->CreateTexture(transparentGray, true)).GetPixels(),
+			std::array<uint8_t, 4>{ 90, 90, 90, 20 }));
+
+	// Data, such as roughness, keeps its single channel.
+	CHECK(m_Device->CreateTexture(gray, false)->GetFormat() == TextureFormat::R8);
+}
+
 TEST_CASE_FIXTURE(GraphicsFixture, "Sampler: equal descriptions share one object")
 {
 	const Sampler& smooth = m_Device->GetSampler({});
@@ -131,10 +150,25 @@ TEST_CASE_FIXTURE(GraphicsFixture, "Framebuffer: refuses images of different kin
 			{ .Colors = { { createTexture(TextureFormat::RGBA8, 1) } },
 			  .Depth = { createTexture(TextureFormat::Depth32F, 4) } }) == nullptr);
 
+	// OpenGL itself accepts different sizes.
+	const Ref<Texture> larger = m_Device->CreateTexture({ .Width = 16, .Height = 8, .MipLevels = 2 });
+	CHECK(
+		m_Device->CreateFramebuffer(
+			{ .Colors = { { larger } }, .Depth = { createTexture(TextureFormat::Depth32F, 1) } }) == nullptr);
+
 	const Ref<Framebuffer> shadow =
 		m_Device->CreateFramebuffer({ .Depth = { createTexture(TextureFormat::Depth32F, 1) } });
 	REQUIRE(shadow);
 	CHECK(shadow->GetWidth() == 8);
+}
+
+TEST_CASE_FIXTURE(GraphicsFixture, "Pipeline: too many vertex buffers are an error, not a crash")
+{
+	PipelineDescription description;
+	description.Shader = CompileShader(Tests::FullscreenVertex, "void main() {}");
+	for (uint32_t i = 0; i < Pipeline::MaxVertexBuffers + 1; i++)
+		description.VertexBuffers.push_back({ { VertexFormat::Float }, i });
+	CHECK(m_Device->CreatePipeline(description)->GetDescription().VertexBuffers.size() == Pipeline::MaxVertexBuffers);
 }
 
 TEST_CASE_FIXTURE(GraphicsFixture, "Framebuffer: can draw into one side and mip level of a cube")

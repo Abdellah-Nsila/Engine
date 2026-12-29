@@ -27,12 +27,19 @@ namespace Engine
 			bool VSync = true;
 			// Nothing appears on the screen, but rendering works. Used by automatic tests.
 			bool Headless = false;
+			// The graphics driver reports mistakes in the use of its functions, but gets slower.
+#ifdef ENGINE_DEBUG
+			bool GraphicsDebug = true;
+#else
+			bool GraphicsDebug = false;
+#endif
 	};
 
 	class Window
 	{
 		public:
 			using EventCallback = std::function<void(Event&)>;
+			using FunctionLoader = void* (*)(const char* name);
 
 			virtual ~Window() = default;
 
@@ -63,6 +70,8 @@ namespace Engine
 
 			// The window object of the library below, for example GLFWwindow.
 			[[nodiscard]] virtual void* GetNativeWindow() const = 0;
+			// Finds the functions of the graphics driver. The graphics device needs it.
+			[[nodiscard]] virtual FunctionLoader GetGraphicsFunctionLoader() const = 0;
 
 			// Returns null if the system cannot open a window. The log says why.
 			[[nodiscard]] static Scope<Window> Create(const WindowSpecification& specification);

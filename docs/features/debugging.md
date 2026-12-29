@@ -19,6 +19,30 @@ ENGINE_ASSERT(index < count, "Index {} is out of range", index);
 They stop the program in debug builds and do not exist in the others. Use them for
 mistakes in the code. For a missing file or wrong user input, log an error and go on.
 
+## Speed
+
+Press **F3** in any application. The overlay shows frames per second, the time of the processor
+and the GPU, draw calls, triangles, memory, and the GPU time of every render pass.
+
+For numbers that you can compare, let the program run alone and print its medians:
+
+```bash
+./build/release/bin/Sandbox --headless --size 1920x1080 --frames 600 --stats
+```
+
+## Rendering mistakes
+
+In debug builds the graphics driver reports wrong calls, and the log shows them. Other builds
+do it with `--graphics-debug`. Every render pass and object has a name, which also appears in
+tools such as RenderDoc.
+
+Image tests compare with `Tests/references/`. After a failure, `Tests/output/` has the new image
+and the difference. If the new image is right, accept it:
+
+```bash
+ENGINE_UPDATE_REFERENCES=1 ctest --preset debug -R "Image: textured cube"
+```
+
 ## Memory errors
 
 ```bash

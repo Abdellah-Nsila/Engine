@@ -4,11 +4,14 @@ Read [CLAUDE.md](CLAUDE.md) first, then this file, then [context.md](context.md)
 
 ## Now
 
-Milestone 2, graphics interface. Next step: design `Engine/src/Engine/RHI/` (device, buffer, texture,
-shader, pipeline, framebuffer) and its OpenGL backend.
+Milestone 2, graphics interface: the code is finished and tested. Next step: `/code-review`, then
+milestone 3, the 2D renderer.
 
 ## Done
 
+- **Milestone 2, graphics interface**: `Engine/src/Engine/RHI/` with an OpenGL backend, shader files
+  with includes and hot reload, GPU timing, the debug overlay (F3), image tests, packaging of
+  programs with their assets.
 - **Milestone 1, core cleanup** (`m1-done`): everything in CLAUDE.md section 10 is fixed and tested.
   New: fixed and variable updates, typed input codes, gamepads, UUID, command line arguments for
   automatic runs, headless mode, screenshots, profiler marks, file helpers.
@@ -25,6 +28,8 @@ shader, pipeline, framebuffer) and its OpenGL backend.
 
 Defaults chosen without the owner. Change any of them.
 
+- **Assets** live in `assets/engine/`, `assets/sandbox/`, `assets/carball/` and so on, one folder per program.
+- **Shaders and draw code use Vulkan-like rules**: images start at the top left and depth is reversed.
 - **Warnings are errors** in the `debug` and `asan` presets, so new warnings cannot slip in. Turn off with `-DENGINE_WARNINGS_AS_ERRORS=OFF`.
 - **`context.md`** holds the working notes needed to continue after an interruption. This file holds the status.
 - **CLAUDE.md is committed**, because it calls itself the source of truth for the repo.

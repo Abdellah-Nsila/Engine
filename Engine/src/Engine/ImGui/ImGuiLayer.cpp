@@ -3,6 +3,7 @@
 #include "Engine/Core/Events/Event.h"
 #include "Engine/Core/Window.h"
 #include "Engine/Debug/Profile.h"
+#include "Engine/RHI/Device.h"
 
 #include <imgui.h>
 #include <imgui_impl_glfw.h>
@@ -62,7 +63,12 @@ namespace Engine
 	{
 		ENGINE_PROFILE_FUNCTION();
 		ImGui::Render();
+
+		CommandList& commands = Device::Get().GetCommandList();
+		commands.BeginRenderPass({ .Name = "ImGui", .Color = LoadOperation::Keep });
 		ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
+		commands.InvalidateState();
+		commands.EndRenderPass();
 	}
 
 	bool ImGuiLayer::WantsEvent(const Event& event) const

@@ -65,4 +65,5 @@ cmake --build --preset debug --target MyGame
 
 - [Application and layers](docs/features/application.md)
 - [Input](docs/features/input.md)
+- [Graphics interface](docs/features/graphics.md) and [shaders](docs/features/shaders.md)
 - [Finding problems](docs/features/debugging.md)

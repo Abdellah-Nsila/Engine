@@ -39,6 +39,7 @@ namespace Engine
 			CursorMode GetCursorMode() const override { return m_CursorMode; }
 
 			void* GetNativeWindow() const override { return m_Window; }
+			FunctionLoader GetGraphicsFunctionLoader() const override;
 
 		private:
 			GlfwWindow(GLFWwindow* window, const WindowSpecification& specification);

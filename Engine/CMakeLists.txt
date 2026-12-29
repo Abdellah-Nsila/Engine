@@ -29,6 +29,8 @@ target_compile_definitions(Engine
 		$<$<BOOL:${ENGINE_PROFILE}>:ENGINE_PROFILE>
 	PRIVATE
 		GLFW_INCLUDE_NONE
+		# Programs for other people read the assets next to the executable instead.
+		$<$<NOT:$<BOOL:${ENGINE_DIST}>>:ENGINE_ASSET_DIRECTORY="${CMAKE_SOURCE_DIR}/assets">
 )
 
 engine_target_options(Engine)

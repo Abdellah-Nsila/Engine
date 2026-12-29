@@ -1,26 +1,58 @@
+#include "Demos/TexturedCube.h"
+
 #include <Engine.h>
 #include <Engine/Core/EntryPoint.h>
 
 #include <imgui.h>
 
+#include <array>
+
 using namespace Engine;
 
-class ExampleLayer : public Layer
+// A small program that shows one feature of the engine. Every demo is a layer.
+struct Demo
+{
+		std::string_view Name;
+		Layer& (*Start)(Application& application);
+};
+
+template <typename T>
+static Layer& Start(Application& application)
+{
+	return application.PushLayer<T>();
+}
+
+static constexpr std::array Demos = {
+	Demo{ "cube", Start<TexturedCube> },
+};
+
+// Lets the user choose a demo. The argument "--demo NAME" does the same.
+class DemoMenu : public Layer
 {
 	public:
-		ExampleLayer() : Layer("Example") {}
+		explicit DemoMenu(std::string_view firstDemo) : Layer("Demo menu"), m_Current(FindDemo(firstDemo)) {}
 
-		void OnAttach() override { ENGINE_INFO("Press Tab for a message, F11 for fullscreen, Escape to quit."); }
-
-		void OnUpdate(Timestep) override
+		void OnAttach() override
 		{
-			if (Input::IsKeyPressed(Key::Tab))
-				ENGINE_INFO("The mouse is at {:.0f}, {:.0f}", Input::GetMousePosition().x, Input::GetMousePosition().y);
-			if (Input::IsGamepadButtonPressed(0, GamepadButton::A))
-				ENGINE_INFO("Gamepad button A");
+			ENGINE_INFO("Keys: F3 shows the speed, F11 changes to fullscreen, Escape quits.");
+			m_Demo = &Demos[m_Current].Start(Application::Get());
 		}
 
-		void OnImGuiRender() override { ImGui::ShowDemoWindow(); }
+		void OnImGuiRender() override
+		{
+			const ImGuiViewport* viewport = ImGui::GetMainViewport();
+			const ImVec2 corner = { viewport->WorkPos.x + viewport->WorkSize.x, viewport->WorkPos.y };
+			ImGui::SetNextWindowPos(corner, ImGuiCond_FirstUseEver, { 1.0f, 0.0f });
+			if (ImGui::Begin("Demos", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+			{
+				for (size_t i = 0; i < Demos.size(); i++)
+				{
+					if (ImGui::RadioButton(Demos[i].Name.data(), i == m_Current) && i != m_Current)
+						ChangeDemo(i);
+				}
+			}
+			ImGui::End();
+		}
 
 		void OnEvent(Event& event) override
 		{
@@ -38,6 +70,30 @@ class ExampleLayer : public Layer
 					return true;
 				});
 		}
+
+	private:
+		static size_t FindDemo(std::string_view name)
+		{
+			for (size_t i = 0; i < Demos.size(); i++)
+			{
+				if (Demos[i].Name == name)
+					return i;
+			}
+			if (!name.empty())
+				ENGINE_WARN("There is no demo called '{}'.", name);
+			return 0;
+		}
+
+		void ChangeDemo(size_t index)
+		{
+			Application& application = Application::Get();
+			application.PopLayer(*m_Demo);
+			m_Current = index;
+			m_Demo = &Demos[index].Start(application);
+		}
+
+		size_t m_Current;
+		Layer* m_Demo = nullptr;
 };
 
 Scope<Application> Engine::CreateApplication(const CommandLine& arguments)
@@ -47,6 +103,6 @@ Scope<Application> Engine::CreateApplication(const CommandLine& arguments)
 	specification.Arguments = arguments;
 
 	auto application = CreateScope<Application>(specification);
-	application->PushLayer<ExampleLayer>();
+	application->PushOverlay<DemoMenu>(arguments.GetValue("--demo").value_or(""));
 	return application;
 }

@@ -2,11 +2,17 @@ include("${CMAKE_SOURCE_DIR}/Engine/vendor/doctest/scripts/cmake/doctest.cmake")
 
 file(GLOB_RECURSE ENGINE_TEST_SOURCES CONFIGURE_DEPENDS src/*.cpp src/*.h)
 
-add_executable(EngineTests ${ENGINE_TEST_SOURCES})
-target_include_directories(EngineTests PRIVATE src)
+# Some rendering tests draw a demo of the Sandbox.
+add_executable(EngineTests ${ENGINE_TEST_SOURCES}
+	${CMAKE_SOURCE_DIR}/Sandbox/src/Demos/TexturedCube.cpp
+)
+target_include_directories(EngineTests PRIVATE src ${CMAKE_SOURCE_DIR}/Sandbox/src)
 # GLFW moves the mouse of the headless window.
 target_link_libraries(EngineTests PRIVATE Engine::Engine Doctest glfw)
-target_compile_definitions(EngineTests PRIVATE GLFW_INCLUDE_NONE)
+target_compile_definitions(EngineTests PRIVATE
+	GLFW_INCLUDE_NONE
+	ENGINE_TEST_DIRECTORY="${CMAKE_CURRENT_SOURCE_DIR}"
+)
 engine_target_options(EngineTests)
 
 doctest_discover_tests(EngineTests

@@ -58,6 +58,9 @@ Every application understands these, which makes automatic tests possible:
 | `--headless` | Do not show a window |
 | `--size 1920x1080` | Set the window size |
 | `--no-vsync` | Do not wait for the monitor |
+| `--overlay` | Show the debug overlay |
+| `--stats` | Print the speed at the end |
+| `--graphics-debug` | Report wrong use of the graphics driver. Always on in debug builds |
 
 ## Limits
 

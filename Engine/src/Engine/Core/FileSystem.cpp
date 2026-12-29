@@ -1,11 +1,32 @@
 #include "enginepch.h"
 #include "Engine/Core/FileSystem.h"
 #include "Engine/Core/Log.h"
+#include "Engine/Core/Platform.h"
 
 #include <fstream>
 
 namespace Engine::FileSystem
 {
+
+	const std::filesystem::path& GetAssetDirectory()
+	{
+		static const std::filesystem::path s_Directory = []
+		{
+			std::filesystem::path directory = Platform::GetExecutablePath().parent_path() / "assets";
+#ifdef ENGINE_ASSET_DIRECTORY
+			std::error_code error;
+			if (!std::filesystem::is_directory(directory, error))
+				directory = ENGINE_ASSET_DIRECTORY;
+#endif
+			return directory;
+		}();
+		return s_Directory;
+	}
+
+	std::filesystem::path GetAssetPath(const std::filesystem::path& path)
+	{
+		return GetAssetDirectory() / path;
+	}
 
 	template <typename Container>
 	static std::optional<Container> ReadFile(const std::filesystem::path& path)

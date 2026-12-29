@@ -24,6 +24,14 @@ include(EngineTargets)
 add_subdirectory(Engine)
 add_subdirectory(Sandbox)
 
+# Programs for players look for the assets next to themselves. "cmake --install" copies both
+# into one folder. The link does the same for programs that start from the build folder.
+install(DIRECTORY assets DESTINATION . COMPONENT Applications)
+if(ENGINE_DIST)
+	file(MAKE_DIRECTORY "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}")
+	file(CREATE_LINK "${CMAKE_SOURCE_DIR}/assets" "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/assets" SYMBOLIC)
+endif()
+
 if(ENGINE_BUILD_TESTS)
 	enable_testing()
 	add_subdirectory(Tests)

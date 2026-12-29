@@ -47,7 +47,15 @@ ctest --preset debug
 ./scripts/run.sh sandbox --preset release
 ```
 
-The script builds the app first if needed.
+The script builds the app first if needed. In every app, F3 shows the speed.
+
+To give a program to somebody else, copy it with its assets into one folder:
+
+```bash
+cmake --preset dist
+cmake --build --preset dist
+cmake --install build/dist --component Applications --prefix MyFolder
+```
 
 ## Project layout
 
@@ -56,12 +64,15 @@ The script builds the app first if needed.
 | `Engine/` | The engine library and its third-party code in `Engine/vendor/` |
 | `Sandbox/` | Small demos of engine features |
 | `Tests/` | Automatic tests |
+| `assets/` | Shaders, images, models and sounds |
 | `docs/` | How the engine works |
 | `scripts/`, `cmake/` | Build and run helpers |
 
 ## Documentation
 
 - [Guide](GUIDE.md): your first application
-- Features: [application and layers](docs/features/application.md), [input](docs/features/input.md), [finding problems](docs/features/debugging.md)
+- Features: [application and layers](docs/features/application.md), [input](docs/features/input.md),
+  [graphics interface](docs/features/graphics.md), [shaders](docs/features/shaders.md),
+  [finding problems](docs/features/debugging.md)
 - [Architecture](docs/ARCHITECTURE.md): structure and decisions
 - [Dependencies](docs/DEPENDENCIES.md): libraries, versions and licenses

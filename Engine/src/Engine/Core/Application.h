@@ -5,7 +5,10 @@
 #include "Engine/Core/FixedTimestep.h"
 #include "Engine/Core/InputState.h"
 #include "Engine/Core/LayerStack.h"
+#include "Engine/Core/Timer.h"
 #include "Engine/Core/Window.h"
+#include "Engine/Debug/DebugOverlay.h"
+#include "Engine/Debug/FrameStatistics.h"
 
 #include <concepts>
 #include <string>
@@ -14,6 +17,7 @@
 namespace Engine
 {
 
+	class Device;
 	class Event;
 	class ImGuiLayer;
 
@@ -33,6 +37,9 @@ namespace Engine
 			//   --headless         do not show a window
 			//   --size WxH         size of the window
 			//   --no-vsync         do not wait for the monitor
+			//   --overlay          show the debug overlay, the same as pressing F3
+			//   --stats            print the speed at the end
+			//   --graphics-debug   report wrong use of the graphics driver; always on in debug builds
 			CommandLine Arguments;
 	};
 
@@ -77,6 +84,7 @@ namespace Engine
 			[[nodiscard]] const ApplicationSpecification& GetSpecification() const { return m_Specification; }
 			[[nodiscard]] const InputState& GetInputState() const { return m_Input; }
 			[[nodiscard]] uint64_t GetFrameCount() const { return m_FrameCount; }
+			[[nodiscard]] const FrameStatistics& GetFrameStatistics() const { return m_FrameStatistics; }
 
 			// How far we are from the last fixed update (0) to the next one (1).
 			// Blend the last two physics positions with it to draw smooth motion.
@@ -103,6 +111,7 @@ namespace Engine
 
 			void ReadArguments();
 			void RunFrame(Timestep timestep);
+			void PrintStatistics() const;
 			void RunLayers(Timestep timestep);
 			void ApplyLayerChanges();
 			void RemoveAllLayers();
@@ -112,11 +121,16 @@ namespace Engine
 
 			ApplicationSpecification m_Specification;
 			bool m_IsHeadless = false;
+			bool m_PrintStatistics = false;
 			uint64_t m_FrameLimit = 0; // 0 means no limit
 			std::string m_ScreenshotPath;
 
 			Scope<Window> m_Window;
+			Scope<Device> m_Device;
 			Scope<ImGuiLayer> m_ImGuiLayer;
+			FrameStatistics m_FrameStatistics;
+			DebugOverlay m_DebugOverlay;
+			bool m_ShowDebugOverlay = false;
 			InputState m_Input;
 			FixedTimestep m_FixedTimestep;
 			LayerStack m_LayerStack;
@@ -128,6 +142,8 @@ namespace Engine
 			CursorMode m_LastCursorMode = CursorMode::Normal;
 
 			uint64_t m_FrameCount = 0;
+			float m_FrameTime = 0.0f; // Seconds from the last frame to this one
+			Timer m_LastShaderCheck;
 			int m_ExitCode = 0;
 			bool m_IsRunning = true;
 	};

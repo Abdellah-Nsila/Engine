@@ -2,14 +2,18 @@
 #include "Engine/Core/Application.h"
 #include "Engine/Core/Assert.h"
 #include "Engine/Core/Events/ApplicationEvent.h"
+#include "Engine/Core/Events/KeyEvent.h"
+#include "Engine/Core/FileSystem.h"
+#include "Engine/Core/Platform.h"
 #include "Engine/Core/Timer.h"
 #include "Engine/Core/Window.h"
 #include "Engine/Debug/Profile.h"
 #include "Engine/ImGui/ImGuiLayer.h"
-
-#include "Platform/OpenGL/OpenGLContext.h"
+#include "Engine/RHI/Device.h"
+#include "Engine/Renderer/Renderer.h"
 
 #include <charconv>
+#include <cstdio>
 
 namespace Engine
 {
@@ -33,17 +37,26 @@ namespace Engine
 		s_Instance = this;
 		ReadArguments();
 
+		const std::filesystem::path& assets = FileSystem::GetAssetDirectory();
+		std::error_code error;
+		if (!std::filesystem::is_directory(assets, error))
+			Log::Exit(std::format("The folder '{}' is missing. The program cannot work without it.", assets.string()));
+
 		WindowSpecification window;
 		window.Title = m_Specification.Name;
 		window.Width = m_Specification.Width;
 		window.Height = m_Specification.Height;
 		window.VSync = m_Specification.VSync;
 		window.Headless = m_IsHeadless;
+		window.GraphicsDebug |= m_Specification.Arguments.Has("--graphics-debug");
 
 		m_Window = Window::Create(window);
-		if (!m_Window || !OpenGLContext::Init())
+		if (m_Window)
+			m_Device = Device::Create(*m_Window);
+		if (!m_Device)
 			Log::Exit("Could not open a window. This program needs a desktop and a graphics driver with OpenGL 4.6.");
 		m_Window->SetEventCallback([this](Event& event) { OnEvent(event); });
+		Renderer::Init();
 
 		if (m_Specification.EnableImGui)
 			m_ImGuiLayer = CreateScope<ImGuiLayer>(*m_Window);
@@ -54,6 +67,8 @@ namespace Engine
 		// Layers may use the UI and the graphics device while they shut down.
 		RemoveAllLayers();
 		m_ImGuiLayer.reset();
+		Renderer::Shutdown();
+		m_Device.reset();
 		m_Window.reset();
 		s_Instance = nullptr;
 	}
@@ -63,6 +78,8 @@ namespace Engine
 		const CommandLine& arguments = m_Specification.Arguments;
 
 		m_IsHeadless = arguments.Has("--headless");
+		m_PrintStatistics = arguments.Has("--stats");
+		m_ShowDebugOverlay = arguments.Has("--overlay");
 		if (arguments.Has("--no-vsync"))
 			m_Specification.VSync = false;
 
@@ -110,10 +127,14 @@ namespace Engine
 			ENGINE_PROFILE_FRAME();
 			const float measured = std::min(clock.GetSeconds(), MaxFrameTime);
 			clock.Reset();
+			m_FrameTime = measured;
 
 			// Automated runs use a constant frame time, so every run gives the same result.
 			RunFrame(m_FrameLimit > 0 ? AutomatedFrameTime : measured);
 		}
+
+		if (m_PrintStatistics)
+			PrintStatistics();
 
 		// Do this here and not only in the destructor, because at this point the members of a
 		// class derived from Application still exist.
@@ -130,6 +151,7 @@ namespace Engine
 	void Application::RunFrame(Timestep timestep)
 	{
 		ENGINE_PROFILE_FUNCTION();
+		Timer timer;
 
 		if (m_Window->GetCursorMode() != m_LastCursorMode)
 		{
@@ -149,7 +171,26 @@ namespace Engine
 			return;
 		}
 
+#ifndef ENGINE_DIST
+		// Save a shader in a text editor, and the change appears here.
+		if (m_LastShaderCheck.GetSeconds() > 0.5f)
+		{
+			Renderer::GetShaders().ReloadChanged();
+			m_LastShaderCheck.Reset();
+		}
+#endif
+
+		// BeginFrame can wait for the GPU, which is not work of the processor.
+		float cpuTime = timer.GetMilliseconds();
+		m_Device->BeginFrame();
+		timer.Reset();
 		RunLayers(timestep);
+		m_Device->EndFrame();
+		cpuTime += timer.GetMilliseconds();
+
+		// The first frame has no time yet.
+		if (m_FrameCount > 0)
+			m_FrameStatistics.Add({ m_FrameTime * 1000.0f, cpuTime, m_Device->GetGpuMilliseconds() });
 		m_FrameCount++;
 
 		if (m_FrameLimit > 0 && m_FrameCount >= m_FrameLimit)
@@ -158,7 +199,23 @@ namespace Engine
 				SaveScreenshot();
 			m_IsRunning = false;
 		}
-		m_Window->SwapBuffers();
+		m_Device->Present();
+	}
+
+	void Application::PrintStatistics() const
+	{
+		// Printed directly, so it also works in builds without a log.
+		const FrameStatistics::Times times = m_FrameStatistics.GetMedians();
+		const RenderStatistics& rendering = m_Device->GetStatistics();
+		constexpr uint64_t megabyte = 1024 * 1024;
+		const std::string text = std::format(
+			"frames {}  frame {:.2f} ms  longest {:.2f} ms  cpu {:.2f} ms  gpu {:.2f} ms  draw calls {}  triangles {}  "
+			"memory {} MB  gpu memory {} MB\n",
+			m_FrameCount, times.Frame, m_FrameStatistics.GetLongestFrame(), times.Cpu, times.Gpu, rendering.DrawCalls,
+			rendering.Triangles, Platform::GetMemoryUsage() / megabyte, m_Device->GetMemoryUsage() / megabyte);
+		std::fputs(text.c_str(), stdout);
+		for (const PassTiming& pass : m_Device->GetPassTimings())
+			std::fputs(std::format("  {:6.2f} ms  {}\n", pass.Milliseconds, pass.Name).c_str(), stdout);
 	}
 
 	void Application::RunLayers(Timestep timestep)
@@ -175,7 +232,10 @@ namespace Engine
 		}
 		m_Input.BeginPhase(InputPhase::Frame);
 
-		OpenGLContext::BeginFrame(m_Window->GetFramebufferWidth(), m_Window->GetFramebufferHeight());
+		// Layers that draw to the window keep this color or draw over it.
+		CommandList& commands = m_Device->GetCommandList();
+		commands.BeginRenderPass({ .Name = "Clear window", .ClearColor = { 0.1f, 0.1f, 0.1f, 1.0f } });
+		commands.EndRenderPass();
 		{
 			ENGINE_PROFILE_SCOPE("Update");
 			for (const Scope<Layer>& layer : m_LayerStack)
@@ -187,6 +247,8 @@ namespace Engine
 			m_ImGuiLayer->Begin();
 			for (const Scope<Layer>& layer : m_LayerStack)
 				layer->OnImGuiRender();
+			if (m_ShowDebugOverlay)
+				m_DebugOverlay.Draw(m_FrameStatistics);
 			m_ImGuiLayer->End();
 		}
 		m_Input.EndPhase();
@@ -245,6 +307,13 @@ namespace Engine
 		if (isForUI && !isRelease)
 			event.SetHandled();
 
+		if (event.GetEventType() == EventType::KeyPressed && !event.IsHandled())
+		{
+			const auto& pressed = static_cast<const KeyPressedEvent&>(event);
+			if (pressed.GetKey() == Key::F3 && !pressed.IsRepeat())
+				m_ShowDebugOverlay = !m_ShowDebugOverlay;
+		}
+
 		const bool wereLayersLocked = std::exchange(m_AreLayersLocked, true);
 		for (auto layer = m_LayerStack.rbegin(); layer != m_LayerStack.rend() && !event.IsHandled(); ++layer)
 			(*layer)->OnEvent(event);
@@ -253,8 +322,7 @@ namespace Engine
 
 	void Application::SaveScreenshot()
 	{
-		const Image image =
-			OpenGLContext::ReadBackBuffer(m_Window->GetFramebufferWidth(), m_Window->GetFramebufferHeight());
+		const Image image = m_Device->ReadWindow();
 		if (image.SavePng(m_ScreenshotPath))
 			ENGINE_CORE_INFO("Saved {}", m_ScreenshotPath);
 		else

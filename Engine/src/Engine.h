@@ -20,4 +20,10 @@
 #include "Engine/Core/Events/KeyEvent.h"
 #include "Engine/Core/Events/MouseEvent.h"
 
+#include "Engine/RHI/Device.h"
+
+#include "Engine/Renderer/Image.h"
+#include "Engine/Renderer/Projection.h"
+#include "Engine/Renderer/Renderer.h"
+
 #include "Engine/Debug/Profile.h"

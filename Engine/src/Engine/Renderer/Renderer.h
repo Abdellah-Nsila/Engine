@@ -1,0 +1,28 @@
+#pragma once
+
+#include "Engine/Core/Base.h"
+#include "Engine/RHI/Texture.h"
+#include "Engine/Renderer/ShaderLibrary.h"
+
+namespace Engine
+{
+
+	// What all renderers share. The application starts and stops it.
+	class Renderer
+	{
+		public:
+			static void Init();
+			static void Shutdown();
+
+			[[nodiscard]] static ShaderLibrary& GetShaders();
+
+			// One white pixel, for materials without an image.
+			[[nodiscard]] static const Ref<Texture>& GetWhiteTexture();
+
+			// Draws an image over the whole window. This is the last step of a frame. RGBA8
+			// images are copied as they are. All others contain linear light, which is converted
+			// to the sRGB values that a monitor expects.
+			static void DrawToWindow(const Ref<const Texture>& image);
+	};
+
+}

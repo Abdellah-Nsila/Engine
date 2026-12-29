@@ -60,9 +60,7 @@ namespace Engine
 		glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
 		glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 6);
 		glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
-#ifdef ENGINE_DEBUG
-		glfwWindowHint(GLFW_OPENGL_DEBUG_CONTEXT, GLFW_TRUE);
-#endif
+		glfwWindowHint(GLFW_OPENGL_DEBUG_CONTEXT, specification.GraphicsDebug);
 		// The scene is drawn into our own framebuffers. The window only receives the
 		// finished image, so its own depth and stencil buffers would waste memory.
 		glfwWindowHint(GLFW_DEPTH_BITS, 0);
@@ -191,6 +189,11 @@ namespace Engine
 				MouseMovedEvent event(static_cast<float>(x), static_cast<float>(y));
 				Self(window).Send(event);
 			});
+	}
+
+	Window::FunctionLoader GlfwWindow::GetGraphicsFunctionLoader() const
+	{
+		return [](const char* name) { return reinterpret_cast<void*>(glfwGetProcAddress(name)); };
 	}
 
 	void GlfwWindow::PollEvents()

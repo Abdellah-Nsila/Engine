@@ -14,20 +14,49 @@ Dependencies go one way only. The engine never includes editor or game code.
 | Folder in `Engine/src/Engine/` | Content |
 |---|---|
 | `Core/` | Application, layers, events, input, time, log, files |
-| `Renderer/` | Images; the renderer comes with milestone 2 |
+| `RHI/` | The graphics interface: device, buffers, textures, pipelines, passes |
+| `Renderer/` | What draws with it: shader files, images, projections |
 | `ImGui/` | Connects Dear ImGui to the application |
-| `Debug/` | Profiler marks |
+| `Debug/` | Profiler marks, speed statistics, the debug overlay |
 
 ## One frame
 
 1. Read the window events and the gamepads.
 2. Add and remove layers.
 3. Run `OnFixedUpdate` zero or more times, always with the same time step.
-4. Run `OnUpdate` once. Layers draw here.
-5. Run `OnImGuiRender` once, on top of everything.
-6. Show the image.
+4. Start the frame on the GPU. This waits if the GPU is more than one frame behind.
+5. Run `OnUpdate` once. Layers draw here.
+6. Run `OnImGuiRender` once, on top of everything.
+7. Show the image.
 
 ## Decisions
+
+**The graphics interface follows Vulkan, not OpenGL.** Settings are fixed pipeline objects,
+drawing happens in passes that say what they clear, and shaders read bind groups. OpenGL can
+do all of that, while the opposite direction would be hard. We did not add barriers or
+descriptor pools, because no current backend needs them.
+
+**The backend is chosen once**, in `Device::Create`. Virtual calls happen per pass, pipeline
+and draw call. Batches keep the number of draw calls low.
+
+**One convention for images: the first row is the top.** OpenGL starts at the bottom.
+`glClipControl` turns that around for our own framebuffers, so nobody has to flip images.
+Only the window itself keeps the direction of OpenGL.
+
+**Reversed depth with an infinite far plane.** Near is 1 and far is 0 in a float buffer. This
+keeps precision at any distance, which a large world needs, and costs nothing.
+
+**Two frames in flight.** The processor prepares one frame while the GPU draws the one before.
+A third would add delay between the gamepad and the picture.
+
+**State is cached in the command list**, so renderers can set everything and pay only for
+changes. Deleting any object clears the cache, because OpenGL reuses the numbers of objects.
+
+**Dear ImGui draws with its official OpenGL backend**, not through our interface. It is
+maintained by others, and a new graphics API gets its own official backend.
+
+**Image tests compare averages of small blocks.** Graphics cards filter textures differently.
+The same reference images work with Intel hardware and Mesa's software renderer.
 
 **Our own log functions around spdlog.** Games do not see spdlog, and messages use
 `std::format` from the standard library. Replacing the logger touches one file.

@@ -75,6 +75,12 @@ namespace Engine
 		return s_Data->DefaultFont;
 	}
 
+	bool Renderer::NeedsSrgbValues(const Framebuffer* target)
+	{
+		return !target ||
+			   (!target->GetDescription().Colors.empty() && target->GetColor()->GetFormat() == TextureFormat::RGBA8);
+	}
+
 	void Renderer::DrawToWindow(const Ref<const Texture>& image)
 	{
 		CommandList& commands = Device::Get().GetCommandList();

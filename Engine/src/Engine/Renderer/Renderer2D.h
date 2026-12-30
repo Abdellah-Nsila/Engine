@@ -160,8 +160,6 @@ namespace Engine
 			[[nodiscard]] uint32_t FindPicture(const Ref<Texture>& image, const SamplerDescription& sampler);
 			[[nodiscard]] const Pipeline& GetPipeline(const Pass2D& pass) const;
 			[[nodiscard]] static glm::vec2 GetTargetSize(const Pass2D& pass);
-			// The window and RGBA8 images store the values as they are, but a monitor expects sRGB.
-			[[nodiscard]] static bool NeedsSrgbValues(const Framebuffer* target);
 
 			static constexpr uint32_t NoPicture = ~0u;
 

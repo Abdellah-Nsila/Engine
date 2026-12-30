@@ -227,17 +227,30 @@ namespace Engine
 
 	void OpenGLDevice::ReadTimings(const Frame& frame)
 	{
-		m_PassTimings.resize(frame.PassCount);
+		size_t count = 0;
 		m_GpuMilliseconds = 0.0f;
 		for (size_t i = 0; i < frame.PassCount; i++)
 		{
 			std::array<GLuint64, 2> times = {};
 			glGetQueryObjectui64v(frame.Passes[i].Queries[0], GL_QUERY_RESULT, &times[0]);
 			glGetQueryObjectui64v(frame.Passes[i].Queries[1], GL_QUERY_RESULT, &times[1]);
-			m_PassTimings[i].Name = frame.Passes[i].Name;
-			m_PassTimings[i].Milliseconds = static_cast<float>(static_cast<double>(times[1] - times[0]) / 1.0e6);
-			m_GpuMilliseconds += m_PassTimings[i].Milliseconds;
+			const auto milliseconds = static_cast<float>(static_cast<double>(times[1] - times[0]) / 1.0e6);
+			m_GpuMilliseconds += milliseconds;
+
+			const std::string& name = frame.Passes[i].Name;
+			if (count > 0 && m_PassTimings[count - 1].Name == name)
+			{
+				m_PassTimings[count - 1].Milliseconds += milliseconds;
+				continue;
+			}
+			// Reuses the memory of the names from the last frame.
+			if (count == m_PassTimings.size())
+				m_PassTimings.emplace_back();
+			m_PassTimings[count].Name = name;
+			m_PassTimings[count].Milliseconds = milliseconds;
+			count++;
 		}
+		m_PassTimings.resize(count);
 	}
 
 	glm::uvec2 OpenGLDevice::GetWindowSize() const

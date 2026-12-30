@@ -282,6 +282,61 @@ TEST_CASE_FIXTURE(VertexColorFixture, "Pipeline: depth bias moves triangles away
 	CHECK(draw(*closer) == Green);
 }
 
+TEST_CASE_FIXTURE(VertexColorFixture, "Pipeline: depth clamp keeps triangles outside of the depth range")
+{
+	const Ref<Buffer> tooNear = CreateTriangle({ 1.0f, 0.0f, 0.0f }, 1.5f);
+	const Ref<Buffer> tooFar = CreateTriangle({ 0.0f, 1.0f, 0.0f }, -0.5f);
+	const Ref<Pipeline> normal = CreatePipeline();
+	CHECK(GetColor(DrawTriangles(*normal, { tooNear, tooFar }), 5, 5) == Black);
+	const Ref<Pipeline> clamped = CreatePipeline([](PipelineDescription& d) { d.DepthClamp = true; });
+	CHECK(GetColor(DrawTriangles(*clamped, { tooNear, tooFar }), 5, 5) == Red);
+	CHECK(GetColor(DrawTriangles(*clamped, { tooFar }), 5, 5) == Green);
+	CHECK(GetColor(DrawTriangles(*normal, { tooNear }), 5, 5) == Black);
+}
+
+TEST_CASE_FIXTURE(VertexColorFixture, "Shadow samplers compare with the depth in one layer of an array")
+{
+	const Ref<Texture> depth = m_Device->CreateTexture(
+		{ .Type = TextureType::Texture2DArray,
+		  .Format = TextureFormat::Depth16,
+		  .Width = 16,
+		  .Height = 16,
+		  .Layers = 2 });
+	// The first layer is empty, which means infinitely far away. The second one is at 0.5.
+	const Ref<Framebuffer> layers[] = { m_Device->CreateFramebuffer({ .Depth = { depth, 0, 0 } }),
+										m_Device->CreateFramebuffer({ .Depth = { depth, 0, 1 } }) };
+	const Ref<Pipeline> depthOnly = CreatePipeline();
+	const Ref<Pipeline> compare = CreateFullscreenPipeline(R"(
+		layout(binding = 0) uniform sampler2DArrayShadow u_Depth;
+		layout(location = 0) out vec4 o_Color;
+		void main()
+		{
+			o_Color.r = texture(u_Depth, vec4(0.5, 0.5, 0.0, 0.1));
+			o_Color.g = texture(u_Depth, vec4(0.5, 0.5, 1.0, 0.4));
+			o_Color.b = texture(u_Depth, vec4(0.5, 0.5, 1.0, 0.6));
+			o_Color.a = 1.0;
+		}
+	)");
+	const Ref<Framebuffer> target = CreateTarget();
+	const Ref<Buffer> triangle = CreateTriangle({ 1.0f, 1.0f, 1.0f }, 0.5f);
+	m_Device->BeginFrame();
+	m_Commands.BeginRenderPass({ .Target = layers[0].get() });
+	m_Commands.EndRenderPass();
+	m_Commands.BeginRenderPass({ .Target = layers[1].get() });
+	m_Commands.SetPipeline(*depthOnly);
+	m_Commands.SetVertexBuffer(0, { triangle });
+	m_Commands.Draw(3);
+	m_Commands.EndRenderPass();
+	m_Commands.BeginRenderPass({ .Target = target.get() });
+	m_Commands.SetPipeline(*compare);
+	m_Commands.SetBindGroup(BindGroup().SetTexture(0, depth, { .IsShadow = true }));
+	m_Commands.Draw(3);
+	m_Commands.EndRenderPass();
+	m_Device->EndFrame();
+	// 1 means that the position is not behind the stored depth.
+	CHECK(GetColor(ReadImage(*target->GetColor()), 5, 5) == glm::ivec4(255, 0, 255, 255));
+}
+
 TEST_CASE_FIXTURE(GraphicsFixture, "Pipeline: blending")
 {
 	const auto draw = [this](Blend blend, const char* color)
@@ -514,4 +569,28 @@ TEST_CASE_FIXTURE(GraphicsFixture, "Pass timings arrive after a few frames")
 	CHECK(m_Device->GetPassTimings()[0].Name == "White");
 	CHECK(m_Device->GetGpuMilliseconds() > 0.0f);
 	CHECK(m_Device->GetGpuMilliseconds() < 1000.0f);
+}
+
+TEST_CASE_FIXTURE(GraphicsFixture, "Pass timings: passes with the same name count as one")
+{
+	const Ref<Framebuffer> target = CreateTarget();
+	for (int i = 0; i < 3; i++)
+	{
+		m_Device->BeginFrame();
+		for (const char* name : { "Blur", "Blur", "Blur", "Other", "Blur" })
+		{
+			m_Commands.BeginRenderPass({ .Name = name, .Target = target.get() });
+			m_Commands.EndRenderPass();
+		}
+		m_Device->EndFrame();
+	}
+	const std::vector<PassTiming>& timings = m_Device->GetPassTimings();
+	REQUIRE(timings.size() == 3);
+	CHECK(timings[0].Name == "Blur");
+	CHECK(timings[1].Name == "Other");
+	CHECK(timings[2].Name == "Blur");
+	float sum = 0.0f;
+	for (const PassTiming& timing : timings)
+		sum += timing.Milliseconds;
+	CHECK(sum == doctest::Approx(m_Device->GetGpuMilliseconds()));
 }

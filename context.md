@@ -70,6 +70,7 @@ LSAN_OPTIONS=suppressions=Tests/lsan.supp ./build/asan/bin/Sandbox --frames 60
 - `glfwSwapBuffers` of the headless window does not send work to the GPU. `Device::Present` calls `glFlush`,
   or two frames would run together and the frame times would be wrong.
 - `dist` and `debug` images can differ by one step of brightness in a few pixels, because of rounding.
+- Do not use `fract(sin(x))` for random numbers in shaders. The result depends on the graphics card.
 - Glad is version 1 (0.1.36), so the loader function is `gladLoadGLLoader`.
 - The GPU has no bindless textures (`GL_ARB_bindless_texture`). It has S3TC, ASTC, anisotropic filtering,
   shader draw parameters and subgroups.

@@ -4,6 +4,8 @@ file(GLOB_RECURSE ENGINE_TEST_SOURCES CONFIGURE_DEPENDS src/*.cpp src/*.h)
 
 # Some rendering tests draw a demo of the Sandbox.
 add_executable(EngineTests ${ENGINE_TEST_SOURCES}
+	${CMAKE_SOURCE_DIR}/Sandbox/src/Demos/Lighting.cpp
+	${CMAKE_SOURCE_DIR}/Sandbox/src/Demos/Materials.cpp
 	${CMAKE_SOURCE_DIR}/Sandbox/src/Demos/TexturedCube.cpp
 )
 target_include_directories(EngineTests PRIVATE src ${CMAKE_SOURCE_DIR}/Sandbox/src)

@@ -42,6 +42,8 @@ The engine keeps these numbers free of conflicts. Use the same ones in your shad
 
 | Kind | Slots | Content |
 |---|---|---|
-| Uniform buffer | 0 to 3 | Data of the frame, the pass or the object |
-| Texture | 0 to 7 | Images of the pass, such as shadows |
+| Uniform buffer | 0 | Data of the frame or the pass |
+| Uniform buffer | 1 | The material |
+| Storage buffer | 0 to 3 | Objects, lights and the light grid of the 3D renderer |
+| Texture | 0 to 7 | Images of the pass, such as shadows and the sky |
 | Texture | 8 to 15 | Images of the material |

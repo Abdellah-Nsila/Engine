@@ -63,15 +63,9 @@ namespace Engine
 		}
 	}
 
-	bool Renderer2D::NeedsSrgbValues(const Framebuffer* target)
-	{
-		return !target ||
-			   (!target->GetDescription().Colors.empty() && target->GetColor()->GetFormat() == TextureFormat::RGBA8);
-	}
-
 	const Pipeline& Renderer2D::GetPipeline(const Pass2D& pass) const
 	{
-		return *m_Pipelines[(NeedsSrgbValues(pass.Target) ? 1u : 0u) | (pass.HasDepthTest ? 2u : 0u)];
+		return *m_Pipelines[(Renderer::NeedsSrgbValues(pass.Target) ? 1u : 0u) | (pass.HasDepthTest ? 2u : 0u)];
 	}
 
 	glm::vec2 Renderer2D::GetTargetSize(const Pass2D& pass)
@@ -107,7 +101,7 @@ namespace Engine
 		description.Target = m_Pass.Target;
 		description.Color = m_Pass.ClearColor ? LoadOperation::Clear : LoadOperation::Keep;
 		description.ClearColor = m_Pass.ClearColor.value_or(Color::Transparent);
-		if (NeedsSrgbValues(m_Pass.Target))
+		if (Renderer::NeedsSrgbValues(m_Pass.Target))
 			description.ClearColor = { Color::LinearToSrgb(description.ClearColor), description.ClearColor.a };
 		description.Depth = LoadOperation::Keep; // A later pass may need the depth of the 3D scene.
 

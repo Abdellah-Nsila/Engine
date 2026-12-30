@@ -5,6 +5,8 @@ It runs on Linux with OpenGL 4.6.
 
 The first game built with it is **CarBall**, an arcade car-and-ball game.
 
+![The lighting demo of the Sandbox](docs/images/lighting.jpg)
+
 > The engine is under construction. [PROGRESS.md](PROGRESS.md) shows what works today and what comes next.
 
 ## Install
@@ -45,6 +47,7 @@ ctest --preset debug
 ```bash
 ./scripts/run.sh sandbox
 ./scripts/run.sh sandbox --preset release
+./scripts/run.sh sandbox --preset release --demo night
 ```
 
 The script builds the app first if needed. In every app, F3 shows the speed.
@@ -72,7 +75,7 @@ cmake --install build/dist --component Applications --prefix MyFolder
 
 - [Guide](GUIDE.md): your first application
 - Features: [application and layers](docs/features/application.md), [input](docs/features/input.md),
-  [2D renderer](docs/features/renderer2d.md), [graphics interface](docs/features/graphics.md),
+  [2D renderer](docs/features/renderer2d.md), [3D renderer](docs/features/renderer3d.md), [graphics interface](docs/features/graphics.md),
   [shaders](docs/features/shaders.md), [finding problems](docs/features/debugging.md)
 - [Architecture](docs/ARCHITECTURE.md): structure and decisions
 - [Dependencies](docs/DEPENDENCIES.md): libraries, versions and licenses

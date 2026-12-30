@@ -18,7 +18,7 @@
 namespace Engine
 {
 
-	class Material;
+	struct Material;
 
 	struct MeshVertex
 	{

@@ -15,7 +15,7 @@ Dependencies go one way only. The engine never includes editor or game code.
 |---|---|
 | `Core/` | Application, layers, events, input, time, log, files |
 | `RHI/` | The graphics interface: device, buffers, textures, pipelines, passes |
-| `Renderer/` | What draws with it: the 2D renderer, cameras, fonts, shader files, images |
+| `Renderer/` | What draws with it: the 2D and 3D renderers, cameras, materials, sky, fonts, shader files, images |
 | `ImGui/` | Connects Dear ImGui to the application |
 | `Debug/` | Profiler marks, speed statistics, the debug overlay |
 
@@ -56,6 +56,19 @@ changes. Deleting any object clears the cache, because OpenGL reuses the numbers
 corners. Shapes, sprites and text share one shader, so they can share a draw call in any
 order. A `switch` in the shader chooses between 16 images, because the GPU has no way to
 use an unlimited number of them.
+
+**The 3D renderer lights every object while it draws it** (Forward+). A grid divides the view into
+cells, and each pixel checks only the lamps of its cell. Drawing materials into several images first
+(deferred) needs more memory bandwidth, which an integrated GPU does not have, and has problems with glass.
+
+**The camera is the center of the world for the GPU.** All positions are relative to it, so nothing
+shakes at the far end of a large map.
+
+**The CPU sorts and groups objects.** Draw calls went from thousands to dozens with that alone, so GPU
+culling and indirect draws can wait until a profile asks for them.
+
+**Edges are smoothed by color, not by brightness.** The original FXAA misses a beige wall in front of a
+blue sky, because both are equally bright.
 
 **Letters are stored as distances to their edge.** One image then gives sharp text at all
 sizes, with outlines and glow for free. Normal letter images would need one per size.

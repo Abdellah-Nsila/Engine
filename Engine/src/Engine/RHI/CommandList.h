@@ -62,6 +62,8 @@ namespace Engine
 	//   commands.SetVertexBuffer(0, vertices);
 	//   commands.Draw(3);
 	//   commands.EndRenderPass();
+	//
+	// The pipeline and all buffers and textures must exist until EndRenderPass.
 	class CommandList
 	{
 		public:

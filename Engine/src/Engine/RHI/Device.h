@@ -31,7 +31,8 @@ namespace Engine
 			float MaxAnisotropy = 1.0f;
 	};
 
-	// The time that the GPU needed for one render pass.
+	// The time that the GPU needed for one render pass, or for several passes with the same name
+	// that follow each other.
 	struct PassTiming
 	{
 			std::string Name;

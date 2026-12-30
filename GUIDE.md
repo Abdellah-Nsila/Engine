@@ -90,10 +90,16 @@ class GameLayer : public Layer
 
 Images, animations and more shapes: [2D renderer](docs/features/renderer2d.md).
 
+## 3. The same in 3D
+
+`Renderer3D` works like `Renderer2D`: `Begin` with a camera, then `DrawMesh`, then `End`. You get a
+sky, a sun and shadows without any setup. The [3D renderer](docs/features/renderer3d.md) page has a
+complete layer to copy.
+
 ## Next steps
 
 - [Application and layers](docs/features/application.md)
 - [Input](docs/features/input.md)
-- [2D renderer](docs/features/renderer2d.md)
+- [2D renderer](docs/features/renderer2d.md) and [3D renderer](docs/features/renderer3d.md)
 - [Graphics interface](docs/features/graphics.md) and [shaders](docs/features/shaders.md)
 - [Finding problems](docs/features/debugging.md)

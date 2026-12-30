@@ -4,9 +4,9 @@ Read [CLAUDE.md](CLAUDE.md) first, then this file, then [context.md](context.md)
 
 ## Now
 
-Milestone 4, 3D renderer, on `feat/m4-renderer-3d`. Order: camera, bounds and meshes; `Renderer3D` with
-materials and the sun; sky and light from the sky; shadows; point and spot lights; bloom, tone mapping, FXAA
-and quality settings; debug lines; demo, docs and speed. The design is in [context.md](context.md).
+Milestone 4, 3D renderer, on `feat/m4-renderer-3d`. The code, tests and docs are finished. Left: check `asan`, `release`
+and `dist`, measure Low and High, run `/code-review medium m3-done..HEAD`, fix what it finds, tag `m4-done`.
+Then milestone 5 on `feat/m5-scenes`.
 
 ## Done
 

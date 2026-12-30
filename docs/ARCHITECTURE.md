@@ -16,6 +16,8 @@ Dependencies go one way only. The engine never includes editor or game code.
 | `Core/` | Application, layers, events, input, time, log, files |
 | `RHI/` | The graphics interface: device, buffers, textures, pipelines, passes |
 | `Renderer/` | What draws with it: the 2D and 3D renderers, cameras, materials, sky, fonts, shader files, images |
+| `Scene/` | Entities, components, scene files, and the renderer for whole scenes |
+| `Assets/` | Loads files in the background and hands out handles |
 | `ImGui/` | Connects Dear ImGui to the application |
 | `Debug/` | Profiler marks, speed statistics, the debug overlay |
 
@@ -66,6 +68,21 @@ shakes at the far end of a large map.
 
 **The CPU sorts and groups objects.** Draw calls went from thousands to dozens with that alone, so GPU
 culling and indirect draws can wait until a profile asks for them.
+
+**Components are plain structs without a base class.** The compiler finds functions such as `OnUpdate` by their name.
+A component lists its values once, in `VisitFields`, and saving, loading, copying and the editor all use that list.
+Hazel has a separate class for scripts and writes the code for saving by hand for every component.
+
+**Nothing disappears from a scene during an update.** Destroyed entities wait until the end, so no loop
+needs special care.
+
+**A model is a scene.** Importing a .glb gives entities with normal components. There is no second kind of object tree.
+
+**The handle of an asset is calculated from its name.** There is no database of assets that could get lost or cause
+conflicts in Git. The price: renaming a file breaks the links to it, which show up as something pink.
+
+**Threads only read files.** Everything that touches the graphics card happens on the main thread, in small steps
+that take at most 3 ms per frame.
 
 **Edges are smoothed by color, not by brightness.** The original FXAA misses a beige wall in front of a
 blue sky, because both are equally bright.

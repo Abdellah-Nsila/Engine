@@ -75,5 +75,5 @@ The processor needs about 1 ms for these scenes, and 2.6 ms for 10,000 moving ob
 
 - Only the sun throws shadows. Lamps shine through walls.
 - Reflections show the sky, not other objects.
-- `Environment::Load` waits until the photo is loaded. Call it at the start of a level, not during play.
+- `Environment::Load` waits until the photo is loaded. During play, use `AssetManager::Get<Environment>`.
 - Transparent things are sorted by their center. Large ones that cross each other can look wrong.

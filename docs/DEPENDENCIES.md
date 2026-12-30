@@ -12,9 +12,15 @@ We never edit third-party code.
 | [Dear ImGui](https://github.com/ocornut/imgui) | 1.93.1-docking | MIT | Editor and debug windows |
 | [EnTT](https://github.com/skypjack/entt) | 4.0.0 | MIT | Stores entities and components in compact arrays. Only headers |
 | [yaml-cpp](https://github.com/jbeder/yaml-cpp) | 0.9.0 | MIT | Reads and writes scene files that people can read and compare |
+| [fastgltf](https://github.com/spnda/fastgltf) | 1.0.3 | MIT | Reads the .glb files that Blender exports. Small, fast, and does not use exceptions |
+| [simdjson](https://github.com/simdjson/simdjson) | 5.3.0 | Apache 2.0 or MIT | fastgltf needs it to read JSON |
+| [simdutf](https://github.com/simdutf/simdutf) | 9.3.3 | Apache 2.0 or MIT | fastgltf needs it to decode text |
 | [stb](https://github.com/nothings/stb) | commit `2186693` (2026-12-11) | MIT or public domain | Reads and writes image files, and draws the letters of fonts. It has no releases, so we pin a commit |
 | [Tracy](https://github.com/wolfpld/tracy) | 0.15.1 | BSD 3-clause | Profiler. Only in the `release` preset |
 | [doctest](https://github.com/doctest/doctest) | 2.5.3 | MIT | Tests. Compiles faster than the alternatives |
+
+simdjson and simdutf are not submodules. fastgltf downloads these exact versions when you configure a preset for
+the first time, and checks their hashes.
 
 ## Updating a library
 

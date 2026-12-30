@@ -68,6 +68,7 @@ cmake --install build/dist --component Applications --prefix MyFolder
 | `Sandbox/` | Small demos of engine features |
 | `Tests/` | Automatic tests |
 | `assets/` | Shaders, images, models and sounds |
+| `art/` | The Blender files that the models come from |
 | `docs/` | How the engine works |
 | `scripts/`, `cmake/` | Build and run helpers |
 
@@ -75,7 +76,8 @@ cmake --install build/dist --component Applications --prefix MyFolder
 
 - [Guide](GUIDE.md): your first application
 - Features: [application and layers](docs/features/application.md), [input](docs/features/input.md),
-  [2D renderer](docs/features/renderer2d.md), [3D renderer](docs/features/renderer3d.md), [graphics interface](docs/features/graphics.md),
-  [shaders](docs/features/shaders.md), [finding problems](docs/features/debugging.md)
+  [scenes](docs/features/scenes.md), [assets](docs/features/assets.md), [2D renderer](docs/features/renderer2d.md),
+  [3D renderer](docs/features/renderer3d.md), [graphics interface](docs/features/graphics.md), [shaders](docs/features/shaders.md), [finding problems](docs/features/debugging.md)
+- [Blender](docs/BLENDER.md): how to export models
 - [Architecture](docs/ARCHITECTURE.md): structure and decisions
 - [Dependencies](docs/DEPENDENCIES.md): libraries, versions and licenses

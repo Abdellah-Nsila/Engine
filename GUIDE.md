@@ -96,10 +96,32 @@ Images, animations and more shapes: [2D renderer](docs/features/renderer2d.md).
 sky, a sun and shadows without any setup. The [3D renderer](docs/features/renderer3d.md) page has a
 complete layer to copy.
 
+## 4. A scene
+
+For everything larger than a test, put your things into a scene. It remembers positions, draws
+everything, and can be saved to a file. Copy the example from the [scenes](docs/features/scenes.md) page and run it.
+
+## 5. A model from Blender
+
+```bash
+export BLENDER_PATH=/path/to/blender
+./scripts/export.sh art/mygame/Car.blend
+```
+
+Then load the result, `assets/mygame/Car.glb`, and put it into your scene:
+
+```cpp
+const Ref<Scene> car = AssetManager::Load<Scene>("mygame/Car.glb");
+Entity entity = m_Scene.Instantiate(*car);
+```
+
+The rules for models are in [Blender](docs/BLENDER.md).
+
 ## Next steps
 
 - [Application and layers](docs/features/application.md)
 - [Input](docs/features/input.md)
 - [2D renderer](docs/features/renderer2d.md) and [3D renderer](docs/features/renderer3d.md)
+- [Scenes](docs/features/scenes.md), [assets](docs/features/assets.md) and [Blender](docs/BLENDER.md)
 - [Graphics interface](docs/features/graphics.md) and [shaders](docs/features/shaders.md)
 - [Finding problems](docs/features/debugging.md)

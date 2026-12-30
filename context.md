@@ -34,7 +34,9 @@ Then follow "Now" in PROGRESS.md.
 - **A prefab is a scene** that is put into another scene: `scene.Instantiate(prefab)`. An imported .glb (M6) is one too.
 - **`SceneRenderer`** draws a scene from any camera into any target. One per view.
 - **Scene files** are YAML. Components that the program does not know are kept as text and saved again.
-- **`AssetManager`** is minimal for now: named objects in memory and the basic shapes. M6 adds files.
+- **`AssetManager`**: names are paths in the asset folder, handles are hashes of the names. Worker threads read files,
+  the main thread creates the graphics objects. Parts of a model: `x/Car.glb/meshes/Wheel`.
+- **Art** is in `art/<program>/`, made by Python scripts for Blender. `scripts/export.sh` writes `assets/<program>/`.
 
 ## Useful commands
 

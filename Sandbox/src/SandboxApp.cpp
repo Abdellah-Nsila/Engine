@@ -2,6 +2,7 @@
 #include "Demos/Materials.h"
 #include "Demos/Sprites.h"
 #include "Demos/TexturedCube.h"
+#include "Demos/Windmills.h"
 
 #include <Engine.h>
 #include <Engine/Core/EntryPoint.h>
@@ -43,6 +44,8 @@ static constexpr std::array Demos = {
 	Demo{ "materials", Start<Materials> },
 	Demo{ "lighting", [](Application& application) -> Layer& { return StartLighting(application, 40.0f); } },
 	Demo{ "night", [](Application& application) -> Layer& { return StartLighting(application, 0.0f); } },
+	Demo{ "windmills", Start<Windmills> },
+	Demo{ "entities", [](Application& application) -> Layer& { return application.PushLayer<Windmills>(10000); } },
 };
 
 // Lets the user choose a demo. The argument "--demo NAME" does the same.

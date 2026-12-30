@@ -6,15 +6,13 @@ Read [CLAUDE.md](CLAUDE.md) first, then this file, then [context.md](context.md)
 
 Everything happens on the branch `develop` (see "What the owner asked for" below).
 
-Milestone 5, scenes. Done: `Scene`, `Entity`, components, hierarchy, copies and prefabs. Next: `AssetManager`,
-`SceneRenderer`, YAML save and load, demo and docs. Then the order is:
+Milestones 5 and 6 are built. Next: sanitizers, code review, tag `m6-done`. Then the order is:
 
-1. Assets: images and .glb models from files, content of the asset folder, Blender export.
-2. Editor: docking, scene tree, inspector, viewport with gizmos, content browser, play and stop, undo, settings
+1. Editor: docking, scene tree, inspector, viewport with gizmos, content browser, play and stop, undo, settings
    with dark and light theme, logo and icon.
-3. Physics with Jolt and Box2D, sound with miniaudio, particles.
-4. The game CarBall, then the 2D action game.
-5. Test everything again, measure, clean up, update the docs.
+2. Physics with Jolt and Box2D, sound with miniaudio, particles.
+3. The game CarBall, then the 2D action game.
+4. Test everything again, measure, clean up, update the docs.
 
 ## What the owner asked for
 
@@ -30,6 +28,10 @@ Added on 2026-12-30. This is newer than CLAUDE.md, so it wins where they differ.
 
 ## Done
 
+- **Milestones 5 and 6, scenes and assets**: entities with components, hierarchy, prefabs, scene files in YAML,
+  a renderer for whole scenes in 3D and 2D. Images, skies, fonts, materials and .glb models load in the background and
+  again when they change. One command exports from Blender, and custom properties become components.
+  10,000 moving entities need 4.4 ms per frame.
 - **Milestone 4, 3D renderer** (`m4-done`): meshes and basic shapes, physically based materials, sun with
   cascaded shadows, calculated or photographed sky, many lamps, bloom, tone mapping, smooth edges,
   debug lines, Low, Medium and High. The night scene with 50 lights needs 9.2 ms of GPU time on Medium.
@@ -49,7 +51,6 @@ Added on 2026-12-30. This is newer than CLAUDE.md, so it wins where they differ.
 
 - The CI file has never run, because nothing has been pushed yet.
 - Gamepad code is tested with fake data only. No gamepad was connected to this machine.
-- `Environment::Load` (sky photos) blocks until the file is decoded. Milestone 6 moves it to worker threads.
 - `release` starts 0.1 seconds slower than the others, because the profiler measures its clock.
 
 ## Decisions

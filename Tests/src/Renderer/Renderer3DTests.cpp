@@ -345,6 +345,21 @@ TEST_CASE_FIXTURE(SceneFixture, "Renderer3D: transparent things mix from far to 
 	}
 }
 
+TEST_CASE_FIXTURE(SceneFixture, "Renderer3D: opaque materials ignore alpha")
+{
+	Material material = *CreateMaterial({ 1.0f, 0.5f, 0.25f });
+	material.BaseColor.a = 0.5f;
+	material.BaseColorImage = CreatePixel({ 1.0f, 1.0f, 1.0f, 0.0f });
+	for (const bool isUnlit : { false, true })
+	{
+		material.IsUnlit = isUnlit;
+		const MeshDrawOptions options = { .Material = CreateRef<Material>(material),
+										  .Color = { 1.0f, 1.0f, 1.0f, 0.5f } };
+		Draw([&] { m_Renderer.DrawMesh(m_Plane, m_Identity, options); });
+		CHECK(IsNear(GetLight(), { 1.0f, 0.5f, 0.25f }));
+	}
+}
+
 TEST_CASE_FIXTURE(SceneFixture, "Renderer3D: alpha masks cut holes, also into shadows")
 {
 	// The left half of the image is a hole.
@@ -430,6 +445,35 @@ TEST_CASE_FIXTURE(SceneFixture, "Renderer3D: images of a material")
 	CHECK(IsNear(draw(), { 0.5f, 1.0f, 0.25f }));
 	material.EmissiveImage = CreatePixel({ 1.0f, 0.0f, 1.0f, 1.0f });
 	CHECK(IsNear(draw(), { 0.5f, 0.0f, 0.25f }));
+}
+
+TEST_CASE_FIXTURE(SceneFixture, "Renderer3D: a bump is a dent on the other side")
+{
+	Material material = *CreateMaterial(glm::vec3(1.0f));
+	material.IsDoubleSided = true;
+	const float up = std::cos(glm::radians(30.0f));
+	const glm::mat4 upsideDown = glm::rotate(m_Identity, glm::radians(180.0f), { 1.0f, 0.0f, 0.0f });
+	const glm::mat4 mirrored = glm::scale(m_Identity, { -1.0f, 1.0f, 1.0f });
+	// Where the surface leans: to +X and to -Z. The other side leans to the opposite direction.
+	const std::array bumps = { std::pair(glm::vec4(0.75f, 0.5f, 0.933f, 1.0f), glm::vec3(0.5f, up, 0.0f)),
+							   std::pair(glm::vec4(0.5f, 0.75f, 0.933f, 1.0f), glm::vec3(0.0f, up, -0.5f)) };
+	for (const auto& [color, lean] : bumps)
+	{
+		material.NormalImage = CreatePixel(color);
+		const Ref<Material> bump = CreateRef<Material>(material);
+		for (const glm::mat4& transform : { m_Identity, mirrored, upsideDown, mirrored * upsideDown })
+		{
+			// The side that the camera sees
+			glm::vec3 normal = transform * glm::vec4(lean, 0.0f);
+			normal *= glm::sign(normal.y);
+			for (const glm::vec3& toSun : { normal, glm::vec3(-normal.x, normal.y, -normal.z) })
+			{
+				m_View.Sun.Direction = -toSun;
+				Draw([&] { m_Renderer.DrawMesh(m_Plane, transform, { .Material = bump }); });
+				CHECK(IsNear(GetLight(), glm::vec3(glm::dot(normal, toSun))));
+			}
+		}
+	}
 }
 
 TEST_CASE_FIXTURE(SceneFixture, "Renderer3D: targets, sizes and effects")

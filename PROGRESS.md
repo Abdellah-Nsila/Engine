@@ -4,12 +4,14 @@ Read [CLAUDE.md](CLAUDE.md) first, then this file, then [context.md](context.md)
 
 ## Now
 
-Milestone 4, 3D renderer, on `feat/m4-renderer-3d`. The code, tests and docs are finished. Left: check `asan`, `release`
-and `dist`, measure Low and High, run `/code-review medium m3-done..HEAD`, fix what it finds, tag `m4-done`.
-Then milestone 5 on `feat/m5-scenes`.
+Milestone 5, scenes, on `feat/m5-scenes`. Order: add EnTT and yaml-cpp; `Scene`, `Entity` and components; hierarchy with
+world transforms; drawing a scene; C++ behaviors; YAML save and load; prefabs; demo and docs.
 
 ## Done
 
+- **Milestone 4, 3D renderer** (`m4-done`): meshes and basic shapes, physically based materials, sun with
+  cascaded shadows, calculated or photographed sky, many lamps, bloom, tone mapping, smooth edges,
+  debug lines, Low, Medium and High. The night scene with 50 lights needs 9.2 ms of GPU time on Medium.
 - **Milestone 3, 2D renderer** (`m3-done`): rectangles, circles, lines, sprites, sprite sheets, animations and text in one
   draw call, a 2D camera, colors, random numbers, `--help`, automatic start tests for every demo.
   10,000 sprites need 2.1 ms per frame at 1920x1080.
@@ -26,6 +28,7 @@ Then milestone 5 on `feat/m5-scenes`.
 
 - The CI file has never run, because nothing has been pushed yet.
 - Gamepad code is tested with fake data only. No gamepad was connected to this machine.
+- `Environment::Load` (sky photos) blocks until the file is decoded. Milestone 6 moves it to worker threads.
 - `release` starts 0.1 seconds slower than the others, because the profiler measures its clock.
 
 ## Decisions

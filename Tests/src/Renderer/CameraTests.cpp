@@ -34,6 +34,15 @@ TEST_CASE("Camera: directions and view")
 	CHECK(IsNear(camera.GetForward(), { 0.0f, -1.0f, 0.0f }));
 	camera.LookAt(camera.Position);
 	CHECK(IsNear(camera.GetForward(), { 0.0f, -1.0f, 0.0f }));
+	for (const glm::vec3& axis : { glm::vec3(1.0f, 0.0f, 0.0f), { 0.0f, 1.0f, 0.0f }, { 0.0f, 0.0f, 1.0f } })
+	{
+		for (const glm::vec3& up : { axis, -axis, glm::vec3(0.0f) })
+		{
+			camera.LookAt(camera.Position + axis * 5.0f, up);
+			CHECK(IsNear(camera.GetForward(), axis));
+			CHECK(glm::length(camera.Rotation) == doctest::Approx(1.0));
+		}
+	}
 }
 
 TEST_CASE("Camera: between the world and the screen")

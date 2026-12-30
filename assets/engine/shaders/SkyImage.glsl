@@ -35,9 +35,12 @@ void main()
 	vec3 direction = normalize(v_Direction);
 	float angle = atan(direction.x, -direction.z) + u_Angle;
 	vec2 uv = vec2(angle / (2.0 * Pi) + 0.5, acos(clamp(direction.y, -1.0, 1.0)) / Pi);
-	// The derivative jumps where the image begins again, so choose the size by hand.
+	// A large photo has many pixels for each one of the cube, so read a smaller version of it.
+	// The angles come from the direction, because uv jumps where the photo begins again.
+	float angleOfPixel = max(length(dFdx(direction)), length(dFdy(direction)));
+	float level = log2(angleOfPixel * float(textureSize(u_Image, 0).x) / (2.0 * Pi));
 	// The photo has its own sun.
-	o_Color = vec4(textureLod(u_Image, uv, 0.0).rgb, 0.0);
+	o_Color = vec4(textureLod(u_Image, uv, level).rgb, 0.0);
 }
 
 #else

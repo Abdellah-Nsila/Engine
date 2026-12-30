@@ -37,9 +37,11 @@ Surface GetSurface()
 		surface.Metallic *= values.b;
 	}
 
-	// The back of a double-sided surface looks to the other side. Mirroring swaps front and back.
-	vec3 normal = normalize(v_Normal + vec3(0.0, 1.0e-6, 0.0)) * (gl_FrontFacing ? v_Side : -v_Side);
-	surface.GeometryNormal = normal;
+	// The back of a double-sided surface looks to the other side, and its bumps are dents.
+	// Mirroring swaps front and back.
+	float side = gl_FrontFacing ? v_Side : -v_Side;
+	vec3 normal = normalize(v_Normal + vec3(0.0, 1.0e-6, 0.0));
+	surface.GeometryNormal = normal * side;
 	if (HasFeature(FeatureNormalImage))
 	{
 		// Only X and Y come from the image, because compressed images have no space for Z.
@@ -51,7 +53,7 @@ Surface GetSurface()
 		vec3 bitangent = cross(normal, tangent) * v_Tangent.w;
 		normal = normalize(tangent * bump.x + bitangent * bump.y + normal * bump.z);
 	}
-	surface.Normal = normal;
+	surface.Normal = normal * side;
 
 	surface.Emissive = u_Emissive.rgb;
 	if (HasFeature(FeatureEmissiveImage))
@@ -67,8 +69,9 @@ void main()
 #ifdef ALPHA_MASK
 	if (surface.Alpha < u_Emissive.a)
 		discard;
-	surface.Alpha = 1.0;
 #endif
+	if (!HasFeature(FeatureBlend))
+		surface.Alpha = 1.0;
 
 	Reflection reflection = Reflection(vec3(0.0), vec3(0.0));
 	if (HasFeature(FeatureUnlit))

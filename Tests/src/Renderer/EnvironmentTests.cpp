@@ -137,6 +137,26 @@ TEST_CASE_FIXTURE(EnvironmentFixture, "Environment: directions of a photo are co
 	CHECK(IsNear(turned, { 1.0f, 0.0f, 0.0f }, 0.05f));
 }
 
+TEST_CASE_FIXTURE(EnvironmentFixture, "Environment: uses every pixel of a photo")
+{
+	// The columns are dark and bright in turn. This photo has 2.5 pixels for each one of the cube.
+	constexpr uint32_t width = 248;
+	constexpr uint32_t height = 124;
+	std::vector<uint64_t> pixels(size_t(width) * height);
+	for (size_t i = 0; i < pixels.size(); i++)
+		pixels[i] = glm::packHalf4x16(glm::vec4(i % 2 == 0 ? 0.0f : 2.0f));
+	const Ref<Texture> photo =
+		m_Device->CreateTexture({ .Format = TextureFormat::RGBA16F, .Width = width, .Height = height, .MipLevels = 0 });
+	photo->Write(std::as_bytes(std::span(pixels)));
+	photo->GenerateMipmaps();
+
+	Environment environment;
+	environment.SetImage(photo);
+	(void)Prepare(environment);
+	for (float x = 0.35f; x < 0.65f; x += 0.03f)
+		CHECK(IsNear(Read(*environment.GetBackground(), 5, 0, { x, 0.5f }), glm::vec3(1.0f), 0.1f));
+}
+
 TEST_CASE_FIXTURE(EnvironmentFixture, "Environment: the sky is blue at noon and red in the evening")
 {
 	Environment environment;

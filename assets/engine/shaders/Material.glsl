@@ -15,6 +15,7 @@ const uint FeatureSurfaceImage = 2u;
 const uint FeatureNormalImage = 4u;
 const uint FeatureEmissiveImage = 8u;
 const uint FeatureUnlit = 16u;
+const uint FeatureBlend = 32u; // Alpha makes the surface transparent
 
 layout(binding = 8) uniform sampler2D u_BaseColorImage;
 layout(binding = 9) uniform sampler2D u_SurfaceImage; // Occlusion, roughness, metallic

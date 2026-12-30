@@ -11,6 +11,7 @@
 #include "Engine/Renderer/LightGrid.h"
 #include "Engine/Renderer/Material.h"
 #include "Engine/Renderer/Mesh.h"
+#include "Engine/Renderer/NumberTable.h"
 #include "Engine/Renderer/RenderSettings.h"
 #include "Engine/Renderer/SunShadow.h"
 
@@ -113,28 +114,6 @@ namespace Engine
 			{
 					uint64_t Key;
 					uint32_t Item;
-			};
-
-			// Finds the number of an object by its address. Keeps its memory between frames.
-			class NumberTable
-			{
-				public:
-					// Returns the number of the object, or gives it the next number.
-					uint32_t Find(const void* object, uint32_t nextNumber);
-					void Clear();
-
-				private:
-					struct Entry
-					{
-							const void* Object = nullptr;
-							uint32_t Number = 0;
-					};
-
-					void Grow();
-
-					std::vector<Entry> m_Entries;
-					size_t m_Count = 0;
-					Entry m_Last;
 			};
 
 			enum PipelineOption : uint32_t

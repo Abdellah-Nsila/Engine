@@ -5,7 +5,7 @@ Status and history are in [PROGRESS.md](PROGRESS.md).
 
 ## Where we are
 
-- Branch: `feat/m4-renderer-3d`. Next branch: `feat/m5-scenes`.
+- Branch: `feat/m5-scenes`. Next branch: `feat/m6-assets`.
 
 ## How to continue
 

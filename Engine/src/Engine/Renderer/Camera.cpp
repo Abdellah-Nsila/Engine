@@ -14,9 +14,14 @@ namespace Engine
 		if (distance < 1.0e-6f)
 			return;
 		const glm::vec3 direction = offset / distance;
-		// Straight up or down: any other direction can be "up" in the image.
-		const bool isParallel = std::abs(glm::dot(direction, glm::normalize(up))) > 0.9999f;
-		Rotation = glm::quatLookAt(direction, isParallel ? glm::vec3(0.0f, 0.0f, -1.0f) : up);
+		// If "up" points along the view, any other direction can be up in the image.
+		const glm::vec3 side = glm::cross(direction, up);
+		if (glm::dot(side, side) > 1.0e-4f * glm::dot(up, up))
+			Rotation = glm::quatLookAt(direction, up);
+		else if (std::abs(direction.z) < 0.7f)
+			Rotation = glm::quatLookAt(direction, { 0.0f, 0.0f, -1.0f });
+		else
+			Rotation = glm::quatLookAt(direction, { 0.0f, 1.0f, 0.0f });
 	}
 
 	glm::mat4 Camera::GetView() const

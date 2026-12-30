@@ -47,6 +47,8 @@ namespace Editor
 							{ entity.Add<CameraComponent>({ .View = CameraComponent::ViewType::Flat }); } },
 			EntityTemplate{ "Sound", Icon::Audio, true, true, false,
 							[](Entity entity) { entity.Add<SoundSourceComponent>(); } },
+			EntityTemplate{ "Particles", Icon::Particles, true, true, false,
+							[](Entity entity) { entity.Add<ParticleEmitterComponent>(); } },
 		};
 
 	}

@@ -7,6 +7,7 @@
 #include "Engine/Physics/PhysicsWorld.h"
 #include "Engine/Scene/Components.h"
 #include "Engine/Scene/MotionComponent.h"
+#include "Engine/Scene/ParticleEmitterComponent.h"
 
 namespace Engine
 {
@@ -231,6 +232,12 @@ namespace Engine
 		return result;
 	}
 
+	bool Scene::IsFlat()
+	{
+		const Entity camera = FindActiveCamera();
+		return camera && camera.Get<CameraComponent>().View == CameraComponent::ViewType::Flat;
+	}
+
 	Entity Scene::FindActiveCamera()
 	{
 		Entity result;
@@ -444,6 +451,7 @@ namespace Engine
 				if (type.Update)
 					type.Update(*this, timestep);
 			});
+		UpdateParticles(*this, timestep);
 		UpdateSounds(*this);
 	}
 

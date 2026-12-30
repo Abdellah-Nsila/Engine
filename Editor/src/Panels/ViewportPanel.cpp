@@ -258,6 +258,7 @@ namespace Editor
 			ImGui::GetWindowDrawList()->PopClipRect();
 			DrawCameraPreview();
 		}
+		PreviewParticles();
 		Render();
 
 		if (m_Document.IsPlaying())
@@ -655,12 +656,18 @@ namespace Editor
 										{ draw(entity, Icon::PointLight, light.Color); });
 		scene.Each<SpotLightComponent>([&](Entity entity, const SpotLightComponent& light)
 									   { draw(entity, Icon::SpotLight, light.Color); });
+		// Something that is visible needs no icon in front of it.
 		scene.Each<SoundSourceComponent>(
 			[&](Entity entity, SoundSourceComponent&)
 			{
-				// Something that is visible needs no icon in front of it.
 				if (GetLocalBounds(entity).IsEmpty())
 					draw(entity, Icon::Audio, glm::vec3(0.8f));
+			});
+		scene.Each<ParticleEmitterComponent>(
+			[&](Entity entity, const ParticleEmitterComponent& emitter)
+			{
+				if (GetLocalBounds(entity).IsEmpty())
+					draw(entity, Icon::Particles, emitter.StartColor);
 			});
 	}
 
@@ -841,6 +848,48 @@ namespace Editor
 			static_cast<ImTextureID>(m_PreviewTarget->GetColor()->GetNativeHandle()), min, max, { 0.0f, 0.0f },
 			{ 1.0f, 1.0f }, IM_COL32_WHITE, Theme::Scaled(4.0f));
 		list.AddRect(min, max, ImGui::GetColorU32(ImGuiCol_Border), Theme::Scaled(4.0f), Theme::Scaled(1.0f));
+	}
+
+	void ViewportPanel::PreviewParticles()
+	{
+		if (m_Document.IsPlaying())
+			return;
+		Scene& scene = m_Document.GetScene();
+		std::vector<UUID> played;
+		bool areFinished = true;
+		const auto play = [&](const auto& self, Entity entity) -> void
+		{
+			auto* emitter = entity.TryGet<ParticleEmitterComponent>();
+			if (emitter && std::ranges::find(played, entity.GetId()) == played.end())
+			{
+				UpdateParticles(entity, ImGui::GetIO().DeltaTime, m_Camera.IsFlat);
+				areFinished = areFinished && emitter->IsFinished();
+				played.push_back(entity.GetId());
+			}
+			for (const Entity child : entity.GetChildren())
+				self(self, child);
+		};
+		for (const UUID id : m_Document.GetSelection())
+		{
+			if (const Entity entity = scene.FindEntity(id))
+				play(play, entity);
+		}
+
+		// Those that are not selected any more disappear, and what happens only once starts again.
+		const auto clear = [&](UUID id)
+		{
+			const Entity entity = scene.FindEntity(id);
+			if (auto* emitter = entity ? entity.TryGet<ParticleEmitterComponent>() : nullptr)
+				emitter->Cloud = {};
+		};
+		for (const UUID id : m_PreviewedParticles)
+		{
+			if (std::ranges::find(played, id) == played.end())
+				clear(id);
+		}
+		if (areFinished)
+			std::ranges::for_each(played, clear);
+		m_PreviewedParticles = std::move(played);
 	}
 
 	void ViewportPanel::Render()

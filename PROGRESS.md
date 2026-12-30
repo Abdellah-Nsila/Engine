@@ -4,11 +4,11 @@ Read [CLAUDE.md](CLAUDE.md) first, then this file, then [context.md](context.md)
 
 ## Now
 
-Everything happens on the branch `develop` (see "What the owner asked for" below).
+Each feature gets a branch `feature/...`, which is merged into `develop` when it is tested.
 
 Milestones 0 to 7 are done and tagged. The order of the rest:
 
-1. **Particles**, then drawing the UI of games. Both are designed in [context.md](context.md).
+1. **The UI of games** and split screen, designed in [context.md](context.md).
 2. The game CarBall (numbers in [docs/CARBALL.md](docs/CARBALL.md)), then the 2D action game.
 3. Test everything again, measure, clean up, update the docs.
 
@@ -16,7 +16,8 @@ Milestones 0 to 7 are done and tagged. The order of the rest:
 
 Added on 2026-12-30. This is newer than CLAUDE.md, so it wins where they differ.
 
-- **One branch**: `develop`. No branch per milestone any more. Keep the workspace clean, without unneeded files.
+- **Git flow**: a branch `feature/...` for every feature, merged into `develop` when it works. `develop` can always be
+  tried out. Nothing is pushed, the owner does that. Keep the workspace clean, without unneeded files.
 - **Only the features that are needed, and those must work very well.** Milestones 11 to 14 have to wait.
 - **The editor** must be solid and fast, with a layout that adapts to the window, a simple and smooth UX, a dark and a
   light theme, settings, and a logo with an icon.
@@ -26,6 +27,8 @@ Added on 2026-12-30. This is newer than CLAUDE.md, so it wins where they differ.
 
 ## Done
 
+- **Particles** (part of milestone 9): one component for fire, smoke, sparks, trails and snow, in 3D and 2D. Effects that
+  happen once remove themselves. They fly in the editor while you change them. The Sandbox demo `particles` shows it.
 - **Sound** (part of milestone 9): short sounds with one line, motors and music as components, 3D with several listeners,
   groups with volume and pause, .wav .ogg .mp3 .flac, changes while the game runs. The editor plays files and places
   them. 64 sounds in 3D need 0.4 ms per frame, on their own thread. The Sandbox demo `sounds` shows it.

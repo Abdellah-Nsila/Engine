@@ -4,6 +4,7 @@
 #include "Engine/Core/Log.h"
 #include "Engine/Physics/PhysicsComponents.h"
 #include "Engine/Scene/Components.h"
+#include "Engine/Scene/ParticleEmitterComponent.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/UnknownComponents.h"
 
@@ -29,6 +30,7 @@ namespace Engine
 		Register<SpotLightComponent>("SpotLight");
 		Register<SpriteComponent>("Sprite");
 		Register<TextComponent>("Text");
+		Register<ParticleEmitterComponent>("ParticleEmitter");
 		Register<RigidBodyComponent>("RigidBody");
 		Register<ColliderComponent>("Collider");
 		Register<RigidBody2DComponent>("RigidBody2D");

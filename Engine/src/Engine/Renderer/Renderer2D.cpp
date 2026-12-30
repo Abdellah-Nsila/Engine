@@ -274,7 +274,7 @@ namespace Engine
 		DrawRectangle(placement, { .Color = color });
 	}
 
-	void Renderer2D::AddSprite(Item item, const Sprite& sprite, const SpriteStyle& style)
+	uint32_t Renderer2D::PrepareSprite(Item& item, const Sprite& sprite, const SpriteStyle& style)
 	{
 		item.Kind = KindImage;
 		item.Color = style.Color;
@@ -301,7 +301,32 @@ namespace Engine
 			std::swap(item.UV.x, item.UV.z);
 		if (style.FlipY)
 			std::swap(item.UV.y, item.UV.w);
-		Add(item, FindPicture(image, sampler));
+		return FindPicture(image, sampler);
+	}
+
+	void Renderer2D::AddSprite(Item item, const Sprite& sprite, const SpriteStyle& style)
+	{
+		const uint32_t picture = PrepareSprite(item, sprite, style);
+		Add(item, picture);
+	}
+
+	void Renderer2D::DrawSprites(
+		std::span<const SpriteInstance> instances, const Sprite& sprite, const SpriteStyle& style, int layer,
+		const glm::vec3& offset)
+	{
+		if (instances.empty())
+			return;
+		Item item;
+		const uint32_t picture = PrepareSprite(item, sprite, style);
+		item.Layer = layer;
+		for (const SpriteInstance& instance : instances)
+		{
+			item.Center = instance.Center + offset;
+			item.AxisX = instance.AxisX;
+			item.AxisY = instance.AxisY;
+			item.Color = instance.Color * style.Color;
+			Add(item, picture);
+		}
 	}
 
 	void Renderer2D::DrawSprite(const Placement& placement, const Sprite& sprite, const SpriteStyle& style)

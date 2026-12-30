@@ -188,6 +188,9 @@ namespace Engine
 			// The first active one in the tree, or no entity.
 			[[nodiscard]] Entity FindActiveCamera();
 
+			// True if the active camera shows a 2D scene, where only x and y count.
+			[[nodiscard]] bool IsFlat();
+
 			// Calls the function for every entity that has all of the components:
 			//
 			//   scene.Each<TransformComponent, Spin>([](Entity entity, TransformComponent& transform, Spin& spin) {});

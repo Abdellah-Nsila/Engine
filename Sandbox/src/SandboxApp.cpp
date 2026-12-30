@@ -1,6 +1,7 @@
 #include "Demos/Bricks.h"
 #include "Demos/Lighting.h"
 #include "Demos/Materials.h"
+#include "Demos/Particles.h"
 #include "Demos/Sounds.h"
 #include "Demos/Sprites.h"
 #include "Demos/TexturedCube.h"
@@ -49,6 +50,7 @@ static constexpr std::array Demos = {
 	Demo{ "windmills", Start<Windmills> },
 	Demo{ "entities", [](Application& application) -> Layer& { return application.PushLayer<Windmills>(10000); } },
 	Demo{ "sounds", Start<Sounds> },
+	Demo{ "particles", Start<Particles> },
 	Demo{ "bricks", Start<Bricks> },
 	Demo{ "bricks-1000", [](Application& application) -> Layer& { return application.PushLayer<Bricks>(56); } },
 };

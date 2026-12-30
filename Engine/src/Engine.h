@@ -56,6 +56,7 @@
 
 #include "Engine/Scene/Components.h"
 #include "Engine/Scene/FieldFile.h"
+#include "Engine/Scene/ParticleEmitterComponent.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneRenderer.h"
 #include "Engine/Scene/SceneSerializer.h"

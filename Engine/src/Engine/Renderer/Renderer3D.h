@@ -88,6 +88,9 @@ namespace Engine
 			// Flat things in the world. Other things can cover them, but they get no light. Draw those
 			// that are far away first.
 			void DrawRectangle(const glm::mat4& transform, const ShapeStyle& style = {}, int layer = 0);
+			void DrawSprites(
+				std::span<const SpriteInstance> instances, const Sprite& sprite, const SpriteStyle& style = {},
+				int layer = 0);
 			void DrawSprite(
 				const glm::mat4& transform, const Sprite& sprite, const SpriteStyle& style = {}, int layer = 0);
 			void DrawText(

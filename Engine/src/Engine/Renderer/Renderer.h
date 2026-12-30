@@ -21,6 +21,8 @@ namespace Engine
 
 			// One white pixel, for materials without an image.
 			[[nodiscard]] static const Ref<Texture>& GetWhiteTexture();
+			// A round white spot that fades out towards its edge, for glow and smoke.
+			[[nodiscard]] static const Ref<Texture>& GetSoftDot();
 			// Roboto Medium. The first call loads it. Never null.
 			[[nodiscard]] static const Ref<Font>& GetDefaultFont();
 

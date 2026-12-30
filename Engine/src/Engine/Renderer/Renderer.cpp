@@ -6,6 +6,8 @@
 #include "Engine/RHI/Device.h"
 #include "Engine/Renderer/Font.h"
 
+#include <glm/geometric.hpp>
+
 namespace Engine
 {
 
@@ -16,6 +18,7 @@ namespace Engine
 		{
 				ShaderLibrary Shaders;
 				Ref<Texture> White;
+				Ref<Texture> SoftDot;
 				Ref<Font> DefaultFont;
 				Ref<Pipeline> CopyEncoded;
 				Ref<Pipeline> CopyLinear;
@@ -61,6 +64,25 @@ namespace Engine
 	const Ref<Texture>& Renderer::GetWhiteTexture()
 	{
 		return s_Data->White;
+	}
+
+	const Ref<Texture>& Renderer::GetSoftDot()
+	{
+		if (!s_Data->SoftDot)
+		{
+			constexpr uint32_t size = 64;
+			Image image(size, size, 4);
+			const std::span<uint8_t> pixels = image.GetPixels();
+			std::ranges::fill(pixels, uint8_t(255));
+			for (uint32_t i = 0; i < size * size; i++)
+			{
+				const glm::vec2 position = (glm::vec2(i % size, i / size) + 0.5f) * 2.0f / float(size) - 1.0f;
+				const float light = std::max(1.0f - glm::dot(position, position), 0.0f);
+				pixels[i * 4 + 3] = static_cast<uint8_t>(light * light * 255.0f + 0.5f);
+			}
+			s_Data->SoftDot = Device::Get().CreateTexture(image, false, "Soft dot");
+		}
+		return s_Data->SoftDot;
 	}
 
 	const Ref<Font>& Renderer::GetDefaultFont()

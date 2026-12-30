@@ -92,6 +92,10 @@ renderer sees the smooth one, so game code never gets values that physics did no
 every run without a card does the same, and tests can read the samples: is it loud, on the left, over in time? We use
 its low-level parts, because its own file loading would be a second asset manager.
 
+**The processor moves the particles.** They are drawn like sprites, in one draw call per image. 10,000 of them are cheap
+enough, they work in 2D and 3D, and game code can read them. Moving them on the graphics card would only pay off for
+many more.
+
 **The editor stores undo steps as whole scenes.** Copying 10,000 entities takes 5 ms, and everything can be undone
 without extra code for each action. Playing also uses a copy, so stopping restores everything.
 

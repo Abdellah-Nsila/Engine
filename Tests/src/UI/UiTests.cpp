@@ -242,6 +242,20 @@ TEST_CASE_FIXTURE(MenuFixture, "UI menu: a page starts with buttons that are sti
 	CHECK(m_Clicks == 0);
 }
 
+TEST_CASE_FIXTURE(MenuFixture, "UI menu: the key that opens it does not close it")
+{
+	Run({});
+	// The menu was invisible for a while, and now Escape opens it. The key is still down.
+	m_Menu.SetFocus(0);
+	Run({ .Back = true });
+	CHECK_FALSE(m_Menu.IsBackPressed());
+	Run({ .Back = true });
+	CHECK_FALSE(m_Menu.IsBackPressed());
+	Run({});
+	Run({ .Back = true });
+	CHECK(m_Menu.IsBackPressed());
+}
+
 TEST_CASE_FIXTURE(MenuFixture, "UI menu: the mouse chooses, clicks and drags")
 {
 	Run({});

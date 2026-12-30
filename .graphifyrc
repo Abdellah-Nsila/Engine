@@ -1,0 +1,4 @@
+# Settings of graphify, the tool that makes the knowledge graph in graphify-out/
+
+# Shaders look enough like C to find their functions and includes
+language.glsl=c

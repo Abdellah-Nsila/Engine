@@ -18,3 +18,6 @@ callgrind.out.*
 
 # Images written by failed rendering tests
 /Tests/output/
+
+# Map of the code, made by `graphify update .`
+/graphify-out/

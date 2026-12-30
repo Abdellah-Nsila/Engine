@@ -2,6 +2,8 @@
 
 A C++ game engine for 3D and 2D games, inspired by TheCherno's Hazel. This file is the source of truth for how to work here. `PROGRESS.md` says where the work stands. Read both before doing anything.
 
+**For everything about the code, read the knowledge graph (section 19) instead of the whole project.**
+
 ## 1. Goal
 
 - Make real games in C++ on a solid runtime, with a Hazel-style visual editor on top.
@@ -239,7 +241,7 @@ All games use **original names, art, sound and levels**. Copy the genre and feel
 4. Run the tests under `asan` for changes to memory, threads or resource lifetime, and always at the end of a milestone. Leaks inside Mesa may be suppressed; ours may not.
 5. For renderer or physics work, compare with the budgets.
 6. Fix every bug found **before** starting the next feature. A bug fix comes with a test that failed before it.
-7. Update the docs in section 14 and `PROGRESS.md`.
+7. Update the docs in section 14 and `PROGRESS.md`, then the knowledge graph: `graphify update .` (section 19).
 8. Commit.
 
 Testing notes:
@@ -270,7 +272,7 @@ The owner wants continuous progress, including overnight.
 ## Needs owner    questions and blocked items
 ```
 
-**On resume** (new session, usage reset or context summary): read this file and `PROGRESS.md`, check `git status` and `git log -5`, build, run the tests, then continue from "Now". If a tree is half finished, complete or repair it. Do not throw it away without looking.
+**On resume** (new session, usage reset or context summary): read this file, `PROGRESS.md` and `context.md`, check `git status` and `git log -5`, build, run the tests, then continue from "Now". Look up code in the knowledge graph (section 19). Do not read the whole project again. If a tree is half finished, complete or repair it. Do not throw it away without looking.
 
 ### Never, even when unattended
 - Push, publish, open pull requests or make releases, unless the owner asks.
@@ -340,3 +342,25 @@ The OpenGL skills found had only a handful of installs, so use the resources bel
 - Game Programming Patterns: https://gameprogrammingpatterns.com
 
 Hazel is a guide, not a rule. Where it is older or slower than what this file describes, follow this file.
+
+## 19. Knowledge graph
+
+`graphify-out/` is a map of our code, shaders and docs: what exists, where it is, and what uses what. The tool
+[graphify](https://docs.graphify.com) makes it. **Read the map instead of the whole project.** Open a source file only at the
+lines that the map names, or to change it.
+
+| Question | Command |
+|---|---|
+| What is in this file? | `graphify outline Engine/src/Engine/Physics/PhysicsWorld.h` |
+| Where is it? | `graphify def SceneBodies` |
+| Who calls it, and what does it call? | `graphify callers Commit`, `graphify callees Commit` |
+| Which tests cover it? | `graphify tests AssetManager` |
+| What does a chapter of the docs say? | `graphify section "Design of the editor"` |
+| How do several parts work together? | `graphify query "how are assets loaded" --budget 1500` |
+| What are the big parts? | The first 150 lines of `graphify-out/GRAPH_REPORT.md` |
+
+- **After every feature, before the commit: `graphify update .`** It needs 3 seconds, no network and no key.
+- The folder is not in Git, because it is generated. If it is missing, the same command makes it.
+- `.graphifyignore` lists what stays out: libraries, pictures and models. `.graphifyrc` makes it read shaders.
+- Macros hide a few names from it, such as the event classes. If a name is not found, use `grep`.
+- It knows names and calls, not reasons. Those are in `context.md` and `docs/ARCHITECTURE.md`.

@@ -1,0 +1,1262 @@
+Scene: "Windmills"
+Version: 1
+Settings:
+  Haze: 2
+  Clouds: 0.55
+  GroundColor: [0.2, 0.2, 0.2]
+  SkyPhoto: 0
+  SkyBrightness: 1
+  Gravity: [0, -9.81, 0]
+  Exposure: 1
+  Bloom: 0.04
+  ToneMapping: Film
+Entities:
+  - Id: 9523448170174426283
+    Name: "Camera"
+    Components:
+      Transform:
+        Position: [6.2, 3, 14]
+        Rotation: [-0.031030642, 0.11542974, 0.003607747, 0.9928243]
+        Scale: [1, 1, 1]
+      Camera:
+        View: Perspective
+        FieldOfView: 0.87266463
+        NearPlane: 0.1
+        Height: 10
+        BackgroundColor: [0.05, 0.06, 0.08, 1]
+        IsActive: true
+  - Id: 296642687387336439
+    Name: "Sun"
+    Components:
+      Transform:
+        Position: [0, 9, 0]
+        Rotation: [-0.22638002, 0.51746637, 0.14417307, 0.8125237]
+        Scale: [1, 1, 1]
+      SunLight:
+        Color: [1, 0.86, 0.68]
+        Intensity: 1.2
+  - Id: 15866812811260908016
+    Name: "Ground"
+    Components:
+      Transform:
+        Position: [0, -0.5, 0]
+        Rotation: [0, 0, 0, 1]
+        Scale: [300, 1, 300]
+      Mesh:
+        Mesh: "engine/Box"
+        Materials: []
+        Color: [0.20863685, 0.33245158, 0.084376216, 1]
+        CastsShadow: true
+      Collider:
+        Shape: Box
+        Center: [0, 0, 0]
+        Size: [1, 1, 1]
+        Radius: 0.5
+        Height: 1
+        Mesh: 0
+        Friction: 0.8
+        Bounciness: 0
+        IsTrigger: false
+        Group: 0
+  - Id: 1700334865319006806
+    Name: "Windmills"
+    Components:
+      Transform:
+        Position: [0, 0, 0]
+        Rotation: [0, 0, 0, 1]
+        Scale: [1, 1, 1]
+  - Id: 7159515763676779896
+    Name: "Tower"
+    Parent: 1700334865319006806
+    Components:
+      Transform:
+        Position: [-4.5, 0, -4]
+        Rotation: [0, 0.976296, 0, -0.21643962]
+        Scale: [1, 1, 1]
+      Mesh:
+        Mesh: "sandbox/Windmill.glb/meshes/Tower"
+        Materials: []
+        Color: [1, 1, 1, 1]
+        CastsShadow: true
+      Collider:
+        Shape: Hull
+        Center: [0, 0, 0]
+        Size: [1, 1, 1]
+        Radius: 0.5
+        Height: 1
+        Mesh: 0
+        Friction: 0.5
+        Bounciness: 0
+        IsTrigger: false
+        Group: 0
+  - Id: 7250693705885418385
+    Name: "Cap"
+    Parent: 7159515763676779896
+    Components:
+      Transform:
+        Position: [0, 2.6, 0]
+        Rotation: [0, 0, 0, 1]
+        Scale: [1, 1, 1]
+      Mesh:
+        Mesh: "sandbox/Windmill.glb/meshes/Cap"
+        Materials: []
+        Color: [1, 1, 1, 1]
+        CastsShadow: true
+  - Id: 10359076537549149705
+    Name: "Door"
+    Parent: 7159515763676779896
+    Components:
+      Transform:
+        Position: [0, -1.35, -1.4]
+        Rotation: [0, 0, 0, 1]
+        Scale: [1, 1, 1]
+      Mesh:
+        Mesh: "sandbox/Windmill.glb/meshes/Door"
+        Materials: []
+        Color: [1, 1, 1, 1]
+        CastsShadow: true
+  - Id: 3189890356967214046
+    Name: "Sails"
+    Parent: 7159515763676779896
+    Components:
+      Transform:
+        Position: [0, 1.5, -1.3]
+        Rotation: [0, 0, 0, 1]
+        Scale: [1, 1, 1]
+      Mesh:
+        Mesh: "sandbox/Windmill.glb/meshes/Sails"
+        Materials: []
+        Color: [1, 1, 1, 1]
+        CastsShadow: true
+      RigidBody:
+        Type: Kinematic
+        Mass: 1
+        GravityFactor: 1
+        LinearDamping: 0
+        AngularDamping: 0.05
+        LocksRotation: false
+        IsFast: false
+        IsCentered: false
+        Velocity: [0, 0, 0]
+        AngularVelocity: [-0.38035643, 0, -0.815677]
+  - Id: 17586117605903020335
+    Name: "Beam 1"
+    Parent: 3189890356967214046
+    Components:
+      Transform:
+        Position: [0.4137283, 1.337471, -0.20000005]
+        Rotation: [0, 0, 0, 1]
+        Scale: [1, 1, 1]
+      Mesh:
+        Mesh: "sandbox/Windmill.glb/meshes/Beam 1"
+        Materials: []
+        Color: [1, 1, 1, 1]
+        CastsShadow: true
+  - Id: 1080847550821042090
+    Name: "Beam 2"
+    Parent: 3189890356967214046
+    Components:
+      Transform:
+        Position: [1.3374711, -0.41372824, -0.20000005]
+        Rotation: [0, 0, 0, 1]
+        Scale: [1, 1, 1]
+      Mesh:
+        Mesh: "sandbox/Windmill.glb/meshes/Beam 2"
+        Materials: []
+        Color: [1, 1, 1, 1]
+        CastsShadow: true
+  - Id: 3647070511614099215
+    Name: "Beam 3"
+    Parent: 3189890356967214046
+    Components:
+      Transform:
+        Position: [-0.4137283, -1.337471, -0.20000005]
+        Rotation: [0, 0, 0, 1]
+        Scale: [1, 1, 1]
+      Mesh:
+        Mesh: "sandbox/Windmill.glb/meshes/Beam 3"
+        Materials: []
+        Color: [1, 1, 1, 1]
+        CastsShadow: true
+  - Id: 9624756859647564140
+    Name: "Beam 4"
+    Parent: 3189890356967214046
+    Components:
+      Transform:
+        Position: [-1.3374711, 0.41372824, -0.20000005]
+        Rotation: [0, 0, 0, 1]
+        Scale: [1, 1, 1]
+      Mesh:
+        Mesh: "sandbox/Windmill.glb/meshes/Beam 4"
+        Materials: []
+        Color: [1, 1, 1, 1]
+        CastsShadow: true
+  - Id: 18327646818953900094
+    Name: "Sail 1"
+    Parent: 3189890356967214046
+    Components:
+      Transform:
+        Position: [0.7889853, 1.5354161, -0.20000005]
+        Rotation: [0, 0, 0, 1]
+        Scale: [1, 1, 1]
+      Mesh:
+        Mesh: "sandbox/Windmill.glb/meshes/Sail 1"
+        Materials: []
+        Color: [1, 1, 1, 1]
+        CastsShadow: true
+  - Id: 1628168996579742796
+    Name: "Sail 2"
+    Parent: 3189890356967214046
+    Components:
+      Transform:
+        Position: [1.535416, -0.78898525, -0.20000005]
+        Rotation: [0, 0, 0, 1]
+        Scale: [1, 1, 1]
+      Mesh:
+        Mesh: "sandbox/Windmill.glb/meshes/Sail 2"
+        Materials: []
+        Color: [1, 1, 1, 1]
+        CastsShadow: true
+  - Id: 16176353257673461949
+    Name: "Sail 3"
+    Parent: 3189890356967214046
+    Components:
+      Transform:
+        Position: [-0.7889853, -1.535416, -0.20000005]
+        Rotation: [0, 0, 0, 1]
+        Scale: [1, 1, 1]
+      Mesh:
+        Mesh: "sandbox/Windmill.glb/meshes/Sail 3"
+        Materials: []
+        Color: [1, 1, 1, 1]
+        CastsShadow: true
+  - Id: 5955325198879377578
+    Name: "Sail 4"
+    Parent: 3189890356967214046
+    Components:
+      Transform:
+        Position: [-1.535416, 0.78898525, -0.20000005]
+        Rotation: [0, 0, 0, 1]
+        Scale: [1, 1, 1]
+      Mesh:
+        Mesh: "sandbox/Windmill.glb/meshes/Sail 4"
+        Materials: []
+        Color: [1, 1, 1, 1]
+        CastsShadow: true
+  - Id: 14595624078783153878
+    Name: "Tower"
+    Parent: 1700334865319006806
+    Components:
+      Transform:
+        Position: [6, 0, -13]
+        Rotation: [0, 0.9961947, 0, -0.08715577]
+        Scale: [1.15, 1.15, 1.15]
+      Mesh:
+        Mesh: "sandbox/Windmill.glb/meshes/Tower"
+        Materials: []
+        Color: [1, 1, 1, 1]
+        CastsShadow: true
+      Collider:
+        Shape: Hull
+        Center: [0, 0, 0]
+        Size: [1, 1, 1]
+        Radius: 0.5
+        Height: 1
+        Mesh: 0
+        Friction: 0.5
+        Bounciness: 0
+        IsTrigger: false
+        Group: 0
+  - Id: 6242458477730539939
+    Name: "Cap"
+    Parent: 14595624078783153878
+    Components:
+      Transform:
+        Position: [0, 2.6, 0]
+        Rotation: [0, 0, 0, 1]
+        Scale: [1, 1, 1]
+      Mesh:
+        Mesh: "sandbox/Windmill.glb/meshes/Cap"
+        Materials: []
+        Color: [1, 1, 1, 1]
+        CastsShadow: true
+  - Id: 437840557622091697
+    Name: "Door"
+    Parent: 14595624078783153878
+    Components:
+      Transform:
+        Position: [0, -1.35, -1.4]
+        Rotation: [0, 0, 0, 1]
+        Scale: [1, 1, 1]
+      Mesh:
+        Mesh: "sandbox/Windmill.glb/meshes/Door"
+        Materials: []
+        Color: [1, 1, 1, 1]
+        CastsShadow: true
+  - Id: 11381053624511609823
+    Name: "Sails"
+    Parent: 14595624078783153878
+    Components:
+      Transform:
+        Position: [0, 1.5, -1.3]
+        Rotation: [0, 0, 0, 1]
+        Scale: [1, 1, 1]
+      Mesh:
+        Mesh: "sandbox/Windmill.glb/meshes/Sails"
+        Materials: []
+        Color: [1, 1, 1, 1]
+        CastsShadow: true
+      RigidBody:
+        Type: Kinematic
+        Mass: 1
+        GravityFactor: 1
+        LinearDamping: 0
+        AngularDamping: 0.05
+        LocksRotation: false
+        IsFast: false
+        IsCentered: false
+        Velocity: [0, 0, 0]
+        AngularVelocity: [0.12155376, -0, 0.6893655]
+  - Id: 5661247948420903820
+    Name: "Beam 1"
+    Parent: 11381053624511609823
+    Components:
+      Transform:
+        Position: [0.4137283, 1.337471, -0.20000005]
+        Rotation: [0, 0, 0, 1]
+        Scale: [1, 1, 1]
+      Mesh:
+        Mesh: "sandbox/Windmill.glb/meshes/Beam 1"
+        Materials: []
+        Color: [1, 1, 1, 1]
+        CastsShadow: true
+  - Id: 7374346496823317951
+    Name: "Beam 2"
+    Parent: 11381053624511609823
+    Components:
+      Transform:
+        Position: [1.3374711, -0.41372824, -0.20000005]
+        Rotation: [0, 0, 0, 1]
+        Scale: [1, 1, 1]
+      Mesh:
+        Mesh: "sandbox/Windmill.glb/meshes/Beam 2"
+        Materials: []
+        Color: [1, 1, 1, 1]
+        CastsShadow: true
+  - Id: 6765555530542129746
+    Name: "Beam 3"
+    Parent: 11381053624511609823
+    Components:
+      Transform:
+        Position: [-0.4137283, -1.337471, -0.20000005]
+        Rotation: [0, 0, 0, 1]
+        Scale: [1, 1, 1]
+      Mesh:
+        Mesh: "sandbox/Windmill.glb/meshes/Beam 3"
+        Materials: []
+        Color: [1, 1, 1, 1]
+        CastsShadow: true
+  - Id: 2445731042212678184
+    Name: "Beam 4"
+    Parent: 11381053624511609823
+    Components:
+      Transform:
+        Position: [-1.3374711, 0.41372824, -0.20000005]
+        Rotation: [0, 0, 0, 1]
+        Scale: [1, 1, 1]
+      Mesh:
+        Mesh: "sandbox/Windmill.glb/meshes/Beam 4"
+        Materials: []
+        Color: [1, 1, 1, 1]
+        CastsShadow: true
+  - Id: 10881184380104303347
+    Name: "Sail 1"
+    Parent: 11381053624511609823
+    Components:
+      Transform:
+        Position: [0.7889853, 1.5354161, -0.20000005]
+        Rotation: [0, 0, 0, 1]
+        Scale: [1, 1, 1]
+      Mesh:
+        Mesh: "sandbox/Windmill.glb/meshes/Sail 1"
+        Materials: []
+        Color: [1, 1, 1, 1]
+        CastsShadow: true
+  - Id: 12747773276140339679
+    Name: "Sail 2"
+    Parent: 11381053624511609823
+    Components:
+      Transform:
+        Position: [1.535416, -0.78898525, -0.20000005]
+        Rotation: [0, 0, 0, 1]
+        Scale: [1, 1, 1]
+      Mesh:
+        Mesh: "sandbox/Windmill.glb/meshes/Sail 2"
+        Materials: []
+        Color: [1, 1, 1, 1]
+        CastsShadow: true
+  - Id: 18329625665238538880
+    Name: "Sail 3"
+    Parent: 11381053624511609823
+    Components:
+      Transform:
+        Position: [-0.7889853, -1.535416, -0.20000005]
+        Rotation: [0, 0, 0, 1]
+        Scale: [1, 1, 1]
+      Mesh:
+        Mesh: "sandbox/Windmill.glb/meshes/Sail 3"
+        Materials: []
+        Color: [1, 1, 1, 1]
+        CastsShadow: true
+  - Id: 6471798899867274123
+    Name: "Sail 4"
+    Parent: 11381053624511609823
+    Components:
+      Transform:
+        Position: [-1.535416, 0.78898525, -0.20000005]
+        Rotation: [0, 0, 0, 1]
+        Scale: [1, 1, 1]
+      Mesh:
+        Mesh: "sandbox/Windmill.glb/meshes/Sail 4"
+        Materials: []
+        Color: [1, 1, 1, 1]
+        CastsShadow: true
+  - Id: 15882063899561733236
+    Name: "Tower"
+    Parent: 1700334865319006806
+    Components:
+      Transform:
+        Position: [-14, 0, -16]
+        Rotation: [0, 0.95371693, 0, -0.3007058]
+        Scale: [1, 1, 1]
+      Mesh:
+        Mesh: "sandbox/Windmill.glb/meshes/Tower"
+        Materials: []
+        Color: [1, 1, 1, 1]
+        CastsShadow: true
+      Collider:
+        Shape: Hull
+        Center: [0, 0, 0]
+        Size: [1, 1, 1]
+        Radius: 0.5
+        Height: 1
+        Mesh: 0
+        Friction: 0.5
+        Bounciness: 0
+        IsTrigger: false
+        Group: 0
+  - Id: 10357129021426879164
+    Name: "Cap"
+    Parent: 15882063899561733236
+    Components:
+      Transform:
+        Position: [0, 2.6, 0]
+        Rotation: [0, 0, 0, 1]
+        Scale: [1, 1, 1]
+      Mesh:
+        Mesh: "sandbox/Windmill.glb/meshes/Cap"
+        Materials: []
+        Color: [1, 1, 1, 1]
+        CastsShadow: true
+  - Id: 11368309483516300502
+    Name: "Door"
+    Parent: 15882063899561733236
+    Components:
+      Transform:
+        Position: [0, -1.35, -1.4]
+        Rotation: [0, 0, 0, 1]
+        Scale: [1, 1, 1]
+      Mesh:
+        Mesh: "sandbox/Windmill.glb/meshes/Door"
+        Materials: []
+        Color: [1, 1, 1, 1]
+        CastsShadow: true
+  - Id: 13835733145660381734
+    Name: "Sails"
+    Parent: 15882063899561733236
+    Components:
+      Transform:
+        Position: [0, 1.5, -1.3]
+        Rotation: [0, 0, 0, 1]
+        Scale: [1, 1, 1]
+      Mesh:
+        Mesh: "sandbox/Windmill.glb/meshes/Sails"
+        Materials: []
+        Color: [1, 1, 1, 1]
+        CastsShadow: true
+      RigidBody:
+        Type: Kinematic
+        Mass: 1
+        GravityFactor: 1
+        LinearDamping: 0
+        AngularDamping: 0.05
+        LocksRotation: false
+        IsFast: false
+        IsCentered: false
+        Velocity: [0, 0, 0]
+        AngularVelocity: [-0.63093406, 0, -0.9010672]
+  - Id: 4545729635685554868
+    Name: "Beam 1"
+    Parent: 13835733145660381734
+    Components:
+      Transform:
+        Position: [0.4137283, 1.337471, -0.20000005]
+        Rotation: [0, 0, 0, 1]
+        Scale: [1, 1, 1]
+      Mesh:
+        Mesh: "sandbox/Windmill.glb/meshes/Beam 1"
+        Materials: []
+        Color: [1, 1, 1, 1]
+        CastsShadow: true
+  - Id: 10263279982703705795
+    Name: "Beam 2"
+    Parent: 13835733145660381734
+    Components:
+      Transform:
+        Position: [1.3374711, -0.41372824, -0.20000005]
+        Rotation: [0, 0, 0, 1]
+        Scale: [1, 1, 1]
+      Mesh:
+        Mesh: "sandbox/Windmill.glb/meshes/Beam 2"
+        Materials: []
+        Color: [1, 1, 1, 1]
+        CastsShadow: true
+  - Id: 8253982346590902679
+    Name: "Beam 3"
+    Parent: 13835733145660381734
+    Components:
+      Transform:
+        Position: [-0.4137283, -1.337471, -0.20000005]
+        Rotation: [0, 0, 0, 1]
+        Scale: [1, 1, 1]
+      Mesh:
+        Mesh: "sandbox/Windmill.glb/meshes/Beam 3"
+        Materials: []
+        Color: [1, 1, 1, 1]
+        CastsShadow: true
+  - Id: 11759953505755201097
+    Name: "Beam 4"
+    Parent: 13835733145660381734
+    Components:
+      Transform:
+        Position: [-1.3374711, 0.41372824, -0.20000005]
+        Rotation: [0, 0, 0, 1]
+        Scale: [1, 1, 1]
+      Mesh:
+        Mesh: "sandbox/Windmill.glb/meshes/Beam 4"
+        Materials: []
+        Color: [1, 1, 1, 1]
+        CastsShadow: true
+  - Id: 11023189218646190188
+    Name: "Sail 1"
+    Parent: 13835733145660381734
+    Components:
+      Transform:
+        Position: [0.7889853, 1.5354161, -0.20000005]
+        Rotation: [0, 0, 0, 1]
+        Scale: [1, 1, 1]
+      Mesh:
+        Mesh: "sandbox/Windmill.glb/meshes/Sail 1"
+        Materials: []
+        Color: [1, 1, 1, 1]
+        CastsShadow: true
+  - Id: 3953735142711504970
+    Name: "Sail 2"
+    Parent: 13835733145660381734
+    Components:
+      Transform:
+        Position: [1.535416, -0.78898525, -0.20000005]
+        Rotation: [0, 0, 0, 1]
+        Scale: [1, 1, 1]
+      Mesh:
+        Mesh: "sandbox/Windmill.glb/meshes/Sail 2"
+        Materials: []
+        Color: [1, 1, 1, 1]
+        CastsShadow: true
+  - Id: 2803916321656743488
+    Name: "Sail 3"
+    Parent: 13835733145660381734
+    Components:
+      Transform:
+        Position: [-0.7889853, -1.535416, -0.20000005]
+        Rotation: [0, 0, 0, 1]
+        Scale: [1, 1, 1]
+      Mesh:
+        Mesh: "sandbox/Windmill.glb/meshes/Sail 3"
+        Materials: []
+        Color: [1, 1, 1, 1]
+        CastsShadow: true
+  - Id: 5732825728353987348
+    Name: "Sail 4"
+    Parent: 13835733145660381734
+    Components:
+      Transform:
+        Position: [-1.535416, 0.78898525, -0.20000005]
+        Rotation: [0, 0, 0, 1]
+        Scale: [1, 1, 1]
+      Mesh:
+        Mesh: "sandbox/Windmill.glb/meshes/Sail 4"
+        Materials: []
+        Color: [1, 1, 1, 1]
+        CastsShadow: true
+  - Id: 6392957481848856341
+    Name: "Tower"
+    Parent: 1700334865319006806
+    Components:
+      Transform:
+        Position: [19, 0, -26]
+        Rotation: [0, 0.99904823, 0, -0.043619424]
+        Scale: [1.2, 1.2, 1.2]
+      Mesh:
+        Mesh: "sandbox/Windmill.glb/meshes/Tower"
+        Materials: []
+        Color: [1, 1, 1, 1]
+        CastsShadow: true
+      Collider:
+        Shape: Hull
+        Center: [0, 0, 0]
+        Size: [1, 1, 1]
+        Radius: 0.5
+        Height: 1
+        Mesh: 0
+        Friction: 0.5
+        Bounciness: 0
+        IsTrigger: false
+        Group: 0
+  - Id: 16277625258791663718
+    Name: "Cap"
+    Parent: 6392957481848856341
+    Components:
+      Transform:
+        Position: [0, 2.6, 0]
+        Rotation: [0, 0, 0, 1]
+        Scale: [1, 1, 1]
+      Mesh:
+        Mesh: "sandbox/Windmill.glb/meshes/Cap"
+        Materials: []
+        Color: [1, 1, 1, 1]
+        CastsShadow: true
+  - Id: 18341445443603944353
+    Name: "Door"
+    Parent: 6392957481848856341
+    Components:
+      Transform:
+        Position: [0, -1.35, -1.4]
+        Rotation: [0, 0, 0, 1]
+        Scale: [1, 1, 1]
+      Mesh:
+        Mesh: "sandbox/Windmill.glb/meshes/Door"
+        Materials: []
+        Color: [1, 1, 1, 1]
+        CastsShadow: true
+  - Id: 1322453795536639494
+    Name: "Sails"
+    Parent: 6392957481848856341
+    Components:
+      Transform:
+        Position: [0, 1.5, -1.3]
+        Rotation: [0, 0, 0, 1]
+        Scale: [1, 1, 1]
+      Mesh:
+        Mesh: "sandbox/Windmill.glb/meshes/Sails"
+        Materials: []
+        Color: [1, 1, 1, 1]
+        CastsShadow: true
+      RigidBody:
+        Type: Kinematic
+        Mass: 1
+        GravityFactor: 1
+        LinearDamping: 0
+        AngularDamping: 0.05
+        LocksRotation: false
+        IsFast: false
+        IsCentered: false
+        Velocity: [0, 0, 0]
+        AngularVelocity: [-0.06972466, 0, -0.79695576]
+  - Id: 9820026001079711583
+    Name: "Beam 1"
+    Parent: 1322453795536639494
+    Components:
+      Transform:
+        Position: [0.4137283, 1.337471, -0.20000005]
+        Rotation: [0, 0, 0, 1]
+        Scale: [1, 1, 1]
+      Mesh:
+        Mesh: "sandbox/Windmill.glb/meshes/Beam 1"
+        Materials: []
+        Color: [1, 1, 1, 1]
+        CastsShadow: true
+  - Id: 16542808247956546721
+    Name: "Beam 2"
+    Parent: 1322453795536639494
+    Components:
+      Transform:
+        Position: [1.3374711, -0.41372824, -0.20000005]
+        Rotation: [0, 0, 0, 1]
+        Scale: [1, 1, 1]
+      Mesh:
+        Mesh: "sandbox/Windmill.glb/meshes/Beam 2"
+        Materials: []
+        Color: [1, 1, 1, 1]
+        CastsShadow: true
+  - Id: 14366542998593102465
+    Name: "Beam 3"
+    Parent: 1322453795536639494
+    Components:
+      Transform:
+        Position: [-0.4137283, -1.337471, -0.20000005]
+        Rotation: [0, 0, 0, 1]
+        Scale: [1, 1, 1]
+      Mesh:
+        Mesh: "sandbox/Windmill.glb/meshes/Beam 3"
+        Materials: []
+        Color: [1, 1, 1, 1]
+        CastsShadow: true
+  - Id: 3658492747278872218
+    Name: "Beam 4"
+    Parent: 1322453795536639494
+    Components:
+      Transform:
+        Position: [-1.3374711, 0.41372824, -0.20000005]
+        Rotation: [0, 0, 0, 1]
+        Scale: [1, 1, 1]
+      Mesh:
+        Mesh: "sandbox/Windmill.glb/meshes/Beam 4"
+        Materials: []
+        Color: [1, 1, 1, 1]
+        CastsShadow: true
+  - Id: 4321956134911710930
+    Name: "Sail 1"
+    Parent: 1322453795536639494
+    Components:
+      Transform:
+        Position: [0.7889853, 1.5354161, -0.20000005]
+        Rotation: [0, 0, 0, 1]
+        Scale: [1, 1, 1]
+      Mesh:
+        Mesh: "sandbox/Windmill.glb/meshes/Sail 1"
+        Materials: []
+        Color: [1, 1, 1, 1]
+        CastsShadow: true
+  - Id: 3219357755214198728
+    Name: "Sail 2"
+    Parent: 1322453795536639494
+    Components:
+      Transform:
+        Position: [1.535416, -0.78898525, -0.20000005]
+        Rotation: [0, 0, 0, 1]
+        Scale: [1, 1, 1]
+      Mesh:
+        Mesh: "sandbox/Windmill.glb/meshes/Sail 2"
+        Materials: []
+        Color: [1, 1, 1, 1]
+        CastsShadow: true
+  - Id: 5454609376459924525
+    Name: "Sail 3"
+    Parent: 1322453795536639494
+    Components:
+      Transform:
+        Position: [-0.7889853, -1.535416, -0.20000005]
+        Rotation: [0, 0, 0, 1]
+        Scale: [1, 1, 1]
+      Mesh:
+        Mesh: "sandbox/Windmill.glb/meshes/Sail 3"
+        Materials: []
+        Color: [1, 1, 1, 1]
+        CastsShadow: true
+  - Id: 14962676455818686019
+    Name: "Sail 4"
+    Parent: 1322453795536639494
+    Components:
+      Transform:
+        Position: [-1.535416, 0.78898525, -0.20000005]
+        Rotation: [0, 0, 0, 1]
+        Scale: [1, 1, 1]
+      Mesh:
+        Mesh: "sandbox/Windmill.glb/meshes/Sail 4"
+        Materials: []
+        Color: [1, 1, 1, 1]
+        CastsShadow: true
+  - Id: 16342771217091799167
+    Name: "Ramp"
+    Components:
+      Transform:
+        Position: [0, 0, 0]
+        Rotation: [0, 0, 0, 1]
+        Scale: [1, 1, 1]
+  - Id: 1849250698546709687
+    Name: "Board"
+    Parent: 16342771217091799167
+    Components:
+      Transform:
+        Position: [7, 1.15, 0]
+        Rotation: [0, 0, 0.190809, 0.98162717]
+        Scale: [6, 0.2, 2]
+      Mesh:
+        Mesh: "engine/Box"
+        Materials: []
+        Color: [0.25415218, 0.14412849, 0.06847818, 1]
+        CastsShadow: true
+      Collider:
+        Shape: Box
+        Center: [0, 0, 0]
+        Size: [1, 1, 1]
+        Radius: 0.5
+        Height: 1
+        Mesh: 0
+        Friction: 0.5
+        Bounciness: 0
+        IsTrigger: false
+        Group: 0
+  - Id: 159469979838361897
+    Name: "Post"
+    Parent: 16342771217091799167
+    Components:
+      Transform:
+        Position: [9.2, 0.9, 0]
+        Rotation: [0, 0, 0, 1]
+        Scale: [0.3, 1.85, 1.6]
+      Mesh:
+        Mesh: "engine/Box"
+        Materials: []
+        Color: [0.14412849, 0.08021983, 0.039546236, 1]
+        CastsShadow: true
+      Collider:
+        Shape: Box
+        Center: [0, 0, 0]
+        Size: [1, 1, 1]
+        Radius: 0.5
+        Height: 1
+        Mesh: 0
+        Friction: 0.5
+        Bounciness: 0
+        IsTrigger: false
+        Group: 0
+  - Id: 718188324111595995
+    Name: "Ball"
+    Components:
+      Transform:
+        Position: [8.9, 2.75, 0]
+        Rotation: [0, 0, 0, 1]
+        Scale: [1.3, 1.3, 1.3]
+      Mesh:
+        Mesh: "engine/Sphere"
+        Materials:
+          - "sandbox/materials/Paint.material"
+        Color: [1, 1, 1, 1]
+        CastsShadow: true
+      RigidBody:
+        Type: Dynamic
+        Mass: 250
+        GravityFactor: 1
+        LinearDamping: 0
+        AngularDamping: 0.05
+        LocksRotation: false
+        IsFast: false
+        IsCentered: false
+        Velocity: [0, 0, 0]
+        AngularVelocity: [0, 0, 0]
+      Collider:
+        Shape: Sphere
+        Center: [0, 0, 0]
+        Size: [1, 1, 1]
+        Radius: 0.5
+        Height: 1
+        Mesh: 0
+        Friction: 0.8
+        Bounciness: 0.3
+        IsTrigger: false
+        Group: 0
+  - Id: 737812010435015530
+    Name: "Crates"
+    Components:
+      Transform:
+        Position: [0, 0, 0]
+        Rotation: [0, 0, 0, 1]
+        Scale: [1, 1, 1]
+  - Id: 12211530790715348412
+    Name: "Crate 1"
+    Parent: 737812010435015530
+    Components:
+      Transform:
+        Position: [0.4, 0.45, -1.5]
+        Rotation: [0, 0, 0, 1]
+        Scale: [0.9, 0.9, 0.9]
+      Mesh:
+        Mesh: "engine/Box"
+        Materials: []
+        Color: [0.07818743, 0.25415218, 0.10461649, 1]
+        CastsShadow: true
+      RigidBody:
+        Type: Dynamic
+        Mass: 3
+        GravityFactor: 1
+        LinearDamping: 0
+        AngularDamping: 0.05
+        LocksRotation: false
+        IsFast: false
+        IsCentered: false
+        Velocity: [0, 0, 0]
+        AngularVelocity: [0, 0, 0]
+      Collider:
+        Shape: Box
+        Center: [0, 0, 0]
+        Size: [1, 1, 1]
+        Radius: 0.5
+        Height: 1
+        Mesh: 0
+        Friction: 0.6
+        Bounciness: 0
+        IsTrigger: false
+        Group: 0
+  - Id: 17705600068585123831
+    Name: "Crate 2"
+    Parent: 737812010435015530
+    Components:
+      Transform:
+        Position: [0.4, 0.45, -0.5]
+        Rotation: [0, 0, 0, 1]
+        Scale: [0.9, 0.9, 0.9]
+      Mesh:
+        Mesh: "engine/Box"
+        Materials: []
+        Color: [0.27049786, 0.111932434, 0.36130688, 1]
+        CastsShadow: true
+      RigidBody:
+        Type: Dynamic
+        Mass: 3
+        GravityFactor: 1
+        LinearDamping: 0
+        AngularDamping: 0.05
+        LocksRotation: false
+        IsFast: false
+        IsCentered: false
+        Velocity: [0, 0, 0]
+        AngularVelocity: [0, 0, 0]
+      Collider:
+        Shape: Box
+        Center: [0, 0, 0]
+        Size: [1, 1, 1]
+        Radius: 0.5
+        Height: 1
+        Mesh: 0
+        Friction: 0.6
+        Bounciness: 0
+        IsTrigger: false
+        Group: 0
+  - Id: 1255673623386735018
+    Name: "Crate 3"
+    Parent: 737812010435015530
+    Components:
+      Transform:
+        Position: [0.4, 0.45, 0.5]
+        Rotation: [0, 0, 0, 1]
+        Scale: [0.9, 0.9, 0.9]
+      Mesh:
+        Mesh: "engine/Box"
+        Materials: []
+        Color: [0.6938719, 0.37123778, 0.052860655, 1]
+        CastsShadow: true
+      RigidBody:
+        Type: Dynamic
+        Mass: 3
+        GravityFactor: 1
+        LinearDamping: 0
+        AngularDamping: 0.05
+        LocksRotation: false
+        IsFast: false
+        IsCentered: false
+        Velocity: [0, 0, 0]
+        AngularVelocity: [0, 0, 0]
+      Collider:
+        Shape: Box
+        Center: [0, 0, 0]
+        Size: [1, 1, 1]
+        Radius: 0.5
+        Height: 1
+        Mesh: 0
+        Friction: 0.6
+        Bounciness: 0
+        IsTrigger: false
+        Group: 0
+  - Id: 14054886646881438110
+    Name: "Crate 4"
+    Parent: 737812010435015530
+    Components:
+      Transform:
+        Position: [0.4, 0.45, 1.5]
+        Rotation: [0, 0, 0, 1]
+        Scale: [0.9, 0.9, 0.9]
+      Mesh:
+        Mesh: "engine/Box"
+        Materials: []
+        Color: [0.048171822, 0.20155624, 0.43965724, 1]
+        CastsShadow: true
+      RigidBody:
+        Type: Dynamic
+        Mass: 3
+        GravityFactor: 1
+        LinearDamping: 0
+        AngularDamping: 0.05
+        LocksRotation: false
+        IsFast: false
+        IsCentered: false
+        Velocity: [0, 0, 0]
+        AngularVelocity: [0, 0, 0]
+      Collider:
+        Shape: Box
+        Center: [0, 0, 0]
+        Size: [1, 1, 1]
+        Radius: 0.5
+        Height: 1
+        Mesh: 0
+        Friction: 0.6
+        Bounciness: 0
+        IsTrigger: false
+        Group: 0
+  - Id: 1981714325888536691
+    Name: "Crate 5"
+    Parent: 737812010435015530
+    Components:
+      Transform:
+        Position: [0.4, 1.3499999, -1]
+        Rotation: [0, 0, 0, 1]
+        Scale: [0.9, 0.9, 0.9]
+      Mesh:
+        Mesh: "engine/Box"
+        Materials: []
+        Color: [0.5775805, 0.08021983, 0.045186203, 1]
+        CastsShadow: true
+      RigidBody:
+        Type: Dynamic
+        Mass: 3
+        GravityFactor: 1
+        LinearDamping: 0
+        AngularDamping: 0.05
+        LocksRotation: false
+        IsFast: false
+        IsCentered: false
+        Velocity: [0, 0, 0]
+        AngularVelocity: [0, 0, 0]
+      Collider:
+        Shape: Box
+        Center: [0, 0, 0]
+        Size: [1, 1, 1]
+        Radius: 0.5
+        Height: 1
+        Mesh: 0
+        Friction: 0.6
+        Bounciness: 0
+        IsTrigger: false
+        Group: 0
+  - Id: 4760182759380730936
+    Name: "Crate 6"
+    Parent: 737812010435015530
+    Components:
+      Transform:
+        Position: [0.4, 1.3499999, 0]
+        Rotation: [0, 0, 0, 1]
+        Scale: [0.9, 0.9, 0.9]
+      Mesh:
+        Mesh: "engine/Box"
+        Materials: []
+        Color: [0.07818743, 0.25415218, 0.10461649, 1]
+        CastsShadow: true
+      RigidBody:
+        Type: Dynamic
+        Mass: 3
+        GravityFactor: 1
+        LinearDamping: 0
+        AngularDamping: 0.05
+        LocksRotation: false
+        IsFast: false
+        IsCentered: false
+        Velocity: [0, 0, 0]
+        AngularVelocity: [0, 0, 0]
+      Collider:
+        Shape: Box
+        Center: [0, 0, 0]
+        Size: [1, 1, 1]
+        Radius: 0.5
+        Height: 1
+        Mesh: 0
+        Friction: 0.6
+        Bounciness: 0
+        IsTrigger: false
+        Group: 0
+  - Id: 2908963081891581403
+    Name: "Crate 7"
+    Parent: 737812010435015530
+    Components:
+      Transform:
+        Position: [0.4, 1.3499999, 1]
+        Rotation: [0, 0, 0, 1]
+        Scale: [0.9, 0.9, 0.9]
+      Mesh:
+        Mesh: "engine/Box"
+        Materials: []
+        Color: [0.27049786, 0.111932434, 0.36130688, 1]
+        CastsShadow: true
+      RigidBody:
+        Type: Dynamic
+        Mass: 3
+        GravityFactor: 1
+        LinearDamping: 0
+        AngularDamping: 0.05
+        LocksRotation: false
+        IsFast: false
+        IsCentered: false
+        Velocity: [0, 0, 0]
+        AngularVelocity: [0, 0, 0]
+      Collider:
+        Shape: Box
+        Center: [0, 0, 0]
+        Size: [1, 1, 1]
+        Radius: 0.5
+        Height: 1
+        Mesh: 0
+        Friction: 0.6
+        Bounciness: 0
+        IsTrigger: false
+        Group: 0
+  - Id: 15328298005962460540
+    Name: "Crate 8"
+    Parent: 737812010435015530
+    Components:
+      Transform:
+        Position: [0.4, 2.25, -0.5]
+        Rotation: [0, 0, 0, 1]
+        Scale: [0.9, 0.9, 0.9]
+      Mesh:
+        Mesh: "engine/Box"
+        Materials: []
+        Color: [0.6938719, 0.37123778, 0.052860655, 1]
+        CastsShadow: true
+      RigidBody:
+        Type: Dynamic
+        Mass: 3
+        GravityFactor: 1
+        LinearDamping: 0
+        AngularDamping: 0.05
+        LocksRotation: false
+        IsFast: false
+        IsCentered: false
+        Velocity: [0, 0, 0]
+        AngularVelocity: [0, 0, 0]
+      Collider:
+        Shape: Box
+        Center: [0, 0, 0]
+        Size: [1, 1, 1]
+        Radius: 0.5
+        Height: 1
+        Mesh: 0
+        Friction: 0.6
+        Bounciness: 0
+        IsTrigger: false
+        Group: 0
+  - Id: 11432573849990545523
+    Name: "Crate 9"
+    Parent: 737812010435015530
+    Components:
+      Transform:
+        Position: [0.4, 2.25, 0.5]
+        Rotation: [0, 0, 0, 1]
+        Scale: [0.9, 0.9, 0.9]
+      Mesh:
+        Mesh: "engine/Box"
+        Materials: []
+        Color: [0.048171822, 0.20155624, 0.43965724, 1]
+        CastsShadow: true
+      RigidBody:
+        Type: Dynamic
+        Mass: 3
+        GravityFactor: 1
+        LinearDamping: 0
+        AngularDamping: 0.05
+        LocksRotation: false
+        IsFast: false
+        IsCentered: false
+        Velocity: [0, 0, 0]
+        AngularVelocity: [0, 0, 0]
+      Collider:
+        Shape: Box
+        Center: [0, 0, 0]
+        Size: [1, 1, 1]
+        Radius: 0.5
+        Height: 1
+        Mesh: 0
+        Friction: 0.6
+        Bounciness: 0
+        IsTrigger: false
+        Group: 0
+  - Id: 2161780558066285555
+    Name: "Crate 10"
+    Parent: 737812010435015530
+    Components:
+      Transform:
+        Position: [0.4, 3.1499999, 0]
+        Rotation: [0, 0, 0, 1]
+        Scale: [0.9, 0.9, 0.9]
+      Mesh:
+        Mesh: "engine/Box"
+        Materials: []
+        Color: [0.5775805, 0.08021983, 0.045186203, 1]
+        CastsShadow: true
+      RigidBody:
+        Type: Dynamic
+        Mass: 3
+        GravityFactor: 1
+        LinearDamping: 0
+        AngularDamping: 0.05
+        LocksRotation: false
+        IsFast: false
+        IsCentered: false
+        Velocity: [0, 0, 0]
+        AngularVelocity: [0, 0, 0]
+      Collider:
+        Shape: Box
+        Center: [0, 0, 0]
+        Size: [1, 1, 1]
+        Radius: 0.5
+        Height: 1
+        Mesh: 0
+        Friction: 0.6
+        Bounciness: 0
+        IsTrigger: false
+        Group: 0
+  - Id: 11136578083158291828
+    Name: "Prize"
+    Parent: 737812010435015530
+    Components:
+      Transform:
+        Position: [0.4, 3.95, 0]
+        Rotation: [0, 0, 0, 1]
+        Scale: [0.7, 0.7, 0.7]
+      Mesh:
+        Mesh: "engine/Sphere"
+        Materials:
+          - "sandbox/materials/Gold.material"
+        Color: [1, 1, 1, 1]
+        CastsShadow: true
+      RigidBody:
+        Type: Dynamic
+        Mass: 1
+        GravityFactor: 1
+        LinearDamping: 0
+        AngularDamping: 0.6
+        LocksRotation: false
+        IsFast: false
+        IsCentered: false
+        Velocity: [0, 0, 0]
+        AngularVelocity: [0, 0, 0]
+      Collider:
+        Shape: Sphere
+        Center: [0, 0, 0]
+        Size: [1, 1, 1]
+        Radius: 0.5
+        Height: 1
+        Mesh: 0
+        Friction: 0.5
+        Bounciness: 0.5
+        IsTrigger: false
+        Group: 0

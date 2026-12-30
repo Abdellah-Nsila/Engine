@@ -36,8 +36,9 @@ namespace Tests
 			explicit EditorDriver(
 				uint32_t width = 1280, uint32_t height = 720, Editor::EditorOptions options = { .KeepsFiles = false });
 
+			// For the program, 1/60 second passes in every frame.
 			void RunFrames(int count = 3);
-			// For things that take time, such as a camera that slows down.
+			// Real seconds, for things that work in the background. There are many frames in one.
 			void RunSeconds(float seconds);
 
 			// The name is the text of a button or a menu, the tooltip of an icon, or the name of a field.

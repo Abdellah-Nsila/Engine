@@ -1,5 +1,7 @@
 # 3D renderer
 
+![The lighting demo of the Sandbox](../images/lighting.jpg)
+
 Draws meshes with physically based materials, sunlight with shadows, a sky, lamps and glow.
 
 ## Example

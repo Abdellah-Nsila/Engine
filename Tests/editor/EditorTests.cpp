@@ -684,6 +684,23 @@ TEST_CASE("Editor: plays the game and gives it the keyboard")
 
 // ---- Settings -----------------------------------------------------------------------------------
 
+TEST_CASE("Editor: the sample scene plays")
+{
+	const LogCheck log;
+	EditorDriver driver(1280, 720, { .Scene = "sandbox/Windmills.scene", .KeepsFiles = false });
+	Document& document = driver.GetDocument();
+	REQUIRE(document.GetScene().FindEntity("Prize"));
+	const float start = document.GetScene().FindEntity("Prize").GetTransform().Position.y;
+	driver.Press(ImGuiKey_F5);
+	driver.RunFrames(60); // One second
+	const auto getHeight = [&] { return document.GetScene().FindEntity("Prize").GetTransform().Position.y; };
+	CHECK(getHeight() == doctest::Approx(start).epsilon(0.001)); // The crates stand still.
+	driver.RunFrames(240);
+	CHECK(getHeight() < start - 1.0f); // The ball has hit them.
+	driver.Press(ImGuiKey_F5);
+	CHECK(getHeight() == start);
+}
+
 TEST_CASE("Editor: remembers its settings, the layout and the last scene")
 {
 	const LogCheck log;

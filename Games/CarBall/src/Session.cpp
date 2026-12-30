@@ -4,7 +4,9 @@
 #include <glm/common.hpp>
 #include <glm/geometric.hpp>
 
+#include <array>
 #include <cmath>
+#include <span>
 
 using namespace Engine;
 
@@ -51,7 +53,6 @@ namespace CarBall
 		{
 			m_View->Handle(event);
 			m_Sounds->Handle(event);
-			m_ShowDisplay.Handle(event, *m_Match);
 			for (size_t i = 0; i < m_Viewers.size(); i++)
 			{
 				Viewer& viewer = m_Viewers[i];
@@ -87,7 +88,6 @@ namespace CarBall
 				PlaceNewBall();
 			viewer.Display.Update(time);
 		}
-		m_ShowDisplay.Update(time);
 		m_View->Update(time);
 		m_Sounds->Update(time);
 		m_Scene->Update(time);
@@ -114,7 +114,8 @@ namespace CarBall
 		const float width = static_cast<float>(std::max(window.GetFramebufferWidth(), 1u));
 		const float height = static_cast<float>(std::max(window.GetFramebufferHeight(), 1u));
 		const glm::vec3 ball = m_Match->GetBallFocus();
-		std::vector<Listener> listeners;
+		std::array<Listener, 2> listeners; // One for every person
+		size_t listenerCount = 0;
 		for (size_t i = 0; i < m_Viewers.size(); i++)
 		{
 			const Player* const player = FindHuman(i);
@@ -133,7 +134,7 @@ namespace CarBall
 					settings, aspectRatio, time);
 			}
 			const Camera& view = camera.GetCamera();
-			listeners.push_back({ view.Position, view.GetForward(), view.GetUp() });
+			listeners[listenerCount++] = { view.Position, view.GetForward(), view.GetUp() };
 		}
 		if (m_Viewers.empty())
 		{
@@ -144,9 +145,9 @@ namespace CarBall
 									  std::cos(angle) * 41.0f };
 			m_ShowCamera.LookAt(m_ShowTarget);
 			m_ShowCamera.FieldOfView = glm::radians(42.0f);
-			listeners.push_back({ m_ShowCamera.Position, m_ShowCamera.GetForward(), m_ShowCamera.GetUp() });
+			listeners[listenerCount++] = { m_ShowCamera.Position, m_ShowCamera.GetForward(), m_ShowCamera.GetUp() };
 		}
-		Audio::SetListeners(listeners);
+		Audio::SetListeners(std::span(listeners).first(listenerCount));
 	}
 
 	static Ref<Framebuffer> CreateTarget(uint32_t width, uint32_t height)

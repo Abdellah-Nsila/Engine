@@ -297,7 +297,7 @@ namespace CarBall
 				UpdateCar(m_Match.GetPlayers()[i], m_Cars[i], time);
 		UpdateBall(time);
 		UpdatePads(time);
-		UpdateCrowd(time);
+		UpdateCrowd();
 	}
 
 	void MatchView::UpdateCar(const Player& player, CarParts& parts, float time)
@@ -381,9 +381,8 @@ namespace CarBall
 		}
 	}
 
-	void MatchView::UpdateCrowd(float time)
+	void MatchView::UpdateCrowd()
 	{
-		(void)time;
 		for (size_t i = 0; i < m_Crowd.size(); i++)
 		{
 			if (!m_Crowd[i])

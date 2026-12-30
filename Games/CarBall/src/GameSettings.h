@@ -12,7 +12,6 @@ namespace CarBall
 	{
 			int Quality = 1; // Low, medium, high
 			bool IsFullscreen = false;
-			bool ShowsSpeed = false; // Frames per second
 
 			float Volume = 0.8f;
 			float EffectsVolume = 1.0f;

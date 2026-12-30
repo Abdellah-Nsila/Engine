@@ -50,7 +50,6 @@ namespace CarBall
 			Engine::Camera m_ShowCamera;
 			glm::vec3 m_ShowTarget = { 0.0f, 1.0f, 0.0f };
 			Engine::Scope<Engine::SceneRenderer> m_ShowRenderer;
-			Hud m_ShowDisplay;
 			float m_Time = 0.0f;
 			int m_BallCount = 0;
 	};

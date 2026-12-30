@@ -1,8 +1,13 @@
 #include <doctest/doctest.h>
 
 #include "Engine/Core/FileSystem.h"
+#include "Engine/Core/Platform.h"
 #include "Engine/Renderer/Image.h"
 #include "TestFiles.h"
+
+#include <cstdlib>
+#include <optional>
+#include <string>
 
 using namespace Engine;
 
@@ -66,4 +71,33 @@ TEST_CASE("Image: flipping swaps the rows")
 	CHECK(image.GetPixel(0, 0)[0] == 3);
 	CHECK(image.GetPixel(0, 1)[0] == 2);
 	CHECK(image.GetPixel(0, 2)[0] == 1);
+}
+
+TEST_CASE("Platform: settings are in the home folder of the user")
+{
+	// Puts the variables back, because other tests share them.
+	struct Variable
+	{
+			explicit Variable(const char* name) : Name(name)
+			{
+				if (const char* const value = std::getenv(name))
+					Before = value;
+			}
+			~Variable() { Before ? setenv(Name, Before->c_str(), 1) : unsetenv(Name); }
+
+			const char* Name;
+			std::optional<std::string> Before;
+	};
+	const Variable settings("XDG_CONFIG_HOME");
+	const Variable home("HOME");
+	setenv("HOME", "/home/somebody", 1);
+	unsetenv("XDG_CONFIG_HOME");
+	CHECK(Platform::GetSettingsDirectory("Game") == "/home/somebody/.config/Game");
+	setenv("XDG_CONFIG_HOME", "/data/settings", 1);
+	CHECK(Platform::GetSettingsDirectory("Game") == "/data/settings/Game");
+	setenv("XDG_CONFIG_HOME", "relative", 1); // The rule says to ignore these.
+	CHECK(Platform::GetSettingsDirectory("Game") == "/home/somebody/.config/Game");
+	unsetenv("XDG_CONFIG_HOME");
+	unsetenv("HOME");
+	CHECK(Platform::GetSettingsDirectory("Game").empty());
 }

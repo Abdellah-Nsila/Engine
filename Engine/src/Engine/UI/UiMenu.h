@@ -107,6 +107,7 @@ namespace Engine
 			int m_Count = 0; // In this frame so far
 			int m_LastCount = 0;
 			int m_Dragged = -1; // The slider that the mouse holds
+			bool m_IsNewPage = true;
 			bool m_IsMouseUsed = false;
 			bool m_IsBackPressed = false;
 			bool m_HasMoved = false;

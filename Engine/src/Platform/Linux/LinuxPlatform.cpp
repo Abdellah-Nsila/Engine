@@ -3,6 +3,7 @@
 
 #ifdef ENGINE_PLATFORM_LINUX
 
+	#include <cstdlib>
 	#include <fstream>
 	#include <unistd.h>
 
@@ -13,6 +14,16 @@ namespace Engine::Platform
 	{
 		std::error_code error;
 		return std::filesystem::read_symlink("/proc/self/exe", error);
+	}
+
+	std::filesystem::path GetSettingsDirectory(std::string_view program)
+	{
+		// The rule of all Linux desktops: XDG Base Directory Specification
+		const char* const settings = std::getenv("XDG_CONFIG_HOME");
+		if (settings && std::filesystem::path(settings).is_absolute())
+			return std::filesystem::path(settings) / program;
+		const char* const home = std::getenv("HOME");
+		return home && *home ? std::filesystem::path(home) / ".config" / program : std::filesystem::path();
 	}
 
 	uint64_t GetMemoryUsage()

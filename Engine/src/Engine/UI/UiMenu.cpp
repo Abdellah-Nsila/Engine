@@ -46,6 +46,9 @@ namespace Engine
 	void UiMenu::Begin(
 		UiCanvas& canvas, const UiInput& input, const glm::vec2& position, float width, Timestep timestep)
 	{
+		// The key that opened a page is still down. It must not close the page again.
+		if (std::exchange(m_IsNewPage, false))
+			m_LastInput = input;
 		m_Canvas = &canvas;
 		m_Input = input;
 		m_Start = position;
@@ -205,6 +208,7 @@ namespace Engine
 		m_Focus = item;
 		m_LastCount = 0;
 		m_Dragged = -1;
+		m_IsNewPage = true;
 	}
 
 }

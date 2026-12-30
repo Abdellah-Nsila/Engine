@@ -22,6 +22,8 @@ namespace Editor
 	class FieldEditor final : public Engine::FieldVisitor
 	{
 		public:
+			FieldEditor() : FieldVisitor(UnusedValues::Hidden) {}
+
 			// Entities are chosen from this scene. Null hides fields that refer to entities.
 			void SetScene(Engine::Scene* scene) { m_Scene = scene; }
 			// The readable name of a value that has changed since the last call, or an empty text.

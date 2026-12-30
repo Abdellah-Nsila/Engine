@@ -1,4 +1,5 @@
 #include "Picking.h"
+#include "ColliderLines.h"
 
 #include <glm/glm.hpp>
 
@@ -115,7 +116,12 @@ namespace Editor
 			if (!bounds.IsEmpty())
 				result.Add(bounds);
 		}
-		return result;
+		return result.IsEmpty() ? GetColliderBounds(entity) : result;
+	}
+
+	static bool IsOnlyCollider(Entity entity)
+	{
+		return !entity.Has<MeshComponent>() && !entity.Has<SpriteComponent>() && !entity.Has<TextComponent>();
 	}
 
 	static void AddWorldBounds(Entity entity, const glm::mat4& place, Bounds& result)
@@ -137,7 +143,7 @@ namespace Editor
 		return result;
 	}
 
-	Hit FindHit(Scene& scene, const Ray& ray)
+	Hit FindHit(Scene& scene, const Ray& ray, bool findsColliders)
 	{
 		Hit result;
 		result.Distance = std::numeric_limits<float>::max();
@@ -168,10 +174,20 @@ namespace Editor
 		scene.Each<TextComponent, WorldTransformComponent>(
 			[&](Entity entity, const TextComponent& text, const WorldTransformComponent& world)
 			{ test(entity, world.Matrix, [&](const Ray& local) { return HitBounds(local, GetTextBounds(text)); }); });
+		if (!findsColliders)
+			return result;
+		scene.Each<ColliderComponent, WorldTransformComponent>(
+			[&](Entity entity, const ColliderComponent&, const WorldTransformComponent& world)
+			{
+				if (IsOnlyCollider(entity))
+					test(
+						entity, world.Matrix,
+						[&](const Ray& local) { return HitBounds(local, GetColliderBounds(entity)); });
+			});
 		return result;
 	}
 
-	Hit FindHit(Scene& scene, const glm::vec2& position)
+	Hit FindHit(Scene& scene, const glm::vec2& position, bool findsColliders)
 	{
 		Hit result;
 		result.Position = glm::vec3(position, 0.0f);
@@ -199,6 +215,12 @@ namespace Editor
 		scene.Each<TextComponent, WorldTransformComponent>(
 			[&](Entity entity, const TextComponent& text, const WorldTransformComponent& world)
 			{ test(entity, world.Matrix, GetTextBounds(text), text.Layer); });
+		// Everything visible is in front of these.
+		if (result.Entity || !findsColliders)
+			return result;
+		scene.Each<Collider2DComponent, WorldTransformComponent>(
+			[&](Entity entity, const Collider2DComponent&, const WorldTransformComponent& world)
+			{ test(entity, world.Matrix, GetColliderBounds(entity), 0); });
 		return result;
 	}
 

@@ -32,6 +32,7 @@ namespace Editor
 			ViewQuality Quality = ViewQuality::Medium;
 			bool ShowsGrid = true;
 			bool ShowsIcons = true; // Of lights and cameras in the viewport
+			bool ShowsColliders = false; // All of them, and not only those of the selection
 			float CameraSpeed = 8.0f; // Meters per second
 			float MouseSpeed = 1.0f;
 			bool IsMouseInverted = false;

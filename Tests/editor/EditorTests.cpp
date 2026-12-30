@@ -1,4 +1,5 @@
 #include "EditorDriver.h"
+#include "Widgets.h"
 
 #include <doctest/doctest.h>
 #include <glm/glm.hpp>
@@ -343,6 +344,16 @@ TEST_CASE("Editor: the scene tree moves, renames, copies and deletes")
 
 // ---- The inspector ------------------------------------------------------------------------------
 
+TEST_CASE("Editor: the names of values become readable")
+{
+	CHECK(Widgets::ToReadable("CastsShadow") == "Casts shadow");
+	CHECK(Widgets::ToReadable("IsActive") == "Active");
+	CHECK(Widgets::ToReadable("Island") == "Island");
+	CHECK(Widgets::ToReadable("UVScale") == "UV scale");
+	CHECK(Widgets::ToReadable("RigidBody2D") == "Rigid body 2D");
+	CHECK(Widgets::ToReadable("Layer12") == "Layer 12");
+}
+
 TEST_CASE("Editor: the inspector changes every kind of value")
 {
 	const LogCheck log;
@@ -401,6 +412,95 @@ TEST_CASE("Editor: the inspector changes every kind of value")
 	driver.Press(ImGuiMod_Ctrl | ImGuiKey_Z);
 	driver.Press(ImGuiMod_Ctrl | ImGuiKey_Z);
 	CHECK(get().Speed == 7.25f);
+}
+
+TEST_CASE("Editor: physics gets the shape of what an entity shows")
+{
+	using ShapeType = ColliderComponent::ShapeType;
+	const LogCheck log;
+	EditorDriver driver(1280, 1000);
+	Document& document = driver.GetDocument();
+	const auto add = [&](std::string_view name)
+	{
+		driver.Click("Add a component");
+		driver.Type(name);
+		driver.Press(ImGuiKey_Enter);
+	};
+	driver.Add("Sphere");
+	add("rigid body");
+	REQUIRE(document.GetSelected().Has<RigidBodyComponent>());
+	// Without a collider, it would fall through everything.
+	REQUIRE(document.GetSelected().Has<ColliderComponent>());
+	CHECK(document.GetSelected().Get<ColliderComponent>().Shape == ShapeType::Sphere);
+	CHECK(driver.Has("Radius"));
+	CHECK_FALSE(driver.Has("Size X")); // Only what this shape uses
+	driver.Click("Shape");
+	driver.Click("Box", "##Combo");
+	CHECK(document.GetSelected().Get<ColliderComponent>().Shape == ShapeType::Box);
+	CHECK(driver.Has("Size X"));
+	CHECK_FALSE(driver.Has("Radius"));
+	driver.Press(ImGuiMod_Ctrl | ImGuiKey_Z);
+	driver.Press(ImGuiMod_Ctrl | ImGuiKey_Z);
+	CHECK_FALSE(document.GetSelected().Has<RigidBodyComponent>());
+	CHECK_FALSE(document.GetSelected().Has<ColliderComponent>());
+
+	// A flat floor gets a shape below its surface.
+	driver.Add("Plane");
+	add("collider");
+	const ColliderComponent& floor = document.GetSelected().Get<ColliderComponent>();
+	CHECK(floor.Center.y + floor.Size.y * 0.5f == doctest::Approx(0.0f));
+	CHECK(floor.Size.y > 0.05f);
+	CHECK(floor.Size.x == doctest::Approx(1.0f));
+
+	// A body that already has shapes below it keeps them.
+	const Entity parent = driver.Add("Empty");
+	Entity child = document.GetScene().CreateEntity("Child", parent);
+	child.Add<ColliderComponent>();
+	document.Commit("Add a child");
+	add("rigid body");
+	CHECK(document.GetSelected().Has<RigidBodyComponent>());
+	CHECK_FALSE(document.GetSelected().Has<ColliderComponent>());
+
+	driver.Press(ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_N);
+	driver.Click("Don't save");
+	driver.Add("Sprite");
+	add("rigid body 2D");
+	REQUIRE(document.GetSelected().Has<Collider2DComponent>());
+	CHECK(document.GetSelected().Get<Collider2DComponent>().Size == glm::vec2(1.0f));
+}
+
+TEST_CASE("Editor: colliders can be seen and clicked")
+{
+	const LogCheck log;
+	EditorDriver driver;
+	Document& document = driver.GetDocument();
+	Scene& scene = document.GetScene();
+	Entity wall = scene.CreateEntity("Wall");
+	wall.Add<ColliderComponent>({ .Size = { 3.0f, 2.0f, 0.2f } });
+	wall.GetTransform().Position = { 0.0f, 1.0f, -1.0f };
+	const auto addShape = [&](float x, const ColliderComponent& collider, AssetHandle mesh)
+	{
+		Entity entity = scene.CreateEntity("Shape");
+		entity.Add<ColliderComponent>(collider);
+		if (mesh.IsValid())
+			entity.Add<MeshComponent>({ .Mesh = mesh });
+		entity.GetTransform().Position = { x, 1.0f, 1.0f };
+	};
+	addShape(-3.0f, { .Shape = ColliderComponent::ShapeType::Capsule, .Height = 2.0f }, BasicShapes::Capsule);
+	addShape(-1.5f, { .Shape = ColliderComponent::ShapeType::Cylinder }, {});
+	addShape(1.5f, { .Shape = ColliderComponent::ShapeType::Hull }, BasicShapes::Cone);
+	addShape(3.0f, { .Shape = ColliderComponent::ShapeType::Mesh, .IsTrigger = true }, BasicShapes::Sphere);
+	document.Commit("Add colliders");
+	driver.RunFrames();
+
+	const glm::vec2 point = driver.GetScreenPoint({ 0.0f, 1.0f, -1.0f });
+	driver.ClickAt(point);
+	CHECK(document.GetSelection().empty()); // Nobody can see it.
+	driver.Click("Show all colliders");
+	driver.ClickAt(point);
+	REQUIRE(document.GetSelected());
+	CHECK(document.GetSelected().GetName() == "Wall");
+	driver.SavePicture("Editor colliders");
 }
 
 TEST_CASE("Editor: the angles of a rotation stay as they were typed")

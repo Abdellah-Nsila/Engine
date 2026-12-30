@@ -35,6 +35,11 @@ namespace Editor::Widgets
 			return std::isupper(static_cast<unsigned char>(letter)) != 0;
 		}
 
+		bool IsDigit(char letter)
+		{
+			return letter >= '0' && letter <= '9';
+		}
+
 	}
 
 	bool IconButton(const char* icon, const char* name, bool isActive, const char* shortcut)
@@ -278,7 +283,10 @@ namespace Editor::Widgets
 		{
 			// "UVScale" has two words. The last capital letter in a row belongs to the next word.
 			const bool isBeforeSmall = i + 1 < name.size() && !IsUpper(name[i + 1]);
-			const bool isNewWord = i > 0 && IsUpper(name[i]) && (!IsUpper(name[i - 1]) || isBeforeSmall);
+			const bool isWord = i > 0 && IsUpper(name[i]) && (!IsUpper(name[i - 1]) || isBeforeSmall);
+			// "Collider2D" has the words "Collider" and "2D".
+			const bool isAfterDigit = i > 0 && IsDigit(name[i - 1]);
+			const bool isNewWord = !isAfterDigit && (isWord || (i > 0 && IsDigit(name[i])));
 			const bool isAbbreviation = i + 1 < name.size() && IsUpper(name[i]) && IsUpper(name[i + 1]);
 			if (isNewWord)
 				result += ' ';
@@ -322,7 +330,7 @@ namespace Editor::Widgets
 
 	const char* GetComponentIcon(std::string_view name)
 	{
-		static constexpr std::array<std::pair<std::string_view, const char*>, 8> icons = { {
+		static constexpr std::array<std::pair<std::string_view, const char*>, 12> icons = { {
 			{ "Transform", Icon::Move },
 			{ "Camera", Icon::Camera },
 			{ "Mesh", Icon::Box },
@@ -331,6 +339,10 @@ namespace Editor::Widgets
 			{ "SpotLight", Icon::SpotLight },
 			{ "Sprite", Icon::Image },
 			{ "Text", Icon::Text },
+			{ "RigidBody", Icon::Physics },
+			{ "Collider", Icon::Physics },
+			{ "RigidBody2D", Icon::Physics },
+			{ "Collider2D", Icon::Physics },
 		} };
 		const auto found = std::ranges::find(icons, name, [](const auto& icon) { return icon.first; });
 		return found == icons.end() ? Icon::Component : found->second;
@@ -352,6 +364,8 @@ namespace Editor::Widgets
 			return Icon::Text;
 		if (entity.Has<SpriteComponent>())
 			return Icon::Image;
+		if (entity.Has<ColliderComponent>() || entity.Has<Collider2DComponent>())
+			return Icon::Physics;
 		return entity.GetChildren().IsEmpty() ? Icon::Component : Icon::Folder;
 	}
 

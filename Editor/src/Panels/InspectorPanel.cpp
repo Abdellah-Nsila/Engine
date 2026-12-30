@@ -1,4 +1,5 @@
 #include "Panels/InspectorPanel.h"
+#include "ColliderLines.h"
 #include "Icons.h"
 #include "Theme.h"
 #include "Widgets.h"
@@ -183,7 +184,7 @@ namespace Editor
 			{
 				m_Action = [this, entity, &type = *type, name]
 				{
-					type.Add(entity);
+					AddComponent(entity, type);
 					m_Document.Commit("Add " + name);
 				};
 				ImGui::CloseCurrentPopup();

@@ -17,6 +17,7 @@ namespace Editor
 		fields.Visit("Quality", Quality, qualities);
 		fields.Visit("ShowsGrid", ShowsGrid);
 		fields.Visit("ShowsIcons", ShowsIcons);
+		fields.Visit("ShowsColliders", ShowsColliders);
 		fields.Visit("CameraSpeed", CameraSpeed);
 		fields.Visit("MouseSpeed", MouseSpeed);
 		fields.Visit("IsMouseInverted", IsMouseInverted);

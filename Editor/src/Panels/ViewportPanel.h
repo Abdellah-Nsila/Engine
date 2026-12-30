@@ -1,5 +1,6 @@
 #pragma once
 
+#include "ColliderLines.h"
 #include "Document.h"
 #include "EditorCamera.h"
 #include "EditorSettings.h"
@@ -80,6 +81,7 @@ namespace Editor
 			void DrawSelection();
 			void DrawSelectionBox(Engine::Entity entity, bool isMain);
 			void DrawHelpers(Engine::Entity entity);
+			void DrawColliders();
 			void DrawFlatGrid();
 			void DrawCameraPreview();
 			void DropAsset(Engine::AssetHandle asset);
@@ -118,6 +120,8 @@ namespace Editor
 			bool m_GameHasKeyboard = false;
 			bool m_GameHasMouse = false;
 			std::vector<SceneIcon> m_Icons;
+			ColliderLines m_ColliderLines;
+			Engine::DebugLines m_FlatLines;
 	};
 
 }

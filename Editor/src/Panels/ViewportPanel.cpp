@@ -228,6 +228,7 @@ namespace Editor
 			ImGui::GetWindowDrawList()->PushClipRect(m_Origin, { m_Origin.x + m_Size.x, m_Origin.y + m_Size.y }, true);
 			if (m_Camera.IsFlat && m_Settings.ShowsGrid)
 				DrawFlatGrid();
+			DrawColliders();
 			DrawSelection();
 			DrawSceneIcons();
 			DrawGizmo();
@@ -317,7 +318,7 @@ namespace Editor
 		// In the right corner, or below the other buttons if there is no space.
 		const float margin = Theme::Scaled(8.0f);
 		const float button = ImGui::GetFrameHeight();
-		const float width = button * 3.0f + Theme::Scaled(12.0f);
+		const float width = button * 4.0f + Theme::Scaled(16.0f);
 		ImVec2 position = { m_Origin.x + m_Size.x - width - margin, m_Origin.y + margin };
 		if (position.x < leftEnd + margin)
 			position = { m_Origin.x + margin, m_Origin.y + margin * 2.0f + button + Theme::Scaled(8.0f) };
@@ -327,6 +328,9 @@ namespace Editor
 		ImGui::SameLine();
 		if (Widgets::IconButton(Icon::Grid, "Show the grid", m_Settings.ShowsGrid))
 			m_Settings.ShowsGrid = !m_Settings.ShowsGrid;
+		ImGui::SameLine();
+		if (Widgets::IconButton(Icon::Physics, "Show all colliders", m_Settings.ShowsColliders))
+			m_Settings.ShowsColliders = !m_Settings.ShowsColliders;
 		ImGui::SameLine();
 		if (Widgets::IconButton(Icon::Focus, "Look at the selection", false, "F"))
 			FocusSelection();
@@ -360,10 +364,11 @@ namespace Editor
 		}
 		Scene& scene = m_Document.GetScene();
 		const glm::vec2 size = { m_Size.x, m_Size.y };
+		const bool findsColliders = m_Settings.ShowsColliders;
 		if (!hit && m_Camera.IsFlat)
-			hit = FindHit(scene, m_Camera.GetFlatView().ScreenToWorld(GetMouseInView(), size)).Entity;
+			hit = FindHit(scene, m_Camera.GetFlatView().ScreenToWorld(GetMouseInView(), size), findsColliders).Entity;
 		else if (!hit)
-			hit = FindHit(scene, m_Camera.GetRay(GetMouseInView(), size)).Entity;
+			hit = FindHit(scene, m_Camera.GetRay(GetMouseInView(), size), findsColliders).Entity;
 
 		const Entity entity = GetClickedEntity(hit, m_Document.GetSelected());
 		if (ImGui::GetIO().KeyCtrl || ImGui::GetIO().KeyShift)
@@ -688,6 +693,38 @@ namespace Editor
 		{
 			const float height = std::tan(camera->FieldOfView * 0.5f) * 2.0f;
 			addCone(2.0f, height * 16.0f / 9.0f, height, false);
+		}
+	}
+
+	void ViewportPanel::DrawColliders()
+	{
+		// In a flat view, these lines are a part of the user interface, not of the picture.
+		m_FlatLines.Clear();
+		DebugLines& lines = m_Camera.IsFlat ? m_FlatLines : m_Renderer.Lines;
+		if (m_Settings.ShowsColliders)
+		{
+			Scene& scene = m_Document.GetScene();
+			scene.Each<ColliderComponent>([&](Entity entity, ColliderComponent&)
+										  { m_ColliderLines.Add(lines, entity); });
+			scene.Each<Collider2DComponent>(
+				[&](Entity entity, Collider2DComponent&)
+				{
+					if (!entity.Has<ColliderComponent>())
+						m_ColliderLines.Add(lines, entity);
+				});
+		}
+		else
+		{
+			for (const Entity entity : m_Document.GetSelectedRoots())
+				m_ColliderLines.AddTree(lines, entity);
+		}
+		const std::span<const DebugLines::Vertex> vertices = m_FlatLines.GetVertices();
+		for (size_t i = 0; i + 1 < vertices.size(); i += 2)
+		{
+			const std::optional<ImVec2> from = ToScreen(vertices[i].Position);
+			const std::optional<ImVec2> to = ToScreen(vertices[i + 1].Position);
+			if (from && to)
+				ImGui::GetWindowDrawList()->AddLine(*from, *to, vertices[i].Color, Theme::Scaled(1.5f));
 		}
 	}
 

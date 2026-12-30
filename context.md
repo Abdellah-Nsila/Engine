@@ -32,6 +32,34 @@ Then follow "Now" in PROGRESS.md.
   can contain their components.
 - Do not use `ImGuizmo::ViewManipulate`: Autodesk has a patent on this cube.
 
+## Design of physics, sound, particles and game UI
+
+- **`SceneBodies<Library>`** (`Engine/Physics/SceneBodies.h`) has the logic for both worlds: find bodies, compare with last
+  time, write back. `PhysicsWorld.cpp` (Jolt) and `PhysicsWorld2D.cpp` (Box2D) fill in the library part.
+- **A fixed update**: start components, read the scene, `OnFixedUpdate` of all, read again, step, write back, contacts.
+- **Vehicles and characters are not in the engine.** An arcade car is rays plus velocities and belongs to the game.
+- **Sound (next)**: miniaudio behind `Audio`. `Audio::Play(sound, options)` for short sounds, `SoundSourceComponent` for
+  things that make noise, the active camera listens. No device when headless, so tests read the samples.
+- **Particles**: `ParticleEmitterComponent`, moved by the processor, drawn as pictures that face the camera.
+- **UI of games**: a component function like `OnDrawUi(Entity, UiCanvas&)` over `Renderer2D`. Coordinates as if the window
+  were 1080 high. Cameras get a part of the window, for split screen.
+- **Games are static libraries plus a small program**, so the editor can contain their components.
+
+### Numbers for CarBall
+
+1 unit of the real game is 1 cm. Gravity 6.5 m/s2, car at most 23 m/s, supersonic from 22, boost 9.9 m/s2 (33.3 of 100 per
+second), jump 2.92 m/s plus 14.6 m/s2 while held for up to 0.2 s, second jump 2.92 m/s, dodge about 5 m/s, spin at most
+5.5 rad/s, air turning 12.5 / 9.1 / 38.3 rad/s2 (pitch, yaw, roll). Ball: radius 0.92 m, bounce 0.6, at most 60 m/s and 6 rad/s.
+Field: 81.9 x 102.4 x 20.4 m with cut corners, goals 17.9 wide, 6.4 high, 8.8 deep. 28 small pads (12, back after 4 s) and
+6 large ones (100, 10 s). Friction and bounce by pair: car and ball 2 / 0, car and field 0.3 / 0.3, two cars 0.09 / 0.1.
+These are from memory. Compare them with a public source before use.
+
+### The 2D action game
+
+Run, jump of variable height, dash, wall slide and jump, attack in four directions with a bounce, a few enemies, health and
+healing, rooms with camera limits, layered backgrounds, particles. The player is a dynamic body without rotation and
+friction. `CastBox` finds the ground, `FindInBox` the victims of an attack.
+
 ## Design of milestone 5
 
 - **A component is a plain struct.** Functions that it may have, found at compile time, no base class:

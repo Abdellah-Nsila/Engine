@@ -6,12 +6,10 @@ Read [CLAUDE.md](CLAUDE.md) first, then this file, then [context.md](context.md)
 
 Everything happens on the branch `develop` (see "What the owner asked for" below).
 
-Milestones 0 to 6 are done and tagged. The order of the rest:
+Milestones 0 to 6 are done and tagged. The editor and physics are written, tested and committed. The order of the rest:
 
-1. **Editor (in progress).** The design is in [context.md](context.md). Written: `Editor/src/` with document (undo, play),
-   settings, theme, widgets, camera, picking and viewport. Next: scene tree, inspector, assets, log, settings window,
-   the frame around them, then tests and screenshots.
-2. Physics with Jolt and Box2D, sound with miniaudio, particles.
+1. **Editor, last steps**: a sample scene with a picture for the docs, a code review, all presets, then the tag `m7-done`.
+2. **Sound** with miniaudio (next), then particles, and drawing the UI of games.
 3. The game CarBall, then the 2D action game.
 4. Test everything again, measure, clean up, update the docs.
 
@@ -29,6 +27,12 @@ Added on 2026-12-30. This is newer than CLAUDE.md, so it wins where they differ.
 
 ## Done
 
+- **Physics** (part of milestone 8): Jolt in 3D and Box2D in 2D, used through components: colliders, rigid bodies, triggers,
+  contacts, groups, rays. Smooth motion between two steps. Colliders from Blender by name. 1000 falling boxes need
+  0.4 ms per step. The Sandbox demos `bricks` and `bricks-1000` show it.
+- **Editor** (milestone 7): scene tree, view with arrows, inspector, assets, log, undo, play and stop, 2D view, settings,
+  dark and light theme, logo and icon, work that survives a crash. It is tested like a person would use it.
+  With 10,000 entities it needs 3.8 ms of the processor per frame.
 - **Milestones 5 and 6, scenes and assets** (`m6-done`): entities with components, hierarchy, prefabs, scene files in YAML,
   a renderer for whole scenes in 3D and 2D. Images, skies, fonts, materials and .glb models load in the background and
   again when they change. One command exports from Blender, and custom properties become components.

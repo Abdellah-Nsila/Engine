@@ -61,4 +61,7 @@
 #include "Engine/Scene/SceneRenderer.h"
 #include "Engine/Scene/SceneSerializer.h"
 
+#include "Engine/UI/UiCanvas.h"
+#include "Engine/UI/UiMenu.h"
+
 #include "Engine/Debug/Profile.h"

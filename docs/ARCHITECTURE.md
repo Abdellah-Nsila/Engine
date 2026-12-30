@@ -20,6 +20,7 @@ Dependencies go one way only. The engine never includes editor or game code.
 | `Assets/` | Loads files in the background and hands out handles |
 | `Physics/` | Moves the entities of a scene, in 3D and in 2D |
 | `Audio/` | Plays sounds and music, and the sounds of a scene |
+| `UI/` | Draws scores, bars and menus of games |
 | `ImGui/` | Connects Dear ImGui to the application |
 | `Debug/` | Profiler marks, speed statistics, the debug overlay |
 

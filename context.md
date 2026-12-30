@@ -43,8 +43,8 @@ Then follow "Now" in PROGRESS.md.
   the result. Runs with `--headless` or `--frames` have no card, so tests read the samples. `UpdateSounds` at the end of
   `Scene::Update` follows the sources. Split screen has to set all listeners at once, which belongs to CarBall.
 - **Particles** (done): `ParticleEmitterComponent`, see [particles.md](docs/features/particles.md).
-- **UI of games**: a component function like `OnDrawUi(Entity, UiCanvas&)` over `Renderer2D`. Coordinates as if the window
-  were 1080 high. Cameras get a part of the window, for split screen.
+- **UI of games** (done): `UiCanvas` and `UiMenu`, see [ui.md](docs/features/ui.md). Split screen: one `SceneRenderer` and one
+  image per player, drawn with `UiCanvas::DrawImage`.
 - **Games are static libraries plus a small program**, so the editor can contain their components.
 
 ### CarBall

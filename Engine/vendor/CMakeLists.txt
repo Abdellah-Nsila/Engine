@@ -114,6 +114,23 @@ foreach(OPTION BOX2D_SAMPLES BOX2D_BENCHMARKS BOX2D_DOCS BOX2D_UNIT_TESTS BOX2D_
 endforeach()
 add_subdirectory(box2d EXCLUDE_FROM_ALL SYSTEM)
 
+# --- miniaudio: sound, also in 3D ---------------------------------------------------------
+# Another single-header library. It needs stb_vorbis around it to read .ogg files. We only play
+# sounds, and AssetManager loads the files, so the other parts stay out.
+file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/miniaudio.c" CONTENT [[
+#define STB_VORBIS_HEADER_ONLY
+#include <extras/stb_vorbis.c>
+#define MINIAUDIO_IMPLEMENTATION
+#include <miniaudio.h>
+#undef STB_VORBIS_HEADER_ONLY
+#include <extras/stb_vorbis.c>
+]])
+add_library(Miniaudio STATIC "${CMAKE_CURRENT_BINARY_DIR}/miniaudio.c")
+target_include_directories(Miniaudio SYSTEM PUBLIC miniaudio)
+target_compile_definitions(Miniaudio PUBLIC MA_NO_ENCODING MA_NO_GENERATION MA_NO_RESOURCE_MANAGER)
+find_package(Threads REQUIRED)
+target_link_libraries(Miniaudio PRIVATE Threads::Threads ${CMAKE_DL_LIBS} m)
+
 # --- Tracy: profiler ------------------------------------------------------------
 if(ENGINE_PROFILE)
 	add_library(Tracy STATIC tracy/public/TracyClient.cpp)

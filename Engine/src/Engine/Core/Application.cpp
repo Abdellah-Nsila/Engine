@@ -1,6 +1,7 @@
 #include "enginepch.h"
 #include "Engine/Core/Application.h"
 #include "Engine/Assets/AssetManager.h"
+#include "Engine/Audio/Audio.h"
 #include "Engine/Core/Assert.h"
 #include "Engine/Core/Events/ApplicationEvent.h"
 #include "Engine/Core/Events/KeyEvent.h"
@@ -77,6 +78,8 @@ namespace Engine
 			m_Window->SetIcon(*icon);
 		Renderer::Init();
 		AssetManager::Init();
+		// Automated runs do not need to be heard.
+		Audio::Init(m_IsHeadless || m_IsAutomated ? Audio::Output::Memory : Audio::Output::SoundCard);
 
 		if (m_Specification.EnableImGui)
 			m_ImGuiLayer = CreateScope<ImGuiLayer>(*m_Window);
@@ -87,6 +90,7 @@ namespace Engine
 		// Layers may use the UI and the graphics device while they shut down.
 		RemoveAllLayers();
 		m_ImGuiLayer.reset();
+		Audio::Shutdown();
 		AssetManager::Shutdown();
 		Renderer::Shutdown();
 		m_Device.reset();
@@ -206,7 +210,8 @@ namespace Engine
 
 		if (m_Window->IsMinimized())
 		{
-			// Nothing is visible, so do not use the processor.
+			// Nothing is visible, so do not use the processor. The game stops, and so do its sounds.
+			Audio::Suspend();
 			m_Window->WaitEvents(0.1f);
 			return;
 		}
@@ -229,6 +234,7 @@ namespace Engine
 		m_Device->BeginFrame();
 		timer.Reset();
 		RunLayers(timestep);
+		Audio::Update(timestep);
 		m_Device->EndFrame();
 		cpuTime += timer.GetMilliseconds();
 
@@ -288,7 +294,7 @@ namespace Engine
 
 		if (m_ImGuiLayer)
 		{
-			m_ImGuiLayer->Begin();
+			m_ImGuiLayer->Begin(timestep);
 			for (const Scope<Layer>& layer : m_LayerStack)
 				layer->OnImGuiRender();
 			if (m_ShowDebugOverlay)

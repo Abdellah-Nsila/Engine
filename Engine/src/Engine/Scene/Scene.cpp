@@ -1,5 +1,6 @@
 #include "enginepch.h"
 #include "Engine/Scene/Scene.h"
+#include "Engine/Audio/SoundSourceComponent.h"
 #include "Engine/Core/Log.h"
 #include "Engine/Debug/Profile.h"
 #include "Engine/Physics/PhysicsComponents.h"
@@ -443,6 +444,7 @@ namespace Engine
 				if (type.Update)
 					type.Update(*this, timestep);
 			});
+		UpdateSounds(*this);
 	}
 
 	glm::mat4 Scene::GetSmoothMatrix(entt::entity number) const

@@ -20,7 +20,8 @@ namespace Editor
 
 	[[nodiscard]] std::span<const EntityTemplate> GetEntityTemplates();
 
-	// Creates an entity that shows a model, a mesh, an image or another scene. The result is no
+	[[nodiscard]] bool CanBePlaced(Engine::AssetType type);
+	// Creates an entity for a model, a mesh, an image, a sound or another scene. The result is no
 	// entity if the file cannot be a part of a scene.
 	[[nodiscard]] Engine::Entity CreateFromAsset(
 		Engine::Scene& scene, Engine::AssetHandle asset, Engine::Entity parent = {});

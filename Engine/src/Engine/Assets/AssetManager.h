@@ -49,8 +49,8 @@ namespace Engine
 			[[nodiscard]] static AssetType GetType(std::string_view name);
 			[[nodiscard]] static std::filesystem::path GetPath(AssetHandle handle);
 
-			// T is Mesh, Material, Texture, Font, Environment or Scene. The first call starts to load
-			// the asset, and until that is done the result is null. If it is missing or damaged, the
+			// T is Mesh, Material, Texture, Font, Environment, Scene or Sound. The first call starts to
+			// load the asset, and until that is done the result is null. If it is missing or damaged, the
 			// result is something pink. That is easy to see and does not stop the game.
 			template <typename T>
 			[[nodiscard]] static Ref<T> Get(AssetHandle handle);

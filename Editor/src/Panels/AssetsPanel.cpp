@@ -1,5 +1,6 @@
 #include "Panels/AssetsPanel.h"
 #include "EditorSettings.h"
+#include "EntityTemplates.h"
 #include "Icons.h"
 #include "Theme.h"
 #include "Widgets.h"
@@ -305,11 +306,11 @@ namespace Editor
 			return;
 		const AssetHandle handle = AssetManager::GetHandle(entry.AssetName);
 		const bool isLevel = entry.AssetName.ends_with(SceneSerializer::FileExtension);
-		const bool canPlace =
-			entry.Type == AssetType::Scene || entry.Type == AssetType::Mesh || entry.Type == AssetType::Texture;
 		if ((entry.IsFolder || isLevel) && ImGui::MenuItem("Open"))
 			Open(entry);
-		if (canPlace && ImGui::MenuItem("Add to the scene"))
+		if (entry.Type == AssetType::Sound && ImGui::MenuItem(m_Actions.IsSoundPlaying(handle) ? "Stop" : "Play"))
+			Open(entry);
+		if (CanBePlaced(entry.Type) && ImGui::MenuItem("Add to the scene"))
 			m_Action = [this, handle] { m_Actions.AddAsset(handle, {}); };
 		if (ImGui::MenuItem("Copy the name"))
 			ImGui::SetClipboardText(entry.AssetName.c_str());
@@ -336,6 +337,8 @@ namespace Editor
 			m_Action = [this, name = entry.AssetName] { m_Actions.OpenScene(name); };
 		else if (entry.Type == AssetType::Scene || entry.Type == AssetType::Texture)
 			m_Action = [this, handle = AssetManager::GetHandle(entry.AssetName)] { m_Actions.AddAsset(handle, {}); };
+		else if (entry.Type == AssetType::Sound)
+			m_Actions.ToggleSound(AssetManager::GetHandle(entry.AssetName));
 	}
 
 	// ---- New files ----------------------------------------------------------------------------

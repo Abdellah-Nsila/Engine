@@ -123,6 +123,16 @@ Entity entity = m_Scene.Instantiate(*car);
 
 The rules for models are in [Blender](docs/BLENDER.md).
 
+## 6. A sound
+
+Put a `.wav` or `.ogg` file into `assets/mygame/`. Then one line plays it:
+
+```cpp
+Audio::Play("mygame/Jump.wav");
+```
+
+Motors, music and sounds that come from a place are on the page about [sound](docs/features/sound.md).
+
 ## Next steps
 
 - [Application and layers](docs/features/application.md)
@@ -130,5 +140,6 @@ The rules for models are in [Blender](docs/BLENDER.md).
 - [2D renderer](docs/features/renderer2d.md) and [3D renderer](docs/features/renderer3d.md)
 - The [editor](docs/EDITOR.md)
 - [Scenes](docs/features/scenes.md), [assets](docs/features/assets.md) and [Blender](docs/BLENDER.md)
+- [Physics](docs/features/physics.md) and [sound](docs/features/sound.md)
 - [Graphics interface](docs/features/graphics.md) and [shaders](docs/features/shaders.md)
 - [Finding problems](docs/features/debugging.md)

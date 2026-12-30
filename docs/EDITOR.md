@@ -36,6 +36,11 @@ Add *Rigid body* to make something fall, and *Collider* to the ground, so it sto
 shape of the mesh. Green lines show the colliders of the selection, and blue ones are triggers. The atom button at
 the top right of the view shows all of them, and then you can also click on invisible walls.
 
+## Sound
+
+Double-click a sound file to listen to it, and again to stop. Drag it into the view to put it at a place in the scene.
+There it plays as soon as the game runs. The yellow lines show up to where it has its full volume.
+
 ## Shortcuts
 
 | Keys | Action |

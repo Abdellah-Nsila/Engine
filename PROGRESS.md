@@ -8,7 +8,7 @@ Everything happens on the branch `develop` (see "What the owner asked for" below
 
 Milestones 0 to 7 are done and tagged. The order of the rest:
 
-1. **Sound** with miniaudio (started, see `Engine/src/Engine/Audio/`), then particles, and drawing the UI of games.
+1. **Particles**, then drawing the UI of games. Both are designed in [context.md](context.md).
 2. The game CarBall (numbers in [docs/CARBALL.md](docs/CARBALL.md)), then the 2D action game.
 3. Test everything again, measure, clean up, update the docs.
 
@@ -26,6 +26,9 @@ Added on 2026-12-30. This is newer than CLAUDE.md, so it wins where they differ.
 
 ## Done
 
+- **Sound** (part of milestone 9): short sounds with one line, motors and music as components, 3D with several listeners,
+  groups with volume and pause, .wav .ogg .mp3 .flac, changes while the game runs. The editor plays files and places
+  them. 64 sounds in 3D need 0.4 ms per frame, on their own thread. The Sandbox demo `sounds` shows it.
 - **Physics** (part of milestone 8): Jolt in 3D and Box2D in 2D, used through components: colliders, rigid bodies, triggers,
   contacts, groups, rays. Smooth motion between two steps. Colliders from Blender by name. 1000 falling boxes need
   0.4 ms per step. The Sandbox demos `bricks` and `bricks-1000` show it.

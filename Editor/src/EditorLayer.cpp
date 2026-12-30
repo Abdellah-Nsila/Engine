@@ -198,7 +198,7 @@ namespace Editor
 		Application& application = Application::Get();
 		application.GetImGuiLayer()->SetGameInput(m_Viewport.GameHasKeyboard(), m_Viewport.GameHasMouse());
 		const bool isMoving = m_Document.GetPlayState() == PlayState::Playing || isUserBusy || m_Viewport.IsMoving() ||
-							  m_Thumbnails.IsBusy() || AssetManager::IsLoading();
+							  m_Thumbnails.IsBusy() || AssetManager::IsLoading() || m_TriedSound.Get().IsPlaying();
 		application.SetIdleTime(m_Settings.SavesPowerWhenIdle && !isMoving ? IdleSeconds : 0.0f);
 	}
 
@@ -596,6 +596,20 @@ namespace Editor
 			m_Viewport.PlaceEntity(entity, place);
 		m_Document.Select(entity);
 		m_Document.Commit("Add " + entity.GetName());
+	}
+
+	void EditorLayer::ToggleSound(AssetHandle sound)
+	{
+		if (IsSoundPlaying(sound))
+			m_TriedSound = {};
+		else
+			// A paused game does not pause the sounds of this group.
+			m_TriedSound = OwnedSound(Audio::Play(sound, { .Group = SoundGroup::Menu }), sound);
+	}
+
+	bool EditorLayer::IsSoundPlaying(AssetHandle sound) const
+	{
+		return m_TriedSound.GetAsset() == sound && m_TriedSound.Get().IsPlaying();
 	}
 
 	void EditorLayer::TogglePlay()

@@ -45,6 +45,8 @@ namespace Editor
 							[](Entity entity) { entity.Add<CameraComponent>(); } },
 			EntityTemplate{ "2D camera", Icon::Camera, false, true, true, [](Entity entity)
 							{ entity.Add<CameraComponent>({ .View = CameraComponent::ViewType::Flat }); } },
+			EntityTemplate{ "Sound", Icon::Audio, true, true, false,
+							[](Entity entity) { entity.Add<SoundSourceComponent>(); } },
 		};
 
 	}
@@ -52,6 +54,12 @@ namespace Editor
 	std::span<const EntityTemplate> GetEntityTemplates()
 	{
 		return templates;
+	}
+
+	bool CanBePlaced(AssetType type)
+	{
+		return type == AssetType::Scene || type == AssetType::Mesh || type == AssetType::Texture ||
+			   type == AssetType::Sound;
 	}
 
 	Entity CreateFromAsset(Scene& scene, AssetHandle asset, Entity parent)
@@ -76,6 +84,12 @@ namespace Editor
 			{
 				Entity entity = scene.CreateEntity(title, parent);
 				entity.Add<SpriteComponent>({ .Image = asset });
+				return entity;
+			}
+			case AssetType::Sound:
+			{
+				Entity entity = scene.CreateEntity(title, parent);
+				entity.Add<SoundSourceComponent>({ .Sound = asset });
 				return entity;
 			}
 			default: return {};

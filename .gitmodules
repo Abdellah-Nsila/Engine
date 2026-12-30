@@ -50,3 +50,7 @@
 	path = Engine/vendor/box2d
 	url = https://github.com/erincatto/box2d.git
 	shallow = true
+[submodule "Engine/vendor/miniaudio"]
+	path = Engine/vendor/miniaudio
+	url = https://github.com/mackron/miniaudio.git
+	shallow = true

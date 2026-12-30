@@ -1,4 +1,5 @@
 #include "EditorDriver.h"
+#include "TestSounds.h"
 #include "Widgets.h"
 
 #include <doctest/doctest.h>
@@ -1108,4 +1109,74 @@ TEST_CASE("Editor: the panels keep their part of the window")
 	const glm::vec2 after = driver.GetEditor().GetViewport().GetSize() / glm::vec2(1280.0f, 720.0f);
 	CHECK(after.x == doctest::Approx(before.x).epsilon(0.03));
 	CHECK(after.y == doctest::Approx(before.y).epsilon(0.03));
+}
+
+TEST_CASE("Editor: sound files can be tried out, placed and played")
+{
+	const LogCheck log;
+	const TemporaryAssets assets;
+	SaveWave(assets.GetPath("assets/Beep.wav"), CreateTone(1.0f));
+	EditorDriver driver;
+	Document& document = driver.GetDocument();
+	const size_t count = document.GetScene().GetEntityCount();
+	const auto isLoud = [&]
+	{
+		driver.RunFrames(6);
+		return Listen().GetSum() > 0.1f;
+	};
+
+	// Listening to a file, with the button of the inspector or a double click
+	driver.Click("Beep.wav", "Assets");
+	CHECK_FALSE(isLoud());
+	driver.Click("Play", "Inspector");
+	CHECK(isLoud());
+	driver.SavePicture("Editor sound file");
+	driver.Click("Stop", "Inspector");
+	CHECK_FALSE(isLoud());
+	driver.DoubleClick("Beep.wav", "Assets");
+	CHECK(isLoud());
+	driver.RunFrames(80);
+	CHECK(Audio::GetPlayingCount() == 0);
+	CHECK(driver.Has("Play", "Inspector"));
+	CHECK(document.GetScene().GetEntityCount() == count);
+
+	// In the scene it is silent until the game runs.
+	driver.Drag(driver.Find("Beep.wav", "Assets")->GetCenter(), driver.GetViewportPoint(0.5f, 0.6f));
+	const Entity placed = document.GetSelected();
+	REQUIRE(placed);
+	CHECK(placed.GetName() == "Beep");
+	CHECK(placed.Get<SoundSourceComponent>().Sound == AssetManager::GetHandle("Beep.wav"));
+	CHECK_FALSE(isLoud());
+	driver.SavePicture("Editor sound in the scene");
+	driver.ClickAt(driver.GetViewportPoint(0.1f, 0.9f));
+	CHECK_FALSE(document.GetSelected());
+	driver.ClickAt(driver.GetScreenPoint(placed.GetTransform().Position)); // Its icon
+	CHECK(document.GetSelected() == placed);
+
+	driver.Press(ImGuiKey_F5);
+	CHECK(isLoud());
+	driver.Press(ImGuiKey_F6);
+	CHECK_FALSE(isLoud());
+	CHECK(Audio::GetPlayingCount() == 1);
+	driver.DoubleClick("Beep.wav", "Assets"); // Works during a pause too.
+	CHECK(isLoud());
+	driver.RunFrames(20); // Four fast clicks would not be two double clicks.
+	CHECK(isLoud());
+	driver.DoubleClick("Beep.wav", "Assets");
+	CHECK_FALSE(isLoud());
+	driver.Press(ImGuiKey_F6);
+	CHECK(isLoud());
+
+	// The next game does not start with the settings of the last one.
+	Audio::SetPaused(SoundGroup::Music, true);
+	driver.Press(ImGuiKey_F6);
+	driver.Press(ImGuiKey_F6);
+	CHECK(Audio::IsPaused(SoundGroup::Music));
+	CHECK_FALSE(Audio::IsPaused(SoundGroup::Effects));
+	Audio::SetVolume(0.0f);
+	driver.Press(ImGuiKey_F5);
+	CHECK_FALSE(isLoud());
+	CHECK(Audio::GetPlayingCount() == 0);
+	CHECK_FALSE(Audio::IsPaused(SoundGroup::Music));
+	CHECK(Audio::GetVolume() == 1.0f);
 }

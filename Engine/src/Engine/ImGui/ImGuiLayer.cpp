@@ -44,7 +44,7 @@ namespace Engine
 		ImGui::DestroyContext();
 	}
 
-	void ImGuiLayer::Begin()
+	void ImGuiLayer::Begin(Timestep timestep)
 	{
 		ENGINE_PROFILE_FUNCTION();
 		// The invisible cursor must not press buttons of the windows that it passes over.
@@ -60,6 +60,10 @@ namespace Engine
 
 		ImGui_ImplOpenGL3_NewFrame();
 		ImGui_ImplGlfw_NewFrame();
+		// The clock of the application. In automatic runs, a frame always takes the same time, so
+		// tests do not depend on how fast the computer is.
+		if (timestep > 0.0f)
+			io.DeltaTime = timestep;
 		ImGui::NewFrame();
 	}
 

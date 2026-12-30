@@ -2,6 +2,7 @@
 
 #include <Engine.h>
 
+#include <array>
 #include <deque>
 #include <filesystem>
 #include <string>
@@ -150,6 +151,7 @@ namespace Editor
 
 			PlayState m_PlayState = PlayState::Stopped;
 			bool m_IsStepping = false;
+			std::array<bool, 2> m_WereSoundsPaused = {}; // Effects and music, before the editor paused them
 	};
 
 }

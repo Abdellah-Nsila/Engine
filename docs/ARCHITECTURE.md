@@ -19,6 +19,7 @@ Dependencies go one way only. The engine never includes editor or game code.
 | `Scene/` | Entities, components, scene files, and the renderer for whole scenes |
 | `Assets/` | Loads files in the background and hands out handles |
 | `Physics/` | Moves the entities of a scene, in 3D and in 2D |
+| `Audio/` | Plays sounds and music, and the sounds of a scene |
 | `ImGui/` | Connects Dear ImGui to the application |
 | `Debug/` | Profiler marks, speed statistics, the debug overlay |
 
@@ -86,6 +87,10 @@ only fill in a small list of functions, so both worlds follow the same rules.
 
 **Drawing shows a place between the last two physics steps.** The transform always holds the real place. Only the
 renderer sees the smooth one, so game code never gets values that physics did not calculate.
+
+**Sound is mixed by us and only then given to the sound card.** miniaudio can do both in one step, but like this
+every run without a card does the same, and tests can read the samples: is it loud, on the left, over in time? We use
+its low-level parts, because its own file loading would be a second asset manager.
 
 **The editor stores undo steps as whole scenes.** Copying 10,000 entities takes 5 ms, and everything can be undone
 without extra code for each action. Playing also uses a copy, so stopping restores everything.

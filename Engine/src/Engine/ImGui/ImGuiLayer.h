@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Engine/Core/Timestep.h"
+
 namespace Engine
 {
 
@@ -17,7 +19,7 @@ namespace Engine
 			ImGuiLayer(const ImGuiLayer&) = delete;
 			ImGuiLayer& operator=(const ImGuiLayer&) = delete;
 
-			void Begin();
+			void Begin(Timestep timestep);
 			void End();
 
 			// True if the event belongs to the UI, for example a click on one of its windows.

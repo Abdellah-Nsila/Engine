@@ -2,6 +2,7 @@
 #include "Engine/Assets/AssetManager.h"
 #include "Engine/Assets/MaterialFile.h"
 #include "Engine/Assets/ModelFile.h"
+#include "Engine/Audio/Sound.h"
 #include "Engine/Core/Assert.h"
 #include "Engine/Core/FileSystem.h"
 #include "Engine/Core/Log.h"
@@ -32,7 +33,8 @@ namespace Engine
 	{
 
 		using AssetObject = std::variant<
-			std::monostate, Ref<Mesh>, Ref<Material>, Ref<Texture>, Ref<Font>, Ref<Environment>, Ref<Scene>>;
+			std::monostate, Ref<Mesh>, Ref<Material>, Ref<Texture>, Ref<Font>, Ref<Environment>, Ref<Scene>,
+			Ref<Sound>>;
 
 		// Work for the main thread. Small steps do not make a frame late.
 		using Step = std::function<void()>;
@@ -479,6 +481,16 @@ namespace Engine
 							return font;
 						});
 					break;
+				case AssetType::Sound:
+					LoadInTwoSteps<Ref<Sound>>(
+						handle, path,
+						[](const std::filesystem::path& file) -> std::optional<Ref<Sound>>
+						{
+							Ref<Sound> sound = Sound::Read(file);
+							return sound ? std::optional(sound) : std::nullopt;
+						},
+						[](Ref<Sound>& sound) -> AssetObject { return sound; });
+					break;
 				case AssetType::Material: LoadMaterial(handle, path); break;
 				case AssetType::Scene:
 					if (name.ends_with(SceneSerializer::FileExtension))
@@ -786,7 +798,7 @@ namespace Engine
 	}
 
 	// The types that assets can have. The order must match AssetType, see FindAll.
-	static_assert(std::variant_size_v<AssetObject> == static_cast<size_t>(AssetType::Scene) + 1);
+	static_assert(std::variant_size_v<AssetObject> == static_cast<size_t>(AssetType::Sound) + 1);
 	static_assert(std::same_as<std::variant_alternative_t<1, AssetObject>, Ref<Mesh>>);
 
 #define ENGINE_ASSET_TYPE(T)                            \
@@ -800,6 +812,7 @@ namespace Engine
 	ENGINE_ASSET_TYPE(Font)
 	ENGINE_ASSET_TYPE(Environment)
 	ENGINE_ASSET_TYPE(Scene)
+	ENGINE_ASSET_TYPE(Sound)
 
 #undef ENGINE_ASSET_TYPE
 

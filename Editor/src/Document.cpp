@@ -385,6 +385,7 @@ namespace Editor
 		FinishChange();
 		m_PlayedScene = m_Scene->Copy();
 		m_PlayState = PlayState::Playing;
+		Audio::Reset(); // The game starts as if it were a program of its own.
 	}
 
 	void Document::Stop()
@@ -393,6 +394,7 @@ namespace Editor
 			return;
 		FinishChange(); // Materials can change while playing.
 		m_PlayedScene.reset();
+		Audio::Reset();
 		m_PlayState = PlayState::Stopped;
 		m_IsStepping = false;
 		ForgetMissingEntities();
@@ -400,8 +402,17 @@ namespace Editor
 
 	void Document::SetPaused(bool isPaused)
 	{
-		if (IsPlaying())
-			m_PlayState = isPaused ? PlayState::Paused : PlayState::Playing;
+		if (!IsPlaying() || isPaused == (m_PlayState == PlayState::Paused))
+			return;
+		m_PlayState = isPaused ? PlayState::Paused : PlayState::Playing;
+		// The game may have paused some of its sounds itself.
+		for (const SoundGroup group : { SoundGroup::Effects, SoundGroup::Music })
+		{
+			bool& wasPaused = m_WereSoundsPaused[static_cast<size_t>(group)];
+			if (isPaused)
+				wasPaused = Audio::IsPaused(group);
+			Audio::SetPaused(group, isPaused || wasPaused);
+		}
 	}
 
 	void Document::Step()

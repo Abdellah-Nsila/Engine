@@ -52,6 +52,8 @@ namespace Editor
 			void OpenScene(const std::string& name) override;
 			void AddEntity(const EntityTemplate& entityTemplate, Engine::Entity parent) override;
 			void AddAsset(Engine::AssetHandle asset, Engine::Entity parent) override;
+			void ToggleSound(Engine::AssetHandle sound) override;
+			[[nodiscard]] bool IsSoundPlaying(Engine::AssetHandle sound) const override;
 			void FocusSelection() override { m_Viewport.FocusSelection(); }
 			[[nodiscard]] bool IsFlatView() const override { return m_Viewport.IsFlat(); }
 
@@ -104,6 +106,7 @@ namespace Editor
 			InspectorPanel m_Inspector;
 			AssetsPanel m_Assets;
 			LogPanel m_Log;
+			Engine::OwnedSound m_TriedSound; // A file that somebody listens to
 			Engine::Ref<Engine::Texture> m_Logo; // Small, for the menu
 			Engine::Ref<Engine::Texture> m_LargeLogo;
 

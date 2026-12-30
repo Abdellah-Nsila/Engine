@@ -30,6 +30,7 @@ namespace Editor
 			void DrawAddComponent(Engine::Entity entity);
 			void DrawSceneSettings();
 			void DrawAsset(Engine::AssetHandle asset);
+			void DrawSound(Engine::AssetHandle asset);
 			void DrawMaterial(Engine::AssetHandle asset, const Engine::MaterialFile& file);
 			// Returns true if it is open. The menu has more things to do with the section.
 			bool DrawSection(const char* icon, const std::string& name, const std::function<void()>& drawMenu);

@@ -1,5 +1,6 @@
 #include "enginepch.h"
 #include "Engine/Scene/ComponentRegistry.h"
+#include "Engine/Audio/SoundSourceComponent.h"
 #include "Engine/Core/Log.h"
 #include "Engine/Physics/PhysicsComponents.h"
 #include "Engine/Scene/Components.h"
@@ -32,6 +33,7 @@ namespace Engine
 		Register<ColliderComponent>("Collider");
 		Register<RigidBody2DComponent>("RigidBody2D");
 		Register<Collider2DComponent>("Collider2D");
+		Register<SoundSourceComponent>("SoundSource");
 		Register<UnknownComponents>("Unknown"); // Not saved by itself, but copied with its entity
 	}
 

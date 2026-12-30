@@ -26,6 +26,10 @@
 #include "Engine/Assets/BasicShapes.h"
 #include "Engine/Assets/MaterialFile.h"
 
+#include "Engine/Audio/Audio.h"
+#include "Engine/Audio/Sound.h"
+#include "Engine/Audio/SoundSourceComponent.h"
+
 #include "Engine/Physics/PhysicsComponents.h"
 #include "Engine/Physics/PhysicsWorld.h"
 

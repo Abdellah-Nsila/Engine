@@ -38,8 +38,9 @@ Then follow "Now" in PROGRESS.md.
   time, write back. `PhysicsWorld.cpp` (Jolt) and `PhysicsWorld2D.cpp` (Box2D) fill in the library part.
 - **A fixed update**: start components, read the scene, `OnFixedUpdate` of all, read again, step, write back, contacts.
 - **Vehicles and characters are not in the engine.** An arcade car is rays plus velocities and belongs to the game.
-- **Sound (next)**: miniaudio behind `Audio`. `Audio::Play(sound, options)` for short sounds, `SoundSourceComponent` for
-  things that make noise, the active camera listens. No device when headless, so tests read the samples.
+- **Sound** (done): miniaudio behind `Audio`, see [sound.md](docs/features/sound.md). We mix, and the sound card only gets
+  the result. Runs with `--headless` or `--frames` have no card, so tests read the samples. `UpdateSounds` at the end of
+  `Scene::Update` follows the sources. Split screen has to set all listeners at once, which belongs to CarBall.
 - **Particles**: `ParticleEmitterComponent`, moved by the processor, drawn as pictures that face the camera.
 - **UI of games**: a component function like `OnDrawUi(Entity, UiCanvas&)` over `Renderer2D`. Coordinates as if the window
   were 1080 high. Cameras get a part of the window, for split screen.
@@ -119,3 +120,10 @@ LSAN_OPTIONS=suppressions=Tests/lsan.supp ./build/asan/bin/Sandbox --frames 60
 - The GPU has no bindless textures (`GL_ARB_bindless_texture`). It has S3TC, ASTC, anisotropic filtering,
   shader draw parameters and subgroups.
 - Third-party types stay out of public headers. `Log.h` uses `std::format`, not spdlog.
+- miniaudio 0.11.26 ties every sound to the first listener, and its setter refuses "the closest one". `Audio.cpp` sets the
+  field directly. Code that includes `miniaudio.h` needs the same `MA_NO_...` options as the library, or structs differ.
+- Dear ImGui gets its time from the application, so a frame of an automatic run is 1/60 s for it too. Four clicks within
+  0.3 s are not two double clicks.
+- Give every member of a component a default value (`= {}`), or `Add<T>({ .A = 1 })` warns about the missing ones.
+- Small test programs outside of the application have to call `AssetManager::Update()` in their loop. Without it, no file
+  ever finishes loading.

@@ -23,6 +23,7 @@ target_link_libraries(Engine
 		Stb
 		Jolt
 		box2d::box2d
+		Miniaudio
 		fastgltf::fastgltf
 		fastgltf::simdjson
 		yaml-cpp::yaml-cpp

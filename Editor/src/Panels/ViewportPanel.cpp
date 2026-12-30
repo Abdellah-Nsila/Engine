@@ -655,6 +655,13 @@ namespace Editor
 										{ draw(entity, Icon::PointLight, light.Color); });
 		scene.Each<SpotLightComponent>([&](Entity entity, const SpotLightComponent& light)
 									   { draw(entity, Icon::SpotLight, light.Color); });
+		scene.Each<SoundSourceComponent>(
+			[&](Entity entity, SoundSourceComponent&)
+			{
+				// Something that is visible needs no icon in front of it.
+				if (GetLocalBounds(entity).IsEmpty())
+					draw(entity, Icon::Audio, glm::vec3(0.8f));
+			});
 	}
 
 	void ViewportPanel::DrawSelection()
@@ -720,6 +727,8 @@ namespace Editor
 		const glm::vec3 color = glm::vec3(1.0f, 0.75f, 0.2f);
 		if (const auto* light = entity.TryGet<PointLightComponent>())
 			lines.AddSphere(place.Position, light->Range, color * 0.5f);
+		if (const auto* source = entity.TryGet<SoundSourceComponent>(); source && !source->IsEverywhere)
+			lines.AddSphere(place.Position, source->Range, color * 0.5f);
 		if (entity.Has<SunLightComponent>())
 		{
 			for (const glm::vec2 offset : { glm::vec2(0.0f), glm::vec2(0.4f, 0.0f), glm::vec2(-0.4f, 0.0f),

@@ -1,5 +1,6 @@
 #include "Panels/InspectorPanel.h"
 #include "ColliderLines.h"
+#include "EntityTemplates.h"
 #include "Icons.h"
 #include "Theme.h"
 #include "Widgets.h"
@@ -259,9 +260,29 @@ namespace Editor
 		const bool isLevel = name.ends_with(SceneSerializer::FileExtension);
 		if (isLevel && Widgets::MainButton("Open", { -FLT_MIN, 0.0f }))
 			m_Action = [this, name] { m_Actions.OpenScene(name); };
-		const bool canPlace = type == AssetType::Scene || type == AssetType::Mesh || type == AssetType::Texture;
-		if (canPlace && ImGui::Button("Add to the scene", { -FLT_MIN, 0.0f }))
+		if (type == AssetType::Sound)
+			DrawSound(asset);
+		if (CanBePlaced(type) && ImGui::Button("Add to the scene", { -FLT_MIN, 0.0f }))
 			m_Action = [this, asset] { m_Actions.AddAsset(asset, {}); };
+	}
+
+	void InspectorPanel::DrawSound(AssetHandle asset)
+	{
+		const Ref<Sound> sound = AssetManager::Get<Sound>(asset);
+		if (!sound)
+		{
+			Widgets::TextDim(AssetManager::GetState(asset) == AssetState::Failed ? "This file is damaged." : "Loading");
+			return;
+		}
+		const int seconds = static_cast<int>(sound->GetSeconds());
+		const std::string length = seconds < 60 ? std::format("{:.1f} seconds", sound->GetSeconds())
+												: std::format("{}:{:02} minutes", seconds / 60, seconds % 60);
+		Widgets::TextDim(std::format("{}, {}", length, sound->GetChannels() == 1 ? "mono" : "stereo").c_str());
+		const bool isPlaying = m_Actions.IsSoundPlaying(asset);
+		const std::string label =
+			isPlaying ? std::format("{}  Stop###Try", Icon::Stop) : std::format("{}  Play###Try", Icon::Play);
+		if (ImGui::Button(label.c_str(), { -FLT_MIN, 0.0f }))
+			m_Actions.ToggleSound(asset);
 	}
 
 	void InspectorPanel::DrawMaterial(AssetHandle asset, const MaterialFile& file)

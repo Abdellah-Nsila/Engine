@@ -220,6 +220,11 @@ namespace Editor
 			ApplyStep(m_Future, m_Past, false);
 	}
 
+	std::string_view Document::GetRedoName() const
+	{
+		return CanRedo() ? std::string_view(m_Future.back().Name) : std::string_view();
+	}
+
 	std::string_view Document::GetUndoName() const
 	{
 		if (!CanUndo())
@@ -393,10 +398,12 @@ namespace Editor
 
 	void Document::FixedUpdate(Timestep step)
 	{
-		if (m_PlayState == PlayState::Playing || m_IsStepping)
-			m_PlayedScene->FixedUpdate(step);
+		// The fixed update comes last here. Then the picture shows where things are after it.
 		if (std::exchange(m_IsStepping, false))
 			m_PlayedScene->Update(step);
+		else if (m_PlayState != PlayState::Playing)
+			return;
+		m_PlayedScene->FixedUpdate(step);
 	}
 
 	void Document::Update(Timestep timestep)

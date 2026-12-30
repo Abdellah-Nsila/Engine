@@ -9,6 +9,7 @@
 
 #include <GLFW/glfw3.h>
 
+#include <cctype>
 #include <chrono>
 #include <thread>
 
@@ -69,8 +70,13 @@ namespace Engine
 		// finished image, so its own depth and stencil buffers would waste memory.
 		glfwWindowHint(GLFW_DEPTH_BITS, 0);
 		glfwWindowHint(GLFW_STENCIL_BITS, 0);
-		glfwWindowHintString(GLFW_WAYLAND_APP_ID, specification.Title.c_str());
-		glfwWindowHintString(GLFW_X11_CLASS_NAME, specification.Title.c_str());
+		// The desktop looks for a launcher with this name, such as "engine-editor.desktop", and takes
+		// the icon from there. Wayland has no other way.
+		std::string desktopName = specification.Title;
+		for (char& letter : desktopName)
+			letter = letter == ' ' ? '-' : static_cast<char>(std::tolower(static_cast<unsigned char>(letter)));
+		glfwWindowHintString(GLFW_WAYLAND_APP_ID, desktopName.c_str());
+		glfwWindowHintString(GLFW_X11_CLASS_NAME, desktopName.c_str());
 		glfwWindowHint(GLFW_MAXIMIZED, specification.Maximized);
 		if (specification.Headless)
 			glfwWindowHint(GLFW_CONTEXT_CREATION_API, GLFW_EGL_CONTEXT_API);

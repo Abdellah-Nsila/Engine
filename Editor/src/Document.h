@@ -61,7 +61,7 @@ namespace Editor
 			[[nodiscard]] bool CanRedo() const { return !m_Future.empty() && !m_IsChanging && !IsPlaying(); }
 			// What the next step would change
 			[[nodiscard]] std::string_view GetUndoName() const;
-			[[nodiscard]] std::string_view GetRedoName() const { return CanRedo() ? m_Future.back().Name : ""; }
+			[[nodiscard]] std::string_view GetRedoName() const;
 
 			// The last selected entity is the main one, which the inspector shows.
 			[[nodiscard]] Engine::Entity GetSelected();

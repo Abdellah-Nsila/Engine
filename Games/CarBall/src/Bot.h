@@ -24,7 +24,6 @@ namespace CarBall
 			std::span<const PadState> Pads;
 			bool IsKickoff = false;
 			bool IsFirst = true; // Nobody in its team is faster at the ball.
-			float OpponentTime = 10.0f; // Until the first opponent can be at the ball
 	};
 
 	// Plays like a person: it only presses buttons. Everything follows from three questions: when can
@@ -54,12 +53,13 @@ namespace CarBall
 					bool MayBoost = false;
 			};
 
+			[[nodiscard]] static const PadState* FindPadOnTheWay(const BotView& view, const glm::vec3& target);
 			[[nodiscard]] Goal Attack(const BotView& view);
 			[[nodiscard]] Goal Defend(const BotView& view);
 			[[nodiscard]] CarControls Drive(const BotView& view, const Goal& goal, float time);
 			[[nodiscard]] CarControls Fly(const BotView& view);
 			[[nodiscard]] CarControls Dodge(const BotView& view, float time);
-			void StartDodge(const BotView& view, const glm::vec3& target, float holdTime);
+			void StartDodge(const glm::vec3& target, float holdTime);
 
 			int m_Skill;
 			Engine::Random m_Random;

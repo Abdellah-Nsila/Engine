@@ -324,16 +324,18 @@ TEST_CASE_FIXTURE(MatchFixture, "Match: better bots win")
 {
 	int better = 1;
 	int worse = 0;
+	uint64_t matches = 4;
 	SUBCASE("good ones against beginners") {}
 	SUBCASE("the best against good ones")
 	{
 		better = 2;
 		worse = 1;
+		matches = 12; // They are closer to each other, so luck needs more matches to even out.
 	}
 	int goals = 0;
 	int against = 0;
 	long hits = 0;
-	for (uint64_t seed = 1; seed <= 4; seed++)
+	for (uint64_t seed = 1; seed <= matches; seed++)
 	{
 		m_Events.clear();
 		Start({ .TeamSize = 1, .HumanCount = 0, .Seconds = 100.0f, .Seed = seed });

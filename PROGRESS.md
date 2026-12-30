@@ -8,8 +8,8 @@ Each feature gets a branch `feature/...`, which is merged into `develop` when it
 
 Milestones 0 to 7 are done and tagged. The order of the rest:
 
-1. **The UI of games** and split screen, designed in [context.md](context.md).
-2. The game CarBall (numbers in [docs/CARBALL.md](docs/CARBALL.md)), then the 2D action game.
+1. The game CarBall (numbers in [docs/CARBALL.md](docs/CARBALL.md)), on `feature/carball`.
+2. The 2D action game.
 3. Test everything again, measure, clean up, update the docs.
 
 ## What the owner asked for
@@ -27,6 +27,8 @@ Added on 2026-12-30. This is newer than CLAUDE.md, so it wins where they differ.
 
 ## Done
 
+- **UI of games** (milestone 9 is complete): a canvas with the same size in every window, menus for keyboard, gamepad and
+  mouse, and parts of the screen for several players.
 - **Particles** (part of milestone 9): one component for fire, smoke, sparks, trails and snow, in 3D and 2D. Effects that
   happen once remove themselves. They fly in the editor while you change them. The Sandbox demo `particles` shows it.
 - **Sound** (part of milestone 9): short sounds with one line, motors and music as components, 3D with several listeners,

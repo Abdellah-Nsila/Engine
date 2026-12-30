@@ -80,7 +80,7 @@ cmake --install build/dist --component Applications --prefix MyFolder
 - [Editor](docs/EDITOR.md): panels, shortcuts and settings
 - Features: [application and layers](docs/features/application.md), [input](docs/features/input.md),
   [scenes](docs/features/scenes.md), [assets](docs/features/assets.md), [physics](docs/features/physics.md),
-  [sound](docs/features/sound.md), [particles](docs/features/particles.md), [2D renderer](docs/features/renderer2d.md),
+  [sound](docs/features/sound.md), [particles](docs/features/particles.md), [game UI](docs/features/ui.md), [2D renderer](docs/features/renderer2d.md),
   [3D renderer](docs/features/renderer3d.md), [graphics interface](docs/features/graphics.md),
   [shaders](docs/features/shaders.md), [finding problems](docs/features/debugging.md)
 - [Blender](docs/BLENDER.md): how to export models

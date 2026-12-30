@@ -19,7 +19,8 @@ namespace Engine
 			entt::entity Number = entt::null; // Hears about contacts.
 			entt::entity Owner = entt::null; // The entity with the rigid body, if there is one
 			bool IsTrigger = false;
-			bool IsAwake = false; // Moved in the last step, or could have
+			// Moved in the last step, or could have. Not for triggers, because Jolt keeps them awake.
+			bool IsAwake = false;
 	};
 
 	// Everything that touches in one world. The libraries report every triangle and every shape,

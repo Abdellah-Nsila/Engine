@@ -100,8 +100,11 @@ namespace Engine
 			public:
 				GroupFilter() { m_Groups.fill(0xFFFF); }
 
-				void Set(int groupA, int groupB, bool collides)
+				// False if it was like that before.
+				bool Set(int groupA, int groupB, bool collides)
 				{
+					if ((m_Groups[groupA] >> groupB & 1) == (collides ? 1 : 0))
+						return false;
 					const auto set = [&](int from, int to)
 					{
 						const auto bit = uint16_t(1u << to);
@@ -109,6 +112,7 @@ namespace Engine
 					};
 					set(groupA, groupB);
 					set(groupB, groupA);
+					return true;
 				}
 
 				bool ShouldCollide(JPH::ObjectLayer a, JPH::ObjectLayer b) const override
@@ -230,7 +234,6 @@ namespace Engine
 					m_System.SetGravity(JPH::Vec3::sZero());
 				}
 
-				[[nodiscard]] GroupFilter& GetGroups() { return m_Groups; }
 				[[nodiscard]] const JPH::PhysicsSystem& GetSystem() const { return m_System; }
 
 				void SetSurface(int groupA, int groupB, float friction, float bounciness)
@@ -240,6 +243,14 @@ namespace Engine
 				}
 
 				// ---- For SceneBodies -----------------------------------------------------------------
+
+				bool SetCollision(int groupA, int groupB, bool collides)
+				{
+					return m_Groups.Set(groupA, groupB, collides);
+				}
+
+				// Jolt asks the filter in every step, but not for things that sleep.
+				void UpdateGroups(Id id) { Wake(id); }
 
 				// False while the mesh is still loading.
 				static bool FindMesh(Entity entity, const Collider& collider, Ref<Mesh>& mesh)
@@ -748,7 +759,7 @@ namespace Engine
 	void PhysicsWorld::SetCollision(int groupA, int groupB, bool collides)
 	{
 		if (IsGroup(groupA) && IsGroup(groupB))
-			m_Data->Bodies.GetLibrary().GetGroups().Set(groupA, groupB, collides);
+			m_Data->Bodies.SetCollision(groupA, groupB, collides);
 	}
 
 	void PhysicsWorld::SetSurface(int groupA, int groupB, float friction, float bounciness)

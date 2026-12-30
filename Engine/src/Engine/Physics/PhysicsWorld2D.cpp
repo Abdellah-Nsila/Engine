@@ -55,8 +55,18 @@ namespace Engine
 
 				[[nodiscard]] b2WorldId GetWorld() const { return m_World; }
 
-				void SetCollision(int groupA, int groupB, bool collides)
+				[[nodiscard]] static const PhysicsBody& GetSceneBody(b2ShapeId shape)
 				{
+					return *static_cast<const PhysicsBody*>(b2Shape_GetUserData(shape));
+				}
+
+				// ---- For SceneBodies -----------------------------------------------------------------
+
+				// False if it was like that before.
+				bool SetCollision(int groupA, int groupB, bool collides)
+				{
+					if ((m_Groups[groupA] >> groupB & 1) == (collides ? 1u : 0u))
+						return false;
 					const auto set = [&](int from, int to)
 					{
 						const uint32_t bit = 1u << to;
@@ -64,14 +74,21 @@ namespace Engine
 					};
 					set(groupA, groupB);
 					set(groupB, groupA);
+					return true;
 				}
 
-				[[nodiscard]] static const PhysicsBody& GetSceneBody(b2ShapeId shape)
+				// Every shape has a copy of the groups that it touches.
+				void UpdateGroups(Id id) const
 				{
-					return *static_cast<const PhysicsBody*>(b2Shape_GetUserData(shape));
+					std::vector<b2ShapeId> shapes(size_t(b2Body_GetShapeCount(id)));
+					(void)b2Body_GetShapes(id, shapes.data(), int(shapes.size()));
+					for (const b2ShapeId shape : shapes)
+					{
+						const int group = std::countr_zero(b2Shape_GetFilter(shape).categoryBits) % 16;
+						b2Shape_SetFilter(shape, GetShapeFilter(group, b2Shape_IsSensor(shape)));
+					}
+					b2Body_SetAwake(id, true);
 				}
-
-				// ---- For SceneBodies -----------------------------------------------------------------
 
 				static bool FindMesh(Entity /*entity*/, const Collider& /*collider*/, Ref<Mesh>& /*mesh*/)
 				{
@@ -200,6 +217,16 @@ namespace Engine
 			private:
 				static constexpr float SmallestSize = 0.01f; // Box2D ignores details that are smaller than 0.005.
 
+				[[nodiscard]] b2Filter GetShapeFilter(int group, bool isTrigger) const
+				{
+					b2Filter filter = b2DefaultFilter();
+					filter.categoryBits = uint64_t(1) << (isTrigger ? group + 16 : group);
+					filter.maskBits = m_Groups[group] | SearchBit;
+					if (!isTrigger)
+						filter.maskBits |= uint64_t(m_Groups[group]) << 16;
+					return filter;
+				}
+
 				void CreateShape(Id id, const Body& body, const Part& part) const
 				{
 					const Collider& collider = part.Values;
@@ -212,7 +239,6 @@ namespace Engine
 					const b2Vec2 center = ToBox2D(place.Position);
 					const b2Rot rotation = b2MakeRot(GetAngle(place.Rotation));
 
-					const int group = std::clamp(collider.Group, 0, 15);
 					b2ShapeDef definition = b2DefaultShapeDef();
 					definition.userData = const_cast<PhysicsBody*>(static_cast<const PhysicsBody*>(&body));
 					definition.material.friction = collider.Friction;
@@ -221,10 +247,7 @@ namespace Engine
 					definition.enableSensorEvents = true;
 					definition.enableContactEvents = true;
 					definition.enableHitEvents = true; // Or contacts have no speed.
-					definition.filter.categoryBits = uint64_t(1) << (collider.IsTrigger ? group + 16 : group);
-					definition.filter.maskBits = m_Groups[group] | SearchBit;
-					if (!collider.IsTrigger)
-						definition.filter.maskBits |= uint64_t(m_Groups[group]) << 16;
+					definition.filter = GetShapeFilter(std::clamp(collider.Group, 0, 15), collider.IsTrigger);
 
 					const glm::vec2 half = glm::max(collider.Size * scale * 0.5f, glm::vec2(SmallestSize));
 					using enum Collider::ShapeType;
@@ -370,8 +393,7 @@ namespace Engine
 		ENGINE_CORE_ASSERT(std::min(groupA, groupB) >= 0 && std::max(groupA, groupB) < 16, "Groups are 0 to 15.");
 		if (std::min(groupA, groupB) < 0 || std::max(groupA, groupB) > 15)
 			return;
-		m_Data->Bodies.GetLibrary().SetCollision(groupA, groupB, collides);
-		m_Data->Bodies.RemoveAll(); // Every shape has a copy of these settings.
+		m_Data->Bodies.SetCollision(groupA, groupB, collides);
 	}
 
 	std::optional<CastHit> PhysicsWorld2D::CastRay(

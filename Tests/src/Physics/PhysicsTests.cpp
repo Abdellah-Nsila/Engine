@@ -327,6 +327,23 @@ TEST_CASE_TEMPLATE("Physics: triggers notice things and do not stop them", World
 		Run(scene, 5.0f);
 		CHECK(log == Names{ "Goal +Box" });
 	}
+	SUBCASE("a trigger leaves something that sleeps, and comes back")
+	{
+		log.clear();
+		Entity ground = CreateGround<World>(scene);
+		ground.GetTransform().Position.y = -1.0f;
+		CreateThing<World>(scene, "Box", { 0.0f, 0.0f, 0.0f }, World::GetBox());
+		Run(scene, 5.0f);
+		CHECK(log == Names{ "Goal +Box" });
+		goal.GetTransform().Position.x = 10.0f;
+		Run(scene, 0.1f);
+		CHECK(log == Names{ "Goal +Box", "Goal -Box" });
+		goal.GetTransform().Position.x = 0.2f;
+		Run(scene, 0.1f);
+		CHECK(log == Names{ "Goal +Box", "Goal -Box", "Goal +Box" });
+		Run(scene, 5.0f); // It falls asleep again.
+		CHECK(log.size() == 3);
+	}
 	SUBCASE("the level and other triggers do not count")
 	{
 		log.clear();
@@ -356,6 +373,62 @@ TEST_CASE_TEMPLATE("Physics: groups can go through each other", World, In3D, In2
 	ghost.GetTransform().Position.y = 2.0f;
 	Run(scene, 2.0f);
 	CHECK(ghost.GetTransform().Position.y == doctest::Approx(0.5f).epsilon(0.05));
+}
+
+TEST_CASE_TEMPLATE("Physics: groups can change while things rest", World, In3D, In2D)
+{
+	Scene scene;
+	Names log;
+	CreateGround<World>(scene).template Get<typename World::Collider>().Group = 1;
+	auto collider = World::GetBox();
+	collider.Group = 2;
+	Entity box = CreateThing<World>(scene, "Box", { 0.0f, 0.5f, 0.0f }, collider);
+	box.Add<ContactLog>({ &log });
+	Run(scene, 5.0f); // It sleeps.
+	auto& world = World::GetWorld(scene);
+	const auto findsBox = [&]
+	{
+		const auto hit = World::Cast(scene, { 0.0f, 5.0f, 0.0f }, { 0.0f, -1.0f, 0.0f }, 10.0f);
+		return hit && hit->Other == box;
+	};
+
+	// Nothing disappears, not even until the next update.
+	world.SetCollision(1, 3, false);
+	world.SetCollision(1, 2, true); // It was like that before.
+	CHECK(findsBox());
+	Run(scene, 0.1f);
+	CHECK(log == Names{ "Box +Ground" });
+
+	// Now it falls through the ground, although it was asleep.
+	world.SetCollision(1, 2, false);
+	CHECK(findsBox());
+	Run(scene, 1.0f);
+	CHECK(box.GetTransform().Position.y < -3.0f);
+	CHECK(log == Names{ "Box +Ground", "Box -Ground" });
+}
+
+TEST_CASE_TEMPLATE("Physics: groups decide what triggers notice", World, In3D, In2D)
+{
+	Scene scene;
+	scene.Settings.Gravity = glm::vec3(0.0f);
+	Names log;
+	Entity area = scene.CreateEntity("Area");
+	auto collider = World::GetBox();
+	collider.IsTrigger = true;
+	collider.Group = 1;
+	area.Add(collider);
+	area.Add<ContactLog>({ &log });
+	collider.IsTrigger = false;
+	collider.Group = 2;
+	CreateThing<World>(scene, "Box", {}, collider);
+	Run(scene, 3.0f);
+	CHECK(log == Names{ "Area +Box" });
+	World::GetWorld(scene).SetCollision(1, 2, false);
+	Run(scene, 0.1f);
+	CHECK(log == Names{ "Area +Box", "Area -Box" });
+	World::GetWorld(scene).SetCollision(1, 2, true);
+	Run(scene, 0.1f);
+	CHECK(log == Names{ "Area +Box", "Area -Box", "Area +Box" });
 }
 
 TEST_CASE_TEMPLATE("Physics: rays find the first thing", World, In3D, In2D)
@@ -438,6 +511,22 @@ TEST_CASE_TEMPLATE("Physics: lifts carry things", World, In3D, In2D)
 	Run(scene, 0.1f);
 	CHECK(lift.GetTransform().Position == glm::vec3(0.0f, 50.0f, 0.0f));
 	CHECK(box.GetTransform().Position.y < 3.2f);
+}
+
+TEST_CASE_TEMPLATE("Physics: a lift can move and jump in the same step", World, In3D, In2D)
+{
+	Scene scene;
+	auto body = World::GetBody();
+	body.Type = BodyType::Kinematic;
+	Entity lift = CreateThing<World>(scene, "Lift", {}, World::GetBox(), body);
+	Run(scene, 0.1f);
+	lift.GetTransform().Position.x = 0.1f;
+	// Physics has to look at the scene now, because the ball is new.
+	Entity ball = CreateThing<World>(scene, "Ball", { 0.0f, 9.0f, 0.0f }, World::GetBall());
+	World::GetWorld(scene).AddImpulse(ball, glm::vec3(1.0f, 0.0f, 0.0f), glm::vec3(0.0f, 9.0f, 0.0f));
+	lift.GetTransform().Position.x = 50.0f;
+	Run(scene, 1.0f);
+	CHECK(lift.GetTransform().Position == glm::vec3(50.0f, 0.0f, 0.0f));
 }
 
 TEST_CASE_TEMPLATE("Physics: colliders of children, scales and parents", World, In3D, In2D)

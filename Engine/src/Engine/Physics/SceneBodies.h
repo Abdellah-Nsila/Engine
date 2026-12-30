@@ -92,11 +92,24 @@ namespace Engine
 				return body.Number != (owner == entt::null ? ignored.m_Number : owner);
 			}
 
-			// Creates all bodies again before the next step.
-			void RemoveAll()
+			// Things in these two groups collide or not from now on.
+			void SetCollision(int groupA, int groupB, bool collides)
 			{
+				if (!m_Library.SetCollision(groupA, groupB, collides))
+					return;
+				const auto isAffected = [&](const BodyPart<Collider>& part)
+				{
+					const int group = std::clamp(part.Values.Group, 0, 15);
+					return group == groupA || group == groupB;
+				};
 				for (Storage* bodies : { &m_Solids, &m_Triggers })
-					ForBodies(*bodies, [this](Body& body) { RemoveFromLibrary(body); });
+					ForBodies(
+						*bodies,
+						[&](Body& body)
+						{
+							if (body.Handle && std::ranges::any_of(body.Parts, isAffected))
+								m_Library.UpdateGroups(*body.Handle);
+						});
 			}
 
 			[[nodiscard]] Timestep GetStep() const { return m_Step; }
@@ -315,6 +328,7 @@ namespace Engine
 					body.Handle = m_Library.Create(body, GetEntity(body.Number).GetName());
 					return;
 				}
+				const bool wasCarried = body.IsCarried;
 				if (place != body.Place)
 				{
 					// A lift pushes what is in its way. If it jumps far away, it does not.
@@ -327,7 +341,8 @@ namespace Engine
 						m_Library.SetPlace(*body.Handle, place);
 					body.Place = place;
 				}
-				if (settings != body.Settings)
+				// While the game carries something, the library has the speed of that movement.
+				if (settings != body.Settings || wasCarried != body.IsCarried)
 				{
 					if (!body.IsCarried)
 						m_Library.SetSettings(*body.Handle, settings);

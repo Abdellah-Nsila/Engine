@@ -37,6 +37,7 @@ function(engine_test_app app name)
 	add_test(NAME "${app}: ${name}" COMMAND ${app} --headless --frames 30 ${ARGN})
 	set_tests_properties("${app}: ${name}" PROPERTIES
 		FAIL_REGULAR_EXPRESSION "(error|critical): "
+		TIMEOUT 60
 		ENVIRONMENT "LSAN_OPTIONS=suppressions=${CMAKE_SOURCE_DIR}/Tests/lsan.supp"
 	)
 endfunction()

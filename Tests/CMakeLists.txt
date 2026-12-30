@@ -18,5 +18,5 @@ target_compile_definitions(EngineTests PRIVATE
 engine_target_options(EngineTests)
 
 doctest_discover_tests(EngineTests
-	PROPERTIES ENVIRONMENT "LSAN_OPTIONS=suppressions=${CMAKE_CURRENT_SOURCE_DIR}/lsan.supp"
+	PROPERTIES TIMEOUT 60 ENVIRONMENT "LSAN_OPTIONS=suppressions=${CMAKE_CURRENT_SOURCE_DIR}/lsan.supp"
 )

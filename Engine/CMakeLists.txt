@@ -19,6 +19,8 @@ target_link_libraries(Engine
 		glfw
 		Glad
 		Stb
+		fastgltf::fastgltf
+		fastgltf::simdjson
 		yaml-cpp::yaml-cpp
 )
 

@@ -56,6 +56,13 @@ namespace Engine
 			void Append(const MeshData& other, const glm::mat4& transform, uint32_t materialIndex = 0);
 	};
 
+	// Only the triangles, for physics and for clicks with the mouse. Three indices make one.
+	struct MeshShape
+	{
+			std::vector<glm::vec3> Vertices;
+			std::vector<uint32_t> Indices;
+	};
+
 	// A mesh on the GPU.
 	class Mesh
 	{
@@ -65,6 +72,9 @@ namespace Engine
 			[[nodiscard]] const std::string& GetName() const { return m_Name; }
 			[[nodiscard]] const Bounds& GetBounds() const { return m_Bounds; }
 			[[nodiscard]] std::span<const MeshPart> GetParts() const { return m_Parts; }
+
+			// Stays in normal memory.
+			[[nodiscard]] const MeshShape& GetShape() const { return m_Shape; }
 
 			// Used where a draw call gives no other material. Can be empty.
 			std::vector<Ref<const Material>> Materials;
@@ -83,6 +93,7 @@ namespace Engine
 			std::string m_Name;
 			Bounds m_Bounds;
 			std::vector<MeshPart> m_Parts;
+			MeshShape m_Shape;
 			BufferRange m_Positions;
 			BufferRange m_Attributes;
 			BufferRange m_Indices;

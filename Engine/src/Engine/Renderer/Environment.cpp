@@ -52,56 +52,42 @@ namespace Engine
 			return Device::Get().CreatePipeline(description);
 		}
 
-		Ref<Texture> LoadHdrTexture(const std::filesystem::path& path)
+	}
+
+	std::optional<SkyPhoto> SkyPhoto::Read(const std::filesystem::path& path)
+	{
+		const std::optional<std::vector<std::byte>> file = FileSystem::ReadBinary(path);
+		if (!file)
+			return std::nullopt;
+
+		int width = 0;
+		int height = 0;
+		int channels = 0;
+		const std::unique_ptr<float, decltype(&stbi_image_free)> pixels(
+			stbi_loadf_from_memory(
+				reinterpret_cast<const stbi_uc*>(file->data()), static_cast<int>(file->size()), &width, &height,
+				&channels, 3),
+			&stbi_image_free);
+		if (!pixels)
 		{
-			const std::optional<std::vector<std::byte>> file = FileSystem::ReadBinary(path);
-			if (!file)
-				return nullptr;
-
-			int width = 0;
-			int height = 0;
-			int channels = 0;
-			const std::unique_ptr<float, decltype(&stbi_image_free)> pixels(
-				stbi_loadf_from_memory(
-					reinterpret_cast<const stbi_uc*>(file->data()), static_cast<int>(file->size()), &width, &height,
-					&channels, 3),
-				&stbi_image_free);
-			if (!pixels)
-			{
-				ENGINE_CORE_ERROR("Could not read the image '{}': {}", path.string(), stbi_failure_reason());
-				return nullptr;
-			}
-
-			TextureDescription description;
-			description.Format = TextureFormat::RGBA16F;
-			description.Width = static_cast<uint32_t>(width);
-			description.Height = static_cast<uint32_t>(height);
-			description.MipLevels = 0;
-			description.Name = path.filename().string();
-			const uint32_t largest = Device::Get().GetInfo().MaxTextureSize;
-			if (description.Width > largest || description.Height > largest)
-			{
-				ENGINE_CORE_ERROR(
-					"The image '{}' has {}x{} pixels, but the graphics card supports only {}.", path.string(), width,
-					height, largest);
-				return nullptr;
-			}
-
-			// The sun in a photo can be brighter than the largest number of the format.
-			constexpr float brightest = 60000.0f;
-			std::vector<uint64_t> packed(size_t(description.Width) * description.Height);
-			for (size_t i = 0; i < packed.size(); i++)
-			{
-				const float* pixel = pixels.get() + i * 3;
-				const glm::vec3 color = glm::min(glm::vec3(pixel[0], pixel[1], pixel[2]), brightest);
-				packed[i] = glm::packHalf4x16(glm::vec4(color, 1.0f));
-			}
-			const Ref<Texture> texture = Device::Get().CreateTexture(description);
-			texture->Write(std::as_bytes(std::span(packed)));
-			texture->GenerateMipmaps();
-			return texture;
+			ENGINE_CORE_ERROR("Could not read the image '{}': {}", path.string(), stbi_failure_reason());
+			return std::nullopt;
 		}
 
+		// The sun in a photo can be brighter than the largest number of the format.
+		constexpr float brightest = 60000.0f;
+		SkyPhoto photo;
+		photo.Name = path.filename().string();
+		photo.Width = static_cast<uint32_t>(width);
+		photo.Height = static_cast<uint32_t>(height);
+		photo.Pixels.resize(size_t(photo.Width) * photo.Height);
+		for (size_t i = 0; i < photo.Pixels.size(); i++)
+		{
+			const float* pixel = pixels.get() + i * 3;
+			const glm::vec3 color = glm::min(glm::vec3(pixel[0], pixel[1], pixel[2]), brightest);
+			photo.Pixels[i] = glm::packHalf4x16(glm::vec4(color, 1.0f));
+		}
+		return photo;
 	}
 
 	Environment::Environment()
@@ -115,11 +101,32 @@ namespace Engine
 
 	Ref<Environment> Environment::Load(const std::filesystem::path& path, float angle)
 	{
-		const Ref<Texture> image = LoadHdrTexture(path);
-		if (!image)
+		const std::optional<SkyPhoto> photo = SkyPhoto::Read(path);
+		return photo ? Create(*photo, angle) : nullptr;
+	}
+
+	Ref<Environment> Environment::Create(const SkyPhoto& photo, float angle)
+	{
+		const uint32_t largest = Device::Get().GetInfo().MaxTextureSize;
+		if (photo.Width > largest || photo.Height > largest)
+		{
+			ENGINE_CORE_ERROR(
+				"The image '{}' has {}x{} pixels, but the graphics card supports only {}.", photo.Name, photo.Width,
+				photo.Height, largest);
 			return nullptr;
+		}
+		const Ref<Texture> texture = Device::Get().CreateTexture(
+			{
+				.Format = TextureFormat::RGBA16F,
+				.Width = photo.Width,
+				.Height = photo.Height,
+				.MipLevels = 0,
+				.Name = photo.Name,
+			});
+		texture->Write(std::as_bytes(std::span(photo.Pixels)));
+		texture->GenerateMipmaps();
 		Ref<Environment> environment = CreateRef<Environment>();
-		environment->SetImage(image, angle);
+		environment->SetImage(texture, angle);
 		return environment;
 	}
 

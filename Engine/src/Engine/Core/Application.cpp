@@ -1,5 +1,6 @@
 #include "enginepch.h"
 #include "Engine/Core/Application.h"
+#include "Engine/Assets/AssetManager.h"
 #include "Engine/Core/Assert.h"
 #include "Engine/Core/Events/ApplicationEvent.h"
 #include "Engine/Core/Events/KeyEvent.h"
@@ -70,6 +71,7 @@ namespace Engine
 			Log::Exit("Could not open a window. This program needs a desktop and a graphics driver with OpenGL 4.6.");
 		m_Window->SetEventCallback([this](Event& event) { OnEvent(event); });
 		Renderer::Init();
+		AssetManager::Init();
 
 		if (m_Specification.EnableImGui)
 			m_ImGuiLayer = CreateScope<ImGuiLayer>(*m_Window);
@@ -80,6 +82,7 @@ namespace Engine
 		// Layers may use the UI and the graphics device while they shut down.
 		RemoveAllLayers();
 		m_ImGuiLayer.reset();
+		AssetManager::Shutdown();
 		Renderer::Shutdown();
 		m_Device.reset();
 		m_Window.reset();
@@ -201,6 +204,11 @@ namespace Engine
 			m_LastShaderCheck.Reset();
 		}
 #endif
+
+		// Automated runs must not depend on the speed of the disk.
+		if (m_FrameLimit > 0)
+			AssetManager::WaitForAll();
+		AssetManager::Update();
 
 		// BeginFrame can wait for the GPU, which is not work of the processor.
 		float cpuTime = timer.GetMilliseconds();

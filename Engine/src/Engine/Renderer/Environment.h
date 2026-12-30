@@ -7,12 +7,26 @@
 #include <array>
 #include <cstdint>
 #include <filesystem>
+#include <optional>
+#include <string>
 #include <vector>
 
 #include <glm/vec3.hpp>
 
 namespace Engine
 {
+
+	// The pixels of a photo that shows all directions, with 16-bit floating point channels
+	struct SkyPhoto
+	{
+			std::string Name;
+			uint32_t Width = 0;
+			uint32_t Height = 0;
+			std::vector<uint64_t> Pixels;
+
+			// Any thread may read a file (.hdr). Empty if it is missing or damaged.
+			[[nodiscard]] static std::optional<SkyPhoto> Read(const std::filesystem::path& path);
+	};
 
 	// Everything far away around a scene. It is the background, it shows up in reflections, and
 	// it lights the scene from all sides.
@@ -31,6 +45,8 @@ namespace Engine
 			// Reads a photo that shows all directions (.hdr, twice as wide as high). The angle
 			// turns it around, in radians. Returns null if the file is missing or damaged.
 			[[nodiscard]] static Ref<Environment> Load(const std::filesystem::path& path, float angle = 0.0f);
+			// Null if the graphics card does not support the size.
+			[[nodiscard]] static Ref<Environment> Create(const SkyPhoto& photo, float angle = 0.0f);
 
 			void SetImage(Ref<const Texture> image, float angle = 0.0f);
 			// The brightness is for a sun with an intensity of 1.

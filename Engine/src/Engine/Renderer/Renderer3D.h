@@ -13,11 +13,13 @@
 #include "Engine/Renderer/Mesh.h"
 #include "Engine/Renderer/NumberTable.h"
 #include "Engine/Renderer/RenderSettings.h"
+#include "Engine/Renderer/Renderer2D.h"
 #include "Engine/Renderer/SunShadow.h"
 
 #include <array>
 #include <cstdint>
 #include <span>
+#include <string_view>
 #include <vector>
 
 #include <glm/mat4x4.hpp>
@@ -83,6 +85,13 @@ namespace Engine
 			void AddLight(const PointLight& light);
 			void AddLight(const SpotLight& light);
 			void DrawLines(const DebugLines& lines);
+			// Flat things in the world. Other things can cover them, but they get no light. Draw those
+			// that are far away first.
+			void DrawRectangle(const glm::mat4& transform, const ShapeStyle& style = {}, int layer = 0);
+			void DrawSprite(
+				const glm::mat4& transform, const Sprite& sprite, const SpriteStyle& style = {}, int layer = 0);
+			void DrawText(
+				const Font& font, std::string_view text, const glm::mat4& transform, const TextStyle& style = {});
 			void End();
 
 			// About the last call of End.
@@ -149,6 +158,7 @@ namespace Engine
 			void SetFrameUniforms(CommandList& commands);
 			void DrawSky(CommandList& commands);
 			void DrawDebugLines(CommandList& commands);
+			[[nodiscard]] glm::mat4 GetRelative(const glm::mat4& transform) const;
 
 			Camera m_Camera;
 			View3D m_View;
@@ -179,6 +189,7 @@ namespace Engine
 			std::array<Ref<Pipeline>, PipelineCount> m_ShadowPipelines;
 			Ref<Pipeline> m_LinePipeline;
 			Ref<Pipeline> m_HiddenLinePipeline; // For the parts behind other things
+			Renderer2D m_FlatThings;
 			ImageEffects m_Effects;
 
 			Renderer3DStatistics m_Statistics;

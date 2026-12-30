@@ -34,3 +34,7 @@
 	path = Engine/vendor/yaml-cpp
 	url = https://github.com/jbeder/yaml-cpp.git
 	shallow = true
+[submodule "Engine/vendor/fastgltf"]
+	path = Engine/vendor/fastgltf
+	url = https://github.com/spnda/fastgltf.git
+	shallow = true

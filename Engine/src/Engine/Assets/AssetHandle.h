@@ -17,7 +17,9 @@ namespace Engine
 		Material,
 		Texture,
 		Font,
-		Environment
+		Environment,
+		Scene, // Also models, which are scenes that can be put into another scene
+		Sound
 	};
 
 	// Refers to a mesh, an image or anything else that is loaded only once and used by many

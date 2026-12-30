@@ -225,6 +225,27 @@ namespace Engine
 
 	Ref<Font> Font::Load(const std::filesystem::path& path, float pixelSize)
 	{
+		Ref<Font> font = Read(path, pixelSize);
+		if (font)
+			font->CreateImage();
+		return font;
+	}
+
+	void Font::CreateImage()
+	{
+		const Image image = std::exchange(m_Pixels, {});
+		// No smaller mip levels: they would mix the distances of neighbouring letters.
+		TextureDescription description;
+		description.Format = TextureFormat::R8;
+		description.Width = image.GetWidth();
+		description.Height = image.GetHeight();
+		description.Name = m_Name;
+		m_Image = Device::Get().CreateTexture(description);
+		m_Image->Write(std::as_bytes(image.GetPixels()));
+	}
+
+	Ref<Font> Font::Read(const std::filesystem::path& path, float pixelSize)
+	{
 		ENGINE_PROFILE_FUNCTION();
 		const Timer timer;
 		const std::optional<std::vector<std::byte>> file = FileSystem::ReadBinary(path);
@@ -240,7 +261,8 @@ namespace Engine
 			return nullptr;
 		}
 
-		const Ref<Font> font(new Font());
+		Ref<Font> font(new Font());
+		font->m_Name = path.filename().string();
 		const float scale = stbtt_ScaleForMappingEmToPixels(&info, pixelSize); // Font units to pixels
 		const float unitScale = scale / pixelSize; // Font units to a text size of 1
 		int ascent = 0;
@@ -279,14 +301,16 @@ namespace Engine
 
 		// Draw them into one image.
 		const glm::uvec2 imageSize = Arrange(pictures);
-		if (std::max(imageSize.x, imageSize.y) > Device::Get().GetInfo().MaxTextureSize)
+		constexpr uint32_t largest = 16384; // Every graphics card with OpenGL 4.6 supports this.
+		if (std::max(imageSize.x, imageSize.y) > largest)
 		{
 			ENGINE_CORE_ERROR(
 				"The font '{}' would need an image of {}x{} pixels. Use a smaller pixel size than {}.", path.string(),
 				imageSize.x, imageSize.y, pixelSize);
 			return nullptr;
 		}
-		Image image(imageSize.x, imageSize.y, 1);
+		Image& image = font->m_Pixels;
+		image = Image(imageSize.x, imageSize.y, 1);
 		for (size_t i = 0; i < pictures.size(); i++)
 		{
 			const GlyphPicture& picture = pictures[i];
@@ -294,15 +318,6 @@ namespace Engine
 			font->m_Characters[i].Picture.UV =
 				glm::vec4(picture.Position, picture.Position + picture.Size) / glm::vec4(imageSize, imageSize);
 		}
-
-		// No smaller mip levels: they would mix the distances of neighbouring letters.
-		TextureDescription description;
-		description.Format = TextureFormat::R8;
-		description.Width = image.GetWidth();
-		description.Height = image.GetHeight();
-		description.Name = path.filename().string();
-		font->m_Image = Device::Get().CreateTexture(description);
-		font->m_Image->Write(std::as_bytes(image.GetPixels()));
 
 		font->m_Missing = font->GetGlyph('?');
 		font->m_Tab.Advance = font->GetGlyph(' ').Advance * 4.0f;

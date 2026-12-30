@@ -201,6 +201,18 @@ namespace Engine
 		return result;
 	}
 
+	Entity Scene::FindActiveCamera()
+	{
+		Entity result;
+		ForAll<CameraComponent>(
+			[&](Entity entity, const CameraComponent& camera)
+			{
+				if (!result && camera.IsActive)
+					result = entity;
+			});
+		return result;
+	}
+
 	EntityRange Scene::GetRootEntities()
 	{
 		return EntityRange(GetHandle(m_FirstRoot));

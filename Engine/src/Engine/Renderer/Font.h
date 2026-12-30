@@ -3,8 +3,10 @@
 #include "Engine/Core/Base.h"
 #include "Engine/Core/Utf8.h"
 #include "Engine/RHI/Texture.h"
+#include "Engine/Renderer/Image.h"
 
 #include <filesystem>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -34,6 +36,9 @@ namespace Engine
 			// letters in the image: more keeps the corners of very large text sharp.
 			// Returns null if the file cannot be read.
 			[[nodiscard]] static Ref<Font> Load(const std::filesystem::path& path, float pixelSize = 48.0f);
+			// Load in two steps: any thread may read the file, then the main thread creates the image.
+			[[nodiscard]] static Ref<Font> Read(const std::filesystem::path& path, float pixelSize = 48.0f);
+			void CreateImage();
 
 			// Letters that the font does not have look like a question mark.
 			[[nodiscard]] const Glyph& GetGlyph(char32_t character) const;
@@ -74,6 +79,8 @@ namespace Engine
 			Glyph m_Missing;
 			Glyph m_Tab;
 			Glyph m_Invisible;
+			std::string m_Name;
+			Image m_Pixels; // Only between Read and CreateImage
 			Ref<Texture> m_Image;
 			float m_Ascent = 0.0f;
 			float m_Descent = 0.0f;

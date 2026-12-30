@@ -18,7 +18,7 @@ namespace Engine
 
 			float Exposure = 1.0f;
 			float Bloom = 0.05f;
-			Engine::ToneMapping ToneMapping = ToneMapping::Film;
+			Engine::ToneMapping ToneMapping = ToneMapping::Film; // Only for 3D
 
 			void VisitFields(FieldVisitor& fields);
 			bool operator==(const SceneSettings&) const = default;

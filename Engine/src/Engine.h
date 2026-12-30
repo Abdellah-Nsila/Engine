@@ -21,6 +21,10 @@
 #include "Engine/Core/Events/KeyEvent.h"
 #include "Engine/Core/Events/MouseEvent.h"
 
+#include "Engine/Assets/AssetHandle.h"
+#include "Engine/Assets/AssetManager.h"
+#include "Engine/Assets/BasicShapes.h"
+
 #include "Engine/RHI/Device.h"
 
 #include "Engine/Renderer/Bounds.h"
@@ -41,5 +45,11 @@
 #include "Engine/Renderer/Renderer2D.h"
 #include "Engine/Renderer/Renderer3D.h"
 #include "Engine/Renderer/Sprite.h"
+
+#include "Engine/Scene/Components.h"
+#include "Engine/Scene/FieldFile.h"
+#include "Engine/Scene/Scene.h"
+#include "Engine/Scene/SceneRenderer.h"
+#include "Engine/Scene/SceneSerializer.h"
 
 #include "Engine/Debug/Profile.h"

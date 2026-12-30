@@ -118,7 +118,8 @@ namespace Engine
 			bool operator==(const SpotLightComponent&) const = default;
 	};
 
-	// A flat picture or a colored rectangle. It is 1 meter large before scaling.
+	// A flat picture or a colored square. It is 1 meter high before scaling, and as wide as the
+	// picture needs.
 	struct SpriteComponent
 	{
 			AssetHandle Image = {}; // Without an image it has one color.

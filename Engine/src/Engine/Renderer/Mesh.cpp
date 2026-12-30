@@ -149,7 +149,8 @@ namespace Engine
 		ENGINE_PROFILE_FUNCTION();
 		ENGINE_CORE_ASSERT(!data.Vertices.empty() && data.Indices.size() >= 3, "The mesh '{}' is empty.", m_Name);
 
-		std::vector<glm::vec3> positions;
+		std::vector<glm::vec3>& positions = m_Shape.Vertices;
+		m_Shape.Indices = data.Indices;
 		std::vector<PackedAttributes> attributes;
 		positions.reserve(data.Vertices.size());
 		attributes.reserve(data.Vertices.size());

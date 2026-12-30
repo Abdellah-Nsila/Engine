@@ -1,5 +1,7 @@
 #include "TestGraphics.h"
 
+#include "Engine/Assets/AssetManager.h"
+
 #include <doctest/doctest.h>
 
 #include <cstdlib>
@@ -36,11 +38,13 @@ namespace Tests
 		: m_Window(CreateTestWindow()), m_Device(Device::Create(*m_Window)), m_Commands(m_Device->GetCommandList())
 	{
 		Renderer::Init();
+		AssetManager::Init();
 	}
 
 	GraphicsFixture::~GraphicsFixture()
 	{
 		CHECK(m_Device->GetErrorCount() == m_ExpectedErrors);
+		AssetManager::Shutdown();
 		Renderer::Shutdown();
 	}
 

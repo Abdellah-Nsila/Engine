@@ -27,6 +27,7 @@ namespace Engine
 			float Max = std::numeric_limits<float>::max();
 			float Step = 0.1f; // How fast the value changes while the mouse drags it
 			bool IsColor = false; // Linear. The editor shows a color picker.
+			bool IsBright = false; // A color that can be brighter than white, such as the one of a lamp
 			bool IsAngle = false; // Radians. The editor shows degrees.
 	};
 

@@ -55,6 +55,8 @@ namespace Engine
 			// Repeats and moves all images.
 			glm::vec2 UVScale = { 1.0f, 1.0f };
 			glm::vec2 UVOffset = { 0.0f, 0.0f };
+
+			bool operator==(const Material&) const = default;
 	};
 
 }

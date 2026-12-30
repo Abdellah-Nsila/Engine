@@ -171,6 +171,8 @@ namespace Engine
 			[[nodiscard]] Entity FindEntity(UUID id);
 			// The first one with this name. This looks at all entities, so keep the result.
 			[[nodiscard]] Entity FindEntity(std::string_view name);
+			// The first active one, or no entity.
+			[[nodiscard]] Entity FindActiveCamera();
 
 			// Calls the function for every entity that has all of the components:
 			//

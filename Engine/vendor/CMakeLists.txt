@@ -76,6 +76,11 @@ set(YAML_CPP_INSTALL OFF CACHE BOOL "" FORCE)
 set(YAML_CPP_FORMAT_SOURCE OFF CACHE BOOL "" FORCE)
 add_subdirectory(yaml-cpp EXCLUDE_FROM_ALL SYSTEM)
 
+# --- fastgltf: models from Blender (.glb) -------------------------------------------
+# It downloads simdjson and simdutf, one source file each, and checks them with a fixed hash.
+set(FASTGLTF_ENABLE_INSTALL OFF CACHE BOOL "" FORCE)
+add_subdirectory(fastgltf EXCLUDE_FROM_ALL SYSTEM)
+
 # --- Tracy: profiler ------------------------------------------------------------
 if(ENGINE_PROFILE)
 	add_library(Tracy STATIC tracy/public/TracyClient.cpp)

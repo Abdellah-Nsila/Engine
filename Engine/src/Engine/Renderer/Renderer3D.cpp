@@ -114,13 +114,20 @@ namespace Engine
 		m_AspectRatio = size.x / size.y;
 	}
 
+	// Numbers near the camera are exact, no matter how large the world is.
+	glm::mat4 Renderer3D::GetRelative(const glm::mat4& transform) const
+	{
+		glm::mat4 relative = transform;
+		relative[3] -= glm::vec4(m_Camera.Position, 0.0f);
+		return relative;
+	}
+
 	void Renderer3D::DrawMesh(const Ref<const Mesh>& mesh, const glm::mat4& transform, const MeshDrawOptions& options)
 	{
 		ENGINE_CORE_ASSERT(m_IsDrawing, "Begin is missing.");
 		ENGINE_CORE_ASSERT(mesh);
 
-		glm::mat4 relative = transform;
-		relative[3] -= glm::vec4(m_Camera.Position, 0.0f);
+		const glm::mat4 relative = GetRelative(transform);
 		const auto object = static_cast<uint32_t>(m_Objects.size());
 		m_Objects.push_back({ { glm::row(relative, 0), glm::row(relative, 1), glm::row(relative, 2) }, options.Color });
 
@@ -188,6 +195,25 @@ namespace Engine
 	{
 		ENGINE_CORE_ASSERT(m_IsDrawing, "Begin is missing.");
 		m_Lines.insert(m_Lines.end(), lines.GetVertices().begin(), lines.GetVertices().end());
+	}
+
+	void Renderer3D::DrawRectangle(const glm::mat4& transform, const ShapeStyle& style, int layer)
+	{
+		ENGINE_CORE_ASSERT(m_IsDrawing, "Begin is missing.");
+		m_FlatThings.DrawRectangle(GetRelative(transform), style, layer);
+	}
+
+	void Renderer3D::DrawSprite(const glm::mat4& transform, const Sprite& sprite, const SpriteStyle& style, int layer)
+	{
+		ENGINE_CORE_ASSERT(m_IsDrawing, "Begin is missing.");
+		m_FlatThings.DrawSprite(GetRelative(transform), sprite, style, layer);
+	}
+
+	void Renderer3D::DrawText(
+		const Font& font, std::string_view text, const glm::mat4& transform, const TextStyle& style)
+	{
+		ENGINE_CORE_ASSERT(m_IsDrawing, "Begin is missing.");
+		m_FlatThings.DrawText(font, text, GetRelative(transform), style);
 	}
 
 	void Renderer3D::End()
@@ -422,6 +448,9 @@ namespace Engine
 		m_Statistics.VisibleParts += static_cast<uint32_t>(m_SortedItems.size());
 		DrawSelectedItems(commands, Purpose::Transparent);
 		DrawDebugLines(commands);
+		// The last step, because it replaces the uniforms of the frame.
+		m_FlatThings.Submit(
+			commands, camera.GetViewProjection(m_AspectRatio), { .Target = m_Scene.get(), .HasDepthTest = true });
 		commands.EndRenderPass();
 	}
 

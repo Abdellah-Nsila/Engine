@@ -67,6 +67,50 @@ namespace Engine
 		return FileSystem::WriteBinary(path, file);
 	}
 
+	Image Image::Shrink(uint32_t longestSide) const
+	{
+		const uint32_t longest = std::max(m_Width, m_Height);
+		if (longest <= longestSide || longestSide == 0)
+			return *this;
+		// 64 bits, because the size of a large image multiplied by the new size needs them.
+		const auto scale = [&](uint32_t size)
+		{ return std::max(static_cast<uint32_t>(uint64_t(size) * longestSide / longest), 1u); };
+		Image result(scale(m_Width), scale(m_Height), m_Channels);
+		const auto getEdge = [](uint32_t position, uint32_t size, uint32_t newSize)
+		{ return static_cast<uint32_t>(uint64_t(position) * size / newSize); };
+		for (uint32_t y = 0; y < result.m_Height; y++)
+		{
+			const uint32_t top = getEdge(y, m_Height, result.m_Height);
+			const uint32_t bottom = std::max(getEdge(y + 1, m_Height, result.m_Height), top + 1);
+			for (uint32_t x = 0; x < result.m_Width; x++)
+			{
+				const uint32_t left = getEdge(x, m_Width, result.m_Width);
+				const uint32_t right = std::max(getEdge(x + 1, m_Width, result.m_Width), left + 1);
+				// Transparent pixels do not add their color, or shapes would get a dark border.
+				std::array<uint64_t, 4> sum = {};
+				uint64_t weights = 0;
+				for (uint32_t v = top; v < bottom; v++)
+				{
+					for (uint32_t u = left; u < right; u++)
+					{
+						const std::span<const uint8_t> pixel = GetPixel(u, v);
+						const uint64_t weight = m_Channels == 4 ? pixel[3] : 1;
+						weights += weight;
+						for (size_t i = 0; i < std::min(m_Channels, 3u); i++)
+							sum[i] += pixel[i] * weight;
+					}
+				}
+				const std::span<uint8_t> pixel = result.GetPixel(x, y);
+				for (size_t i = 0; i < std::min(m_Channels, 3u); i++)
+					pixel[i] = static_cast<uint8_t>(weights == 0 ? 0 : (sum[i] + weights / 2) / weights);
+				const uint64_t count = uint64_t(bottom - top) * (right - left);
+				if (m_Channels == 4)
+					pixel[3] = static_cast<uint8_t>((weights + count / 2) / count);
+			}
+		}
+		return result;
+	}
+
 	void Image::FlipVertically()
 	{
 		const size_t rowSize = size_t(m_Width) * m_Channels;

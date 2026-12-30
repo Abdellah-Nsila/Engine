@@ -28,6 +28,9 @@ namespace Engine
 			bool SavePng(const std::filesystem::path& path) const;
 
 			void FlipVertically();
+			// A smaller copy whose longest side has the given size. Every pixel is the average of all
+			// pixels that it replaces. Smaller images stay as they are.
+			[[nodiscard]] Image Shrink(uint32_t longestSide) const;
 
 			[[nodiscard]] uint32_t GetWidth() const { return m_Width; }
 			[[nodiscard]] uint32_t GetHeight() const { return m_Height; }

@@ -17,6 +17,21 @@ target_compile_definitions(EngineTests PRIVATE
 )
 engine_target_options(EngineTests)
 
+# The editor has its own program, because its tests start the whole editor.
+file(GLOB_RECURSE EDITOR_TEST_SOURCES CONFIGURE_DEPENDS editor/*.cpp editor/*.h)
+add_executable(EditorTests ${EDITOR_TEST_SOURCES} src/TestMain.cpp src/TestGraphics.cpp)
+target_include_directories(EditorTests PRIVATE editor src)
+target_link_libraries(EditorTests PRIVATE EditorParts Doctest glfw)
+target_compile_definitions(EditorTests PRIVATE
+	GLFW_INCLUDE_NONE
+	ENGINE_TEST_DIRECTORY="${CMAKE_CURRENT_SOURCE_DIR}"
+)
+engine_target_options(EditorTests)
+doctest_discover_tests(EditorTests
+	TEST_PREFIX "Editor - "
+	PROPERTIES TIMEOUT 60 ENVIRONMENT "LSAN_OPTIONS=suppressions=${CMAKE_CURRENT_SOURCE_DIR}/lsan.supp"
+)
+
 doctest_discover_tests(EngineTests
 	PROPERTIES TIMEOUT 60 ENVIRONMENT "LSAN_OPTIONS=suppressions=${CMAKE_CURRENT_SOURCE_DIR}/lsan.supp"
 )

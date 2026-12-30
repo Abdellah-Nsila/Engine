@@ -62,9 +62,11 @@ namespace Engine
 			// Runs some frames of 1/60 of a second and returns. For tests.
 			void RunFrames(int count);
 			void Close(int exitCode = 0);
+			[[nodiscard]] bool IsRunning() const { return m_IsRunning; }
 
 			// With a time above zero, the application sleeps between two frames until there is input or
-			// the time is over. Use it while nothing moves, so a laptop stays cool.
+			// the time is over. Use it while nothing moves, so a laptop stays cool. It runs at full
+			// speed again for a moment after every event.
 			void SetIdleTime(float seconds) { m_IdleTime = seconds; }
 
 			// Creates a layer and adds it above the other layers. A layer can also call the
@@ -152,6 +154,7 @@ namespace Engine
 			uint64_t m_FrameCount = 0;
 			float m_FrameTime = 0.0f; // Seconds from the last frame to this one
 			float m_IdleTime = 0.0f;
+			Timer m_LastEvent;
 			Timer m_LastShaderCheck;
 			int m_ExitCode = 0;
 			bool m_IsRunning = true;

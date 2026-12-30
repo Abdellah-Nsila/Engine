@@ -14,6 +14,9 @@ namespace Engine::FileSystem
 	// The folder with shaders, images, sounds and models. It is "assets" next to the program,
 	// or the one in the source code while the program is being developed.
 	[[nodiscard]] const std::filesystem::path& GetAssetDirectory();
+	// For tests and tools that work with another folder. Call it before the application starts. The
+	// folder needs the files of the engine too. An empty path means the normal folder.
+	void SetAssetDirectory(const std::filesystem::path& directory);
 	// GetAssetPath("engine/shaders/Copy.glsl") is a file that can be opened.
 	[[nodiscard]] std::filesystem::path GetAssetPath(const std::filesystem::path& path);
 

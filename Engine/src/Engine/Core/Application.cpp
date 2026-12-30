@@ -23,6 +23,7 @@ namespace Engine
 	// A longer frame is treated as a pause, such as a breakpoint or a sleeping computer.
 	static constexpr float MaxFrameTime = 0.25f;
 	static constexpr float AutomatedFrameTime = 1.0f / 60.0f;
+	static constexpr float SecondsUntilIdle = 0.5f;
 
 	static constexpr const char* ArgumentHelp = R"(Arguments of every program:
   --help             show this text
@@ -194,7 +195,7 @@ namespace Engine
 			m_LastCursorMode = m_Window->GetCursorMode();
 			m_Input.ForgetMousePosition();
 		}
-		if (m_IdleTime > 0.0f && !m_IsAutomated)
+		if (m_IdleTime > 0.0f && !m_IsAutomated && m_LastEvent.GetSeconds() > SecondsUntilIdle)
 			m_Window->WaitEvents(m_IdleTime);
 		else
 			m_Window->PollEvents();
@@ -338,6 +339,7 @@ namespace Engine
 
 	void Application::OnEvent(Event& event)
 	{
+		m_LastEvent.Reset();
 		// The game must not react to a click on a debug window. A release always gets
 		// through, or a key could stay down forever.
 		const bool isForUI = m_ImGuiLayer && m_ImGuiLayer->WantsEvent(event);

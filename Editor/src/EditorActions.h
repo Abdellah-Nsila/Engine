@@ -1,0 +1,28 @@
+#pragma once
+
+#include "EntityTemplates.h"
+
+#include <Engine.h>
+
+#include <string>
+
+namespace Editor
+{
+
+	// What a panel can ask the rest of the editor to do.
+	class EditorActions
+	{
+		public:
+			virtual ~EditorActions() = default;
+
+			// Asks first if the current scene has changes that are not saved.
+			virtual void OpenScene(const std::string& name) = 0;
+			// Without a parent, the new entity appears in the middle of the viewport.
+			virtual void AddEntity(const EntityTemplate& entityTemplate, Engine::Entity parent) = 0;
+			virtual void AddAsset(Engine::AssetHandle asset, Engine::Entity parent) = 0;
+			virtual void FocusSelection() = 0;
+			// True if the viewport shows the scene from the side, as a 2D game does.
+			[[nodiscard]] virtual bool IsFlatView() const = 0;
+	};
+
+}

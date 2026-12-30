@@ -24,6 +24,7 @@
 #include "Engine/Assets/AssetHandle.h"
 #include "Engine/Assets/AssetManager.h"
 #include "Engine/Assets/BasicShapes.h"
+#include "Engine/Assets/MaterialFile.h"
 
 #include "Engine/RHI/Device.h"
 

@@ -355,14 +355,28 @@ TEST_CASE("Application: sleeps while nothing happens")
 	Application application(MakeSpecification({}));
 	application.SetIdleTime(0.05f);
 	application.PushLayer<CountingLayer>(counts);
-	counts.OnFrame = [](int frame)
-	{
-		if (frame == 5)
-			Application::Get().Close();
-	};
 	const Timer timer;
+	int framesWhileIdle = 0;
+	int framesAfterKey = 0;
+	bool wasKeyPressed = false;
+	counts.OnFrame = [&](int)
+	{
+		// It takes half a second until it becomes idle, and an event wakes it up.
+		framesWhileIdle += !wasKeyPressed && timer.GetSeconds() > 0.6f;
+		framesAfterKey += wasKeyPressed;
+		if (!wasKeyPressed && timer.GetSeconds() > 0.8f)
+		{
+			KeyPressedEvent key(Key::A);
+			application.OnEvent(key);
+			wasKeyPressed = true;
+		}
+		if (timer.GetSeconds() > 1.0f)
+			application.Close();
+	};
 	application.Run();
-	CHECK(timer.GetSeconds() > 0.15f);
+	CHECK(framesWhileIdle >= 2);
+	CHECK(framesWhileIdle <= 6);
+	CHECK(framesAfterKey > 20);
 }
 
 TEST_CASE("Application: an editor can give all input to the game")

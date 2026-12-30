@@ -8,8 +8,17 @@
 namespace Engine::FileSystem
 {
 
+	static std::filesystem::path s_OtherAssetDirectory;
+
+	void SetAssetDirectory(const std::filesystem::path& directory)
+	{
+		s_OtherAssetDirectory = directory;
+	}
+
 	const std::filesystem::path& GetAssetDirectory()
 	{
+		if (!s_OtherAssetDirectory.empty())
+			return s_OtherAssetDirectory;
 		static const std::filesystem::path s_Directory = []
 		{
 			std::filesystem::path directory = Platform::GetExecutablePath().parent_path() / "assets";

@@ -27,6 +27,7 @@ endif()
 
 add_subdirectory(Engine)
 add_subdirectory(Sandbox)
+add_subdirectory(Editor)
 if(ENGINE_BUILD_TESTS)
 	add_subdirectory(Tests)
 endif()

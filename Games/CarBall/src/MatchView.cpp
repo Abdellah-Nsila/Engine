@@ -214,13 +214,13 @@ namespace CarBall
 			parts.Trails[i].GetTransform().Position = { side * 0.34f, 0.0f, 0.5f };
 			parts.Trails[i].Add<ParticleEmitterComponent>(
 				{ .IsEmitting = false,
-				  .Rate = 170.0f,
+				  .Rate = 450.0f, // At full speed, that is one every 5 cm.
 				  .Lifetime = 0.45f,
 				  .Speed = 0.0f,
 				  .Variation = 0.0f,
 				  .StartSize = 0.13f,
 				  .EndSize = 0.03f,
-				  .StartColor = glm::vec4(glm::vec3(GetTeamColor(player.Side)) + 0.15f, 0.6f),
+				  .StartColor = glm::vec4(glm::vec3(GetTeamColor(player.Side)) + 0.15f, 0.28f),
 				  .EndColor = glm::vec4(glm::vec3(GetTeamColor(player.Side)), 0.0f),
 				  .Brightness = 2.0f,
 				  .IsAdditive = true });

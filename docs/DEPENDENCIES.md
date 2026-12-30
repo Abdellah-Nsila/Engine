@@ -12,6 +12,8 @@ We never edit third-party code.
 | [Dear ImGui](https://github.com/ocornut/imgui) | 1.93.1-docking | MIT | Editor and debug windows |
 | [ImGuizmo](https://github.com/CedricGuillemet/ImGuizmo) | 1.10 | MIT | Arrows and rings that move things in the editor |
 | [EnTT](https://github.com/skypjack/entt) | 4.0.0 | MIT | Stores entities and components in compact arrays. Only headers |
+| [Jolt Physics](https://github.com/jrouwe/JoltPhysics) | 5.7.0 | MIT | 3D physics. Fast, stable, and used in large games |
+| [Box2D](https://github.com/erincatto/box2d) | 3.2.0 | MIT | 2D physics |
 | [yaml-cpp](https://github.com/jbeder/yaml-cpp) | 0.9.0 | MIT | Reads and writes scene files that people can read and compare |
 | [fastgltf](https://github.com/spnda/fastgltf) | 1.0.3 | MIT | Reads the .glb files that Blender exports. Small, fast, and does not use exceptions |
 | [simdjson](https://github.com/simdjson/simdjson) | 5.3.0 | Apache 2.0 or MIT | fastgltf needs it to read JSON |

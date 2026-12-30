@@ -257,6 +257,45 @@ TEST_CASE("SceneSerializer: custom properties from Blender")
 	SceneSerializer::ReadProperties("[1, 2]", entity);
 }
 
+TEST_CASE("FieldVisitor: values without a meaning are hidden, but not from files")
+{
+	struct NameList : FieldVisitor
+	{
+			explicit NameList(UnusedValues unused) : FieldVisitor(unused) {}
+			static NameList ForEditor() { return NameList(UnusedValues::Hidden); }
+			static NameList ForFiles() { return NameList(UnusedValues::Shown); }
+			void OnBool(std::string_view name, bool&) override { Names += std::string(name) + " "; }
+			void OnFloats(std::string_view name, std::span<float>, const FieldOptions&) override
+			{
+				Names += std::string(name) + " ";
+			}
+			std::string Names;
+	};
+	struct Lamp
+	{
+			bool IsOn = false;
+			float Power = 1.0f;
+			std::vector<float> Times = { 1.0f, 2.0f };
+			bool IsLoud = false;
+
+			void VisitFields(FieldVisitor& fields)
+			{
+				fields.Visit("IsOn", IsOn);
+				fields.When(IsOn).Visit("Power", Power);
+				fields.When(IsOn).Visit("Times", Times);
+				fields.Visit("IsLoud", IsLoud);
+			}
+	};
+	const auto getNames = [](NameList list, Lamp lamp)
+	{
+		lamp.VisitFields(list);
+		return list.Names;
+	};
+	CHECK(getNames(NameList::ForEditor(), {}) == "IsOn IsLoud ");
+	CHECK(getNames(NameList::ForEditor(), { .IsOn = true }) == "IsOn Power   IsLoud ");
+	CHECK(getNames(NameList::ForFiles(), {}) == "IsOn Power   IsLoud ");
+}
+
 TEST_CASE("FieldFile: settings in a file")
 {
 	const TemporaryFolder folder("fields");

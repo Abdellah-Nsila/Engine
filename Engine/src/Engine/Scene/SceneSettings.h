@@ -16,6 +16,8 @@ namespace Engine
 			AssetHandle SkyPhoto = {}; // An Environment that replaces the calculated sky
 			float SkyBrightness = 1.0f;
 
+			glm::vec3 Gravity = { 0.0f, -9.81f, 0.0f }; // For 3D and 2D
+
 			float Exposure = 1.0f;
 			float Bloom = 0.05f;
 			Engine::ToneMapping ToneMapping = ToneMapping::Film; // Only for 3D

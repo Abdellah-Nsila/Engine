@@ -96,6 +96,24 @@ set(CMAKE_DISABLE_FIND_PACKAGE_simdjson ON)
 set(CMAKE_DISABLE_FIND_PACKAGE_simdutf ON)
 add_subdirectory(fastgltf EXCLUDE_FROM_ALL SYSTEM)
 
+# --- Jolt Physics: 3D physics ---------------------------------------------------------
+foreach(OPTION OVERRIDE_CXX_FLAGS GENERATE_DEBUG_SYMBOLS INTERPROCEDURAL_OPTIMIZATION FLOATING_POINT_EXCEPTIONS_ENABLED
+		ENABLE_ALL_WARNINGS DEBUG_RENDERER_IN_DEBUG_AND_RELEASE PROFILER_IN_DEBUG_AND_RELEASE ENABLE_OBJECT_STREAM
+		ENABLE_INSTALL JPH_USE_DX12 JPH_USE_VK JPH_USE_MTL JPH_USE_CPU_COMPUTE)
+	set(${OPTION} OFF CACHE BOOL "" FORCE)
+endforeach()
+set(CPP_RTTI_ENABLED ON CACHE BOOL "" FORCE)	# or our classes that derive from it do not link
+if(NOT CMAKE_BUILD_TYPE STREQUAL "Release")
+	set(USE_ASSERTS ON CACHE BOOL "" FORCE)
+endif()
+add_subdirectory(JoltPhysics/Build EXCLUDE_FROM_ALL SYSTEM)
+
+# --- Box2D: 2D physics ------------------------------------------------------------------
+foreach(OPTION BOX2D_SAMPLES BOX2D_BENCHMARKS BOX2D_DOCS BOX2D_UNIT_TESTS BOX2D_PROFILE BOX2D_VALIDATE)
+	set(${OPTION} OFF CACHE BOOL "" FORCE)
+endforeach()
+add_subdirectory(box2d EXCLUDE_FROM_ALL SYSTEM)
+
 # --- Tracy: profiler ------------------------------------------------------------
 if(ENGINE_PROFILE)
 	add_library(Tracy STATIC tracy/public/TracyClient.cpp)

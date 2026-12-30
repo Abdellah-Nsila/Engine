@@ -13,6 +13,7 @@ namespace Engine
 	class Entity;
 	class FieldVisitor;
 	class Scene;
+	struct Contact;
 
 	// What the engine can do with a component without knowing its C++ type. Functions that do
 	// not exist for a type are null.
@@ -34,6 +35,8 @@ namespace Engine
 			void (*Destroy)(Scene& scene) = nullptr;
 			// The same for one component. It does nothing if the component has not started yet.
 			void (*DestroyOne)(Entity entity) = nullptr;
+			void (*ContactBegin)(Entity entity, const Contact& contact) = nullptr;
+			void (*ContactEnd)(Entity entity, const Contact& contact) = nullptr;
 	};
 
 	// All types of components. Those of the engine are always there. Register the ones of your

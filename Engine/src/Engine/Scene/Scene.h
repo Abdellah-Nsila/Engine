@@ -24,8 +24,14 @@
 namespace Engine
 {
 
+	class ContactList;
 	class EntityRange;
+	class PhysicsWorld;
+	class PhysicsWorld2D;
 	class Scene;
+	template <typename Library>
+	class SceneBodies;
+	struct Contact;
 	struct TransformComponent;
 
 	// One thing in a scene: a car, a lamp, a sound. It is only a name and a place, and gets
@@ -67,6 +73,10 @@ namespace Engine
 			// The place in the world. This follows all parents, so call it only once per use.
 			[[nodiscard]] glm::mat4 GetWorldTransform() const;
 			void SetWorldTransform(const glm::mat4& transform);
+			// Where the entity is drawn in this frame. Things that move in fixed updates are drawn
+			// between their last two places, because frames come at other times. A camera that
+			// follows such a thing has to use this place, or the thing seems to shake.
+			[[nodiscard]] glm::mat4 GetSmoothTransform() const;
 
 			// Children move with their parent and disappear with it.
 			[[nodiscard]] Entity GetParent() const;
@@ -88,6 +98,8 @@ namespace Engine
 			friend class ComponentRegistry;
 			friend class EntityRange;
 			friend class Scene;
+			template <typename Library>
+			friend class SceneBodies;
 
 			Entity(entt::entity number, Scene* scene) : m_Number(number), m_Scene(scene) {}
 
@@ -149,6 +161,8 @@ namespace Engine
 	//       void OnFixedUpdate(Entity entity, Timestep step);     // For physics and movement
 	//       void OnUpdate(Entity entity, Timestep timestep);      // Once per frame
 	//       void OnDestroy(Entity entity);                        // If it was started
+	//       void OnContactBegin(Entity entity, const Contact& contact); // See Contact
+	//       void OnContactEnd(Entity entity, const Contact& contact);
 	//       void VisitFields(FieldVisitor& fields);               // Makes it part of scene files
 	//   };
 	class Scene
@@ -187,8 +201,13 @@ namespace Engine
 			[[nodiscard]] size_t GetEntityCount() const { return m_EntitiesById.size(); }
 
 			// Call the functions of the components. A scene that is only edited needs none of them.
+			// Physics moves things at the end of the fixed update.
 			void FixedUpdate(Timestep step);
 			void Update(Timestep timestep);
+
+			// To search with rays and to push things. The components do everything else.
+			[[nodiscard]] PhysicsWorld& GetPhysics();
+			[[nodiscard]] PhysicsWorld2D& GetPhysics2D();
 
 			// Calculates every WorldTransformComponent. SceneRenderer does this before it draws.
 			void UpdateWorldTransforms();
@@ -206,8 +225,11 @@ namespace Engine
 
 		private:
 			friend class ComponentRegistry;
+			friend class ContactList;
 			friend class Entity;
 			friend class EntityRange;
+			template <typename Library>
+			friend class SceneBodies;
 
 			struct IdComponent
 			{
@@ -229,6 +251,8 @@ namespace Engine
 					entt::entity Previous = entt::null;
 					entt::entity Next = entt::null;
 			};
+
+			struct MotionComponent; // See MotionComponent.h
 
 			// Marks a component whose OnStart was called.
 			template <typename T>
@@ -268,6 +292,14 @@ namespace Engine
 				return number == entt::null ? Entity() : Entity(number, const_cast<Scene*>(this));
 			}
 
+			// Everything that every entity has. The constant EnTT registry expects that a whole type can
+			// be missing, and GCC warns about that.
+			template <typename T>
+			[[nodiscard]] const T& Read(entt::entity number) const
+			{
+				return const_cast<entt::registry&>(m_Registry).get<T>(number);
+			}
+
 			// Calls function(type) for all types of components. The function may register new ones.
 			template <typename Function>
 			static void ForTypes(Function&& function);
@@ -289,11 +321,19 @@ namespace Engine
 			void DestroyNow(entt::entity number);
 			void RemoveWaiting();
 			void StartComponents();
+			[[nodiscard]] bool NeedsPhysics() const;
+			[[nodiscard]] bool NeedsPhysics2D() const;
+			void SendContact(entt::entity number, entt::entity other, Contact contact, bool isBegin);
+			// The transform between the last two fixed updates, or the real one if the game changed it.
+			[[nodiscard]] glm::mat4 GetSmoothMatrix(entt::entity number) const;
 
 			// Copies one entity with everything below it. The map gets the new id for every old one.
 			Entity CopyTree(const Scene& source, entt::entity root, Entity parent, bool keepIds, IdMap& newIds);
 			void ReplaceIds(entt::entity root, const IdMap& newIds);
 
+			// Bodies disappear with their components, so the worlds have to outlive the registry.
+			Scope<PhysicsWorld> m_Physics;
+			Scope<PhysicsWorld2D> m_Physics2D;
 			entt::registry m_Registry;
 			std::unordered_map<UUID, entt::entity> m_EntitiesById;
 			entt::entity m_FirstRoot = entt::null;
@@ -303,6 +343,9 @@ namespace Engine
 			std::vector<entt::entity> m_WaitingEntities; // To be destroyed
 			std::vector<WaitingComponent> m_WaitingComponents; // To be removed
 			std::vector<entt::entity> m_TransformStack;
+			float m_FixedStep = 0.0f;
+			float m_TimeSinceFixedUpdate = 0.0f;
+			float m_MotionPart = 1.0f; // 0 draws things before the last fixed update, 1 after it.
 	};
 
 	// ---- The templates ------------------------------------------------------------------------
@@ -320,6 +363,10 @@ namespace Engine
 		template <typename T>
 		concept MentionsOnDestroy = requires { &T::OnDestroy; };
 		template <typename T>
+		concept MentionsOnContactBegin = requires { &T::OnContactBegin; };
+		template <typename T>
+		concept MentionsOnContactEnd = requires { &T::OnContactEnd; };
+		template <typename T>
 		concept MentionsVisitFields = requires { &T::VisitFields; };
 
 		template <typename T>
@@ -332,6 +379,13 @@ namespace Engine
 			requires(T& component, Entity entity, Timestep timestep) { component.OnUpdate(entity, timestep); };
 		template <typename T>
 		concept HasOnDestroy = requires(T& component, Entity entity) { component.OnDestroy(entity); };
+		template <typename T>
+		concept HasOnContactBegin = requires(T& component, Entity entity, const Contact& contact) {
+			component.OnContactBegin(entity, contact);
+		};
+		template <typename T>
+		concept HasOnContactEnd =
+			requires(T& component, Entity entity, const Contact& contact) { component.OnContactEnd(entity, contact); };
 
 		// Only these need to know whether they have started.
 		template <typename T>
@@ -450,7 +504,7 @@ namespace Engine
 		while (true)
 		{
 			function(current);
-			const TreeComponent* tree = &m_Registry.get<TreeComponent>(current);
+			const TreeComponent* tree = &Read<TreeComponent>(current);
 			if (tree->FirstChild != entt::null)
 			{
 				current = tree->FirstChild;
@@ -459,7 +513,7 @@ namespace Engine
 			while (current != root && tree->Next == entt::null)
 			{
 				current = tree->Parent;
-				tree = &m_Registry.get<TreeComponent>(current);
+				tree = &Read<TreeComponent>(current);
 			}
 			if (current == root)
 				return;
@@ -480,6 +534,9 @@ namespace Engine
 			"OnUpdate must be public and have the parameters (Entity, Timestep).");
 		static_assert(
 			HasOnDestroy<T> || !MentionsOnDestroy<T>, "OnDestroy must be public and have the parameter (Entity).");
+		static_assert(
+			(HasOnContactBegin<T> || !MentionsOnContactBegin<T>) && (HasOnContactEnd<T> || !MentionsOnContactEnd<T>),
+			"OnContactBegin and OnContactEnd must be public and have the parameters (Entity, const Contact&).");
 		static_assert(
 			HasFields<T> || !MentionsVisitFields<T>,
 			"VisitFields must be public and have the parameter (FieldVisitor&).");
@@ -534,6 +591,26 @@ namespace Engine
 					entity.Get<T>().OnDestroy(entity);
 			};
 		}
+		// Things can touch before a component has started, for example if it was just added.
+		[[maybe_unused]] static constexpr auto hasStarted = [](Entity entity)
+		{
+			if constexpr (HasBeginning<T>)
+				return entity.GetScene().m_Registry.template all_of<Scene::StartedComponent<T>>(entity.m_Number);
+			else
+				return true;
+		};
+		if constexpr (HasOnContactBegin<T>)
+			type.ContactBegin = [](Entity entity, const Contact& contact)
+			{
+				if (hasStarted(entity))
+					entity.Get<T>().OnContactBegin(entity, contact);
+			};
+		if constexpr (HasOnContactEnd<T>)
+			type.ContactEnd = [](Entity entity, const Contact& contact)
+			{
+				if (hasStarted(entity))
+					entity.Get<T>().OnContactEnd(entity, contact);
+			};
 		return type;
 	}
 

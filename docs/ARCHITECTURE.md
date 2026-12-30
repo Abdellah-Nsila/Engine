@@ -18,6 +18,7 @@ Dependencies go one way only. The engine never includes editor or game code.
 | `Renderer/` | What draws with it: the 2D and 3D renderers, cameras, materials, sky, fonts, shader files, images |
 | `Scene/` | Entities, components, scene files, and the renderer for whole scenes |
 | `Assets/` | Loads files in the background and hands out handles |
+| `Physics/` | Moves the entities of a scene, in 3D and in 2D |
 | `ImGui/` | Connects Dear ImGui to the application |
 | `Debug/` | Profiler marks, speed statistics, the debug overlay |
 
@@ -75,6 +76,25 @@ Hazel has a separate class for scripts and writes the code for saving by hand fo
 
 **Nothing disappears from a scene during an update.** Destroyed entities wait until the end, so no loop
 needs special care.
+
+**Physics compares instead of being told.** Before each step it looks at every collider and body, and changes only
+what is different from last time. Components stay plain structs without setters, and everything works: the editor,
+undo, scene files and games all just write values. Looking at 10,000 colliders costs 1.6 ms.
+
+**3D and 2D physics share their logic.** One template finds the bodies, compares and writes back. Jolt and Box2D
+only fill in a small list of functions, so both worlds follow the same rules.
+
+**Drawing shows a place between the last two physics steps.** The transform always holds the real place. Only the
+renderer sees the smooth one, so game code never gets values that physics did not calculate.
+
+**The editor stores undo steps as whole scenes.** Copying 10,000 entities takes 5 ms, and everything can be undone
+without extra code for each action. Playing also uses a copy, so stopping restores everything.
+
+**A component needs no code for the editor.** The inspector draws the fields that `VisitFields` lists, so components
+of a game appear there by themselves.
+
+**The editor is a library with a small program around it.** Tests start all of it without a window, find buttons by
+their names, and click, drag and type like a person.
 
 **A model is a scene.** Importing a .glb gives entities with normal components. There is no second kind of object tree.
 

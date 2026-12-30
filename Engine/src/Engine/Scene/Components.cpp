@@ -51,12 +51,13 @@ namespace Engine
 	{
 		static constexpr std::array names = { "Perspective"sv, "Flat"sv };
 		fields.Visit("View", View, names);
-		fields.Visit(
+		const bool isFlat = View == ViewType::Flat;
+		fields.When(!isFlat).Visit(
 			"FieldOfView", FieldOfView,
 			{ .Min = glm::radians(1.0f), .Max = glm::radians(170.0f), .Step = 0.01f, .IsAngle = true });
-		fields.Visit("NearPlane", NearPlane, { .Min = 0.001f, .Step = 0.005f });
-		fields.Visit("Height", Height, { .Min = 0.01f });
-		fields.Visit("BackgroundColor", BackgroundColor, ColorOptions);
+		fields.When(!isFlat).Visit("NearPlane", NearPlane, { .Min = 0.001f, .Step = 0.005f });
+		fields.When(isFlat).Visit("Height", Height, { .Min = 0.01f });
+		fields.When(isFlat).Visit("BackgroundColor", BackgroundColor, ColorOptions);
 		fields.Visit("IsActive", IsActive);
 	}
 
@@ -97,7 +98,7 @@ namespace Engine
 		fields.Visit("Color", Color, ColorOptions);
 		fields.Visit("Columns", Columns, { .Min = 1.0f });
 		fields.Visit("Rows", Rows, { .Min = 1.0f });
-		fields.Visit("Picture", Picture, Positive);
+		fields.When(Columns * Rows > 1).Visit("Picture", Picture, Positive);
 		fields.Visit("CornerRadius", CornerRadius, { .Min = 0.0f, .Max = 0.5f, .Step = 0.005f });
 		fields.Visit("IsPixelArt", IsPixelArt);
 		fields.Visit("IsFlipped", IsFlipped);
@@ -123,6 +124,7 @@ namespace Engine
 		fields.Visit("GroundColor", Sky.GroundColor, ColorOptions);
 		fields.Visit("SkyPhoto", SkyPhoto, AssetType::Environment);
 		fields.Visit("SkyBrightness", SkyBrightness, { .Min = 0.0f, .Step = 0.01f });
+		fields.Visit("Gravity", Gravity);
 		fields.Visit("Exposure", Exposure, { .Min = 0.0f, .Step = 0.01f });
 		fields.Visit("Bloom", Bloom, Fraction);
 		fields.Visit("ToneMapping", ToneMapping, names);

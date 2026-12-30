@@ -26,6 +26,9 @@
 #include "Engine/Assets/BasicShapes.h"
 #include "Engine/Assets/MaterialFile.h"
 
+#include "Engine/Physics/PhysicsComponents.h"
+#include "Engine/Physics/PhysicsWorld.h"
+
 #include "Engine/RHI/Device.h"
 
 #include "Engine/Renderer/Bounds.h"

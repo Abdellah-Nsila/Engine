@@ -42,3 +42,11 @@
 	path = Engine/vendor/ImGuizmo
 	url = https://github.com/CedricGuillemet/ImGuizmo
 	shallow = true
+[submodule "Engine/vendor/JoltPhysics"]
+	path = Engine/vendor/JoltPhysics
+	url = https://github.com/jrouwe/JoltPhysics.git
+	shallow = true
+[submodule "Engine/vendor/box2d"]
+	path = Engine/vendor/box2d
+	url = https://github.com/erincatto/box2d.git
+	shallow = true

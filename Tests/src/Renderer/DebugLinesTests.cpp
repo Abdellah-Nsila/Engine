@@ -58,3 +58,24 @@ TEST_CASE("Debug lines: circles, spheres and arrows")
 	lines.AddArrow(center, center + axis, { 0.0f, 1.0f, 0.0f });
 	CHECK(lines.GetVertices().size() == 10);
 }
+
+TEST_CASE("Debug lines: capsules")
+{
+	DebugLines lines;
+	const glm::vec3 from = { 1.0f, 0.0f, 0.0f };
+	const glm::vec3 to = { 1.0f, 3.0f, 0.0f };
+	lines.AddCapsule(from, to, 0.5f, glm::vec3(1.0f));
+	const Bounds bounds = GetBounds(lines);
+	CHECK(glm::distance(bounds.Min, { 0.5f, -0.5f, -0.5f }) < 0.001f);
+	CHECK(glm::distance(bounds.Max, { 1.5f, 3.5f, 0.5f }) < 0.001f);
+	for (const DebugLines::Vertex& vertex : lines.GetVertices())
+	{
+		const float height = glm::clamp(vertex.Position.y, from.y, to.y);
+		CHECK(glm::distance(vertex.Position, { 1.0f, height, 0.0f }) == doctest::Approx(0.5f));
+	}
+
+	// Without a length, it is a ball.
+	lines.Clear();
+	lines.AddCapsule(from, from, 0.5f, glm::vec3(1.0f));
+	CHECK(glm::distance(GetBounds(lines).Max, { 1.5f, 0.5f, 0.5f }) < 0.001f);
+}

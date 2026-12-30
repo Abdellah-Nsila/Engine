@@ -1,6 +1,7 @@
 #include "enginepch.h"
 #include "Engine/Scene/ComponentRegistry.h"
 #include "Engine/Core/Log.h"
+#include "Engine/Physics/PhysicsComponents.h"
 #include "Engine/Scene/Components.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/UnknownComponents.h"
@@ -27,6 +28,10 @@ namespace Engine
 		Register<SpotLightComponent>("SpotLight");
 		Register<SpriteComponent>("Sprite");
 		Register<TextComponent>("Text");
+		Register<RigidBodyComponent>("RigidBody");
+		Register<ColliderComponent>("Collider");
+		Register<RigidBody2DComponent>("RigidBody2D");
+		Register<Collider2DComponent>("Collider2D");
 		Register<UnknownComponents>("Unknown"); // Not saved by itself, but copied with its entity
 	}
 

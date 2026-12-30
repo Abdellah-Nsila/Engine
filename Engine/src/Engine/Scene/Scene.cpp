@@ -2,7 +2,10 @@
 #include "Engine/Scene/Scene.h"
 #include "Engine/Core/Log.h"
 #include "Engine/Debug/Profile.h"
+#include "Engine/Physics/PhysicsComponents.h"
+#include "Engine/Physics/PhysicsWorld.h"
 #include "Engine/Scene/Components.h"
+#include "Engine/Scene/MotionComponent.h"
 
 namespace Engine
 {
@@ -86,6 +89,14 @@ namespace Engine
 	{
 		const Entity parent = GetParent();
 		GetTransform().SetMatrix(parent ? InvertPlace(parent.GetWorldTransform()) * transform : transform);
+	}
+
+	glm::mat4 Entity::GetSmoothTransform() const
+	{
+		glm::mat4 matrix = m_Scene->GetSmoothMatrix(m_Number);
+		for (Entity parent = GetParent(); parent; parent = parent.GetParent())
+			matrix = m_Scene->GetSmoothMatrix(parent.m_Number) * matrix;
+		return matrix;
 	}
 
 	Entity Entity::GetParent() const
@@ -352,12 +363,67 @@ namespace Engine
 	{
 		ENGINE_PROFILE_FUNCTION();
 		const Busy busy(*this);
+		m_FixedStep = step;
+		m_TimeSinceFixedUpdate -= step;
+		m_MotionPart = 1.0f; // For programs that never draw between two fixed updates
 		StartComponents();
+		// Searches have to find everything where it is now.
+		if (NeedsPhysics())
+			GetPhysics().ReadScene(step);
+		if (NeedsPhysics2D())
+			GetPhysics2D().ReadScene(step);
 		ForTypes(
 			[&](const ComponentType& type)
 			{
 				if (type.FixedUpdate)
 					type.FixedUpdate(*this, step);
+			});
+		if (NeedsPhysics())
+			GetPhysics().Update(step);
+		if (NeedsPhysics2D())
+			GetPhysics2D().Update(step);
+	}
+
+	// Most scenes need only one of the two worlds, or none.
+	bool Scene::NeedsPhysics() const
+	{
+		return m_Physics || !m_Registry.view<ColliderComponent>().empty() ||
+			   !m_Registry.view<RigidBodyComponent>().empty();
+	}
+
+	bool Scene::NeedsPhysics2D() const
+	{
+		return m_Physics2D || !m_Registry.view<Collider2DComponent>().empty() ||
+			   !m_Registry.view<RigidBody2DComponent>().empty();
+	}
+
+	PhysicsWorld& Scene::GetPhysics()
+	{
+		if (!m_Physics)
+			m_Physics = CreateScope<PhysicsWorld>(*this);
+		return *m_Physics;
+	}
+
+	PhysicsWorld2D& Scene::GetPhysics2D()
+	{
+		if (!m_Physics2D)
+			m_Physics2D = CreateScope<PhysicsWorld2D>(*this);
+		return *m_Physics2D;
+	}
+
+	void Scene::SendContact(entt::entity number, entt::entity other, Contact contact, bool isBegin)
+	{
+		if (!m_Registry.valid(number))
+			return;
+		const Entity entity(number, this);
+		if (m_Registry.valid(other))
+			contact.Other = Entity(other, this);
+		ForTypes(
+			[&](const ComponentType& type)
+			{
+				const auto function = isBegin ? type.ContactBegin : type.ContactEnd;
+				if (function && type.Has(entity))
+					function(entity, contact);
 			});
 	}
 
@@ -365,6 +431,11 @@ namespace Engine
 	{
 		ENGINE_PROFILE_FUNCTION();
 		const Busy busy(*this);
+		if (m_FixedStep > 0.0f)
+		{
+			m_TimeSinceFixedUpdate = std::clamp(m_TimeSinceFixedUpdate + timestep, 0.0f, m_FixedStep);
+			m_MotionPart = m_TimeSinceFixedUpdate / m_FixedStep;
+		}
 		StartComponents();
 		ForTypes(
 			[&](const ComponentType& type)
@@ -372,6 +443,18 @@ namespace Engine
 				if (type.Update)
 					type.Update(*this, timestep);
 			});
+	}
+
+	glm::mat4 Scene::GetSmoothMatrix(entt::entity number) const
+	{
+		const TransformComponent& transform = Read<TransformComponent>(number);
+		const MotionComponent* motion = m_Registry.try_get<MotionComponent>(number);
+		if (!motion || motion->After != transform)
+			return transform.GetMatrix();
+		TransformComponent smooth = transform;
+		smooth.Position = glm::mix(motion->Before.Position, motion->After.Position, m_MotionPart);
+		smooth.Rotation = glm::slerp(motion->Before.Rotation, motion->After.Rotation, m_MotionPart);
+		return smooth.GetMatrix();
 	}
 
 	void Scene::UpdateWorldTransforms()
@@ -388,6 +471,12 @@ namespace Engine
 			if (tree.FirstChild != entt::null)
 				m_TransformStack.push_back(number);
 		}
+		const auto motions = m_Registry.view<MotionComponent>();
+		for (const entt::entity number : motions)
+		{
+			if (m_Registry.get<TreeComponent>(number).Parent == entt::null)
+				m_Registry.get<WorldTransformComponent>(number).Matrix = GetSmoothMatrix(number);
+		}
 		while (!m_TransformStack.empty())
 		{
 			const entt::entity parent = m_TransformStack.back();
@@ -397,7 +486,7 @@ namespace Engine
 			{
 				const auto [tree, transform, world] =
 					m_Registry.get<TreeComponent, TransformComponent, WorldTransformComponent>(child);
-				world.Matrix = matrix * transform.GetMatrix();
+				world.Matrix = matrix * (motions.contains(child) ? GetSmoothMatrix(child) : transform.GetMatrix());
 				if (tree.FirstChild != entt::null)
 					m_TransformStack.push_back(child);
 				child = tree.Next;
@@ -414,7 +503,7 @@ namespace Engine
 			[&](entt::entity number)
 			{
 				const Entity from = source.GetHandle(number);
-				const entt::entity oldParent = source.m_Registry.get<TreeComponent>(number).Parent;
+				const entt::entity oldParent = source.Read<TreeComponent>(number).Parent;
 				while (!parents.empty() && parents.back().first != oldParent)
 					parents.pop_back();
 				const Entity above = parents.empty() ? parent : Entity(parents.back().second, this);
@@ -455,7 +544,7 @@ namespace Engine
 		Scope<Scene> copy = CreateScope<Scene>(Name);
 		copy->Settings = Settings;
 		IdMap ids;
-		for (entt::entity root = m_FirstRoot; root != entt::null; root = m_Registry.get<TreeComponent>(root).Next)
+		for (entt::entity root = m_FirstRoot; root != entt::null; root = Read<TreeComponent>(root).Next)
 			(void)copy->CopyTree(*this, root, {}, true, ids);
 		return copy;
 	}
@@ -472,8 +561,7 @@ namespace Engine
 		const bool hasOneRoot = source.m_FirstRoot == source.m_LastRoot;
 		Entity result = hasOneRoot ? Entity() : CreateEntity(source.Name, parent);
 		IdMap newIds;
-		for (entt::entity root = source.m_FirstRoot; root != entt::null;
-			 root = source.m_Registry.get<TreeComponent>(root).Next)
+		for (entt::entity root = source.m_FirstRoot; root != entt::null; root = source.Read<TreeComponent>(root).Next)
 		{
 			const Entity copy = CopyTree(source, root, hasOneRoot ? parent : result, false, newIds);
 			if (hasOneRoot)

@@ -1,3 +1,4 @@
+#include "Demos/Bricks.h"
 #include "Demos/Lighting.h"
 #include "Demos/Materials.h"
 #include "Demos/Sprites.h"
@@ -46,6 +47,8 @@ static constexpr std::array Demos = {
 	Demo{ "night", [](Application& application) -> Layer& { return StartLighting(application, 0.0f); } },
 	Demo{ "windmills", Start<Windmills> },
 	Demo{ "entities", [](Application& application) -> Layer& { return application.PushLayer<Windmills>(10000); } },
+	Demo{ "bricks", Start<Bricks> },
+	Demo{ "bricks-1000", [](Application& application) -> Layer& { return application.PushLayer<Bricks>(56); } },
 };
 
 // Lets the user choose a demo. The argument "--demo NAME" does the same.

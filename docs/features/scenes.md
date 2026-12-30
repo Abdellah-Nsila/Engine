@@ -63,9 +63,11 @@ A component is a plain struct. The scene calls these functions if they exist:
 | `OnFixedUpdate(Entity, Timestep)` | At a fixed rate. For physics and movement |
 | `OnUpdate(Entity, Timestep)` | Once per frame |
 | `OnDestroy(Entity)` | When the component goes away, if it was started |
+| `OnContactBegin(Entity, const Contact&)`, `OnContactEnd` | When something touches it. See [physics](physics.md) |
 | `VisitFields(FieldVisitor&)` | Lists the values, for scene files and for the editor |
 
-Register your components when the program starts, or scene files cannot contain them.
+Register your components when the program starts, or scene files cannot contain them. If a value has no meaning at
+the moment, `fields.When(IsOn).Visit("Power", Power)` hides it in the editor.
 
 ## Things to know
 

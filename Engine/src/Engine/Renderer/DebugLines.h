@@ -33,6 +33,8 @@ namespace Engine
 			// Around the axis, with any length
 			void AddCircle(const glm::vec3& center, const glm::vec3& axis, float radius, const glm::vec3& color);
 			void AddSphere(const glm::vec3& center, float radius, const glm::vec3& color);
+			// From the center of one round end to the center of the other one
+			void AddCapsule(const glm::vec3& from, const glm::vec3& to, float radius, const glm::vec3& color);
 			// X is red, Y is green and Z is blue.
 			void AddAxes(const glm::mat4& transform, float length = 1.0f);
 

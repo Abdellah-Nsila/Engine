@@ -8,6 +8,7 @@
 #include "Engine/Core/Timer.h"
 #include "Engine/Core/WorkerPool.h"
 #include "Engine/Debug/Profile.h"
+#include "Engine/Physics/PhysicsComponents.h"
 #include "Engine/RHI/Device.h"
 #include "Engine/Renderer/Color.h"
 #include "Engine/Renderer/Environment.h"
@@ -322,8 +323,7 @@ namespace Engine
 						Entity entity = scene->CreateEntity(object.Name, parent);
 						entity.GetTransform() = object.Transform;
 						if (object.Shape != ModelFile::None)
-							entity.Add<MeshComponent>(
-								{ .Mesh = GetPart(MeshFolder, m_File.Shapes[static_cast<size_t>(object.Shape)].Name) });
+							AddShape(entity, static_cast<size_t>(object.Shape));
 						if (object.Camera)
 							entity.Add<CameraComponent>(*object.Camera);
 						if (object.SunLight)
@@ -337,6 +337,35 @@ namespace Engine
 						entities.push_back(entity);
 					}
 					return scene;
+				}
+
+				// A mesh that people see, or only a shape for physics
+				void AddShape(Entity entity, size_t number) const
+				{
+					using ShapeType = ColliderComponent::ShapeType;
+					const AssetHandle mesh = GetPart(MeshFolder, m_File.Shapes[number].Name);
+					const std::string& name = entity.GetName();
+					if (name.starts_with("COL_box_"))
+					{
+						const Bounds bounds = m_Meshes[number] ? m_Meshes[number]->GetBounds() : Bounds();
+						if (!bounds.IsEmpty())
+							entity.Add<ColliderComponent>({ .Center = bounds.GetCenter(), .Size = bounds.GetSize() });
+						return;
+					}
+					const bool isHull = name.starts_with("COL_hull_");
+					if (isHull || name.starts_with("COL_mesh_"))
+					{
+						entity.Add<ColliderComponent>(
+							{ .Shape = isHull ? ShapeType::Hull : ShapeType::Mesh, .Mesh = mesh });
+						return;
+					}
+					if (name.starts_with("COL_"))
+						ENGINE_CORE_WARN(
+							"'{}' in '{}' is visible. The names of shapes for physics start with COL_box_, COL_hull_ "
+							"or "
+							"COL_mesh_.",
+							name, m_Name);
+					entity.Add<MeshComponent>({ .Mesh = mesh });
 				}
 
 				AssetHandle m_Handle;

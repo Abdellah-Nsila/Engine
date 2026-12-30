@@ -102,6 +102,34 @@ namespace Engine
 		AddCircle(center, { 0.0f, 0.0f, 1.0f }, radius, color);
 	}
 
+	void DebugLines::AddCapsule(const glm::vec3& from, const glm::vec3& to, float radius, const glm::vec3& color)
+	{
+		const float length = glm::distance(from, to);
+		if (length < 1.0e-6f)
+			return AddSphere(from, radius, color);
+		constexpr int segments = 16; // Of half a circle
+		const glm::vec3 axis = (to - from) / length;
+		AddCircle(from, axis, radius, color);
+		AddCircle(to, axis, radius, color);
+		for (const glm::vec3& side : GetSides(axis))
+		{
+			AddLine(from + side * radius, to + side * radius, color);
+			AddLine(from - side * radius, to - side * radius, color);
+			for (int i = 0; i < segments; i++)
+			{
+				const auto getOffset = [&](int index)
+				{
+					const float angle = glm::pi<float>() * static_cast<float>(index) / segments;
+					return glm::vec2(std::cos(angle), std::sin(angle)) * radius;
+				};
+				const glm::vec2 a = getOffset(i);
+				const glm::vec2 b = getOffset(i + 1);
+				AddLine(to + side * a.x + axis * a.y, to + side * b.x + axis * b.y, color);
+				AddLine(from + side * a.x - axis * a.y, from + side * b.x - axis * b.y, color);
+			}
+		}
+	}
+
 	void DebugLines::AddAxes(const glm::mat4& transform, float length)
 	{
 		const glm::vec3 center = transform[3];

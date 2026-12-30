@@ -37,6 +37,20 @@ Add a custom property to an object, in Object Properties. The name is the compon
 
 Properties with other names are ignored.
 
+## Shapes for physics
+
+These objects become colliders, and nobody sees them. See [physics](features/physics.md).
+
+| Name | Shape |
+|---|---|
+| `COL_box_...` | A box around the mesh. The fastest one |
+| `COL_hull_...` | The mesh without its holes |
+| `COL_mesh_...` | Every triangle. Only for things that do not fall |
+
+Make them children of the object that they belong to. With the custom property `RigidBody.Mass` on the parent, the
+whole thing falls. `Collider.IsTrigger` = true makes a goal or a coin.
+An empty with the name `SPAWN_...` marks a place, which a game finds with `scene.FindEntity("SPAWN_player")`.
+
 ## Limits
 
 - No skeletons, animations or shape keys yet.

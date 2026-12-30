@@ -3,6 +3,8 @@
 #include "Engine/Assets/MaterialFile.h"
 #include "Engine/Core/FileSystem.h"
 #include "Engine/Core/Timer.h"
+#include "Engine/Physics/PhysicsComponents.h"
+#include "Engine/Physics/PhysicsWorld.h"
 #include "Engine/Renderer/Environment.h"
 #include "Engine/Renderer/Font.h"
 #include "Engine/Renderer/Image.h"
@@ -174,6 +176,52 @@ TEST_CASE_FIXTURE(Tests::GraphicsFixture, "AssetManager: models have parts")
 	CHECK(std::ranges::count(meshes, AssetManager::GetName(wheel)) == 1);
 	const std::vector<std::string> fonts = AssetManager::FindAll(AssetType::Font);
 	CHECK(std::ranges::count(fonts, "engine/fonts/Roboto-Medium.ttf") == 1);
+}
+
+TEST_CASE_FIXTURE(
+	Tests::GraphicsFixture, "AssetManager: objects with the names of colliders are only shapes for physics")
+{
+	using ShapeType = ColliderComponent::ShapeType;
+	const Ref<Scene> model = AssetManager::Load<Scene>(std::string(ENGINE_TEST_DIRECTORY) + "/models/Colliders.glb");
+	REQUIRE(model);
+	const auto getCollider = [&](std::string_view name) -> const ColliderComponent&
+	{
+		const Entity entity = model->FindEntity(name);
+		REQUIRE(entity);
+		CHECK_FALSE(entity.Has<MeshComponent>());
+		REQUIRE(entity.Has<ColliderComponent>());
+		return entity.Get<ColliderComponent>();
+	};
+	// The size is the one of the mesh. The scale of the object stays in its transform.
+	const ColliderComponent& box = getCollider("COL_box_crate");
+	CHECK(box.Shape == ShapeType::Box);
+	CHECK(glm::distance(box.Size, { 1.0f, 1.0f, 1.0f }) < 0.001f);
+	CHECK(glm::distance(box.Center, { 0.0f, 0.5f, 0.0f }) < 0.001f);
+	CHECK(box.Friction == 0.25f); // A custom property
+	CHECK(getCollider("COL_hull_stone").Shape == ShapeType::Hull);
+	CHECK(getCollider("COL_mesh_ramp").Shape == ShapeType::Mesh);
+	CHECK(getCollider("COL_box_goal").IsTrigger);
+	CHECK(model->FindEntity("Crate").Has<MeshComponent>());
+	CHECK(model->FindEntity("Crate").Get<RigidBodyComponent>().Mass == 12.0f);
+	REQUIRE(model->FindEntity("SPAWN_player"));
+
+	// A game can use the model without doing anything else.
+	Scene level;
+	level.Instantiate(*model);
+	level.CreateEntity("Ground").Add<ColliderComponent>(
+		{ .Center = { 0.0f, -0.5f, 0.0f }, .Size = { 40.0f, 1.0f, 40.0f } });
+	for (int i = 0; i < 240; i++)
+		level.FixedUpdate(1.0f / 120.0f);
+	CHECK(level.FindEntity("Crate").GetTransform().Position.y == doctest::Approx(0.0f).epsilon(0.02));
+	const auto getHeight = [&](float x, float z)
+	{
+		const auto hit = level.GetPhysics().CastRay({ { x, 5.0f, z }, { 0.0f, -1.0f, 0.0f } }, 10.0f);
+		return hit ? hit->Position.y : -1.0f;
+	};
+	CHECK(getHeight(5.0f, 0.0f) == doctest::Approx(1.0f).epsilon(0.03)); // The top of the pyramid
+	CHECK(getHeight(5.5f, 0.0f) == doctest::Approx(0.5f).epsilon(0.03));
+	CHECK(getHeight(-5.0f, -1.0f) == doctest::Approx(0.75f).epsilon(0.01)); // The ramp goes up along +Y of Blender.
+	CHECK(getHeight(-5.0f, 1.0f) == doctest::Approx(0.25f).epsilon(0.01));
 }
 
 TEST_CASE_FIXTURE(Tests::GraphicsFixture, "AssetManager: material files")

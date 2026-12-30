@@ -5,11 +5,13 @@
 
 #include <concepts>
 #include <cstddef>
+#include <cstdint>
 #include <limits>
 #include <span>
 #include <string>
 #include <string_view>
 #include <type_traits>
+#include <utility>
 #include <vector>
 
 #include <glm/gtc/quaternion.hpp>
@@ -50,41 +52,79 @@ namespace Engine
 	class FieldVisitor
 	{
 		public:
+			FieldVisitor() = default;
 			virtual ~FieldVisitor() = default;
 
-			void Visit(std::string_view name, bool& value) { OnBool(name, value); }
+			// The next value has no meaning at the moment if this is false, so the editor does not show
+			// it. Files contain it anyway.
+			//
+			//   fields.When(Shape == ShapeType::Box).Visit("Size", Size);
+			FieldVisitor& When(bool isUsed)
+			{
+				m_IsHidden = m_HidesUnused && !isUsed;
+				return *this;
+			}
+
+			void Visit(std::string_view name, bool& value)
+			{
+				if (IsShown())
+					OnBool(name, value);
+			}
 			void Visit(std::string_view name, int& value, const FieldOptions& options = {})
 			{
-				OnInt(name, value, options);
+				if (IsShown())
+					OnInt(name, value, options);
 			}
 			void Visit(std::string_view name, float& value, const FieldOptions& options = {})
 			{
-				OnFloats(name, { &value, 1 }, options);
+				if (IsShown())
+					OnFloats(name, { &value, 1 }, options);
 			}
 			void Visit(std::string_view name, glm::vec2& value, const FieldOptions& options = {})
 			{
-				OnFloats(name, { &value.x, 2 }, options);
+				if (IsShown())
+					OnFloats(name, { &value.x, 2 }, options);
 			}
 			void Visit(std::string_view name, glm::vec3& value, const FieldOptions& options = {})
 			{
-				OnFloats(name, { &value.x, 3 }, options);
+				if (IsShown())
+					OnFloats(name, { &value.x, 3 }, options);
 			}
 			void Visit(std::string_view name, glm::vec4& value, const FieldOptions& options = {})
 			{
-				OnFloats(name, { &value.x, 4 }, options);
+				if (IsShown())
+					OnFloats(name, { &value.x, 4 }, options);
 			}
-			void Visit(std::string_view name, glm::quat& value) { OnRotation(name, value); }
-			void Visit(std::string_view name, std::string& value) { OnText(name, value); }
+			void Visit(std::string_view name, glm::quat& value)
+			{
+				if (IsShown())
+					OnRotation(name, value);
+			}
+			void Visit(std::string_view name, std::string& value)
+			{
+				if (IsShown())
+					OnText(name, value);
+			}
 			// The id of another entity in the same scene. Scene::FindEntity finds it.
-			void Visit(std::string_view name, UUID& entity) { OnEntity(name, entity); }
+			void Visit(std::string_view name, UUID& entity)
+			{
+				if (IsShown())
+					OnEntity(name, entity);
+			}
 			// The editor offers only assets of this type.
-			void Visit(std::string_view name, AssetHandle& value, AssetType type) { OnAsset(name, value, type); }
+			void Visit(std::string_view name, AssetHandle& value, AssetType type)
+			{
+				if (IsShown())
+					OnAsset(name, value, type);
+			}
 
 			// A choice. The names are in the order of the values, which count up from 0.
 			template <typename T>
 				requires std::is_enum_v<T>
 			void Visit(std::string_view name, T& value, std::span<const std::string_view> names)
 			{
+				if (!IsShown())
+					return;
 				int number = static_cast<int>(value);
 				OnChoice(name, number, names);
 				value = static_cast<T>(number);
@@ -94,6 +134,8 @@ namespace Engine
 			template <typename T, typename... Options>
 			void Visit(std::string_view name, std::vector<T>& values, const Options&... options)
 			{
+				if (!IsShown())
+					return;
 				values.resize(OnListBegin(name, values.size()));
 				for (T& value : values)
 					Visit(std::string_view(), value, options...);
@@ -101,6 +143,13 @@ namespace Engine
 			}
 
 		protected:
+			enum class UnusedValues : uint8_t
+			{
+				Shown,
+				Hidden
+			};
+			explicit FieldVisitor(UnusedValues unused) : m_HidesUnused(unused == UnusedValues::Hidden) {}
+
 			// Visitors override what they need. Values in a list have no name.
 			virtual void OnBool(std::string_view /*name*/, bool& /*value*/) {}
 			virtual void OnInt(std::string_view /*name*/, int& /*value*/, const FieldOptions& /*options*/) {}
@@ -119,6 +168,12 @@ namespace Engine
 			// Returns the new length of the list.
 			virtual size_t OnListBegin(std::string_view /*name*/, size_t count) { return count; }
 			virtual void OnListEnd() {}
+
+		private:
+			[[nodiscard]] bool IsShown() { return !std::exchange(m_IsHidden, false); }
+
+			bool m_HidesUnused = false;
+			bool m_IsHidden = false; // The next value
 	};
 
 	template <typename T>

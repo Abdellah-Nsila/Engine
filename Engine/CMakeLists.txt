@@ -21,6 +21,8 @@ target_link_libraries(Engine
 		glfw
 		Glad
 		Stb
+		Jolt
+		box2d::box2d
 		fastgltf::fastgltf
 		fastgltf::simdjson
 		yaml-cpp::yaml-cpp

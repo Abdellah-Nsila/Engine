@@ -121,6 +121,7 @@ namespace Editor
 			bool m_ShowsGameCamera = true;
 			bool m_HasGizmo = false; // It is visible in this frame.
 			bool m_IsGizmoUsed = false;
+			bool m_IsArrowDragged = false; // And not one of the squares between the arrows
 			glm::mat4 m_DragStart = glm::mat4(1.0f); // The place of the arrows when the drag began
 			std::vector<DraggedEntity> m_Dragged;
 			bool m_IsClicking = false;

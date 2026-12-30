@@ -97,6 +97,20 @@ namespace
 		return middle;
 	}
 
+	// How much of a line in the window has the color of an arrow that is being used
+	float GetOrangePart(const Image& picture, const glm::vec2& from, const glm::vec2& to)
+	{
+		constexpr int count = 20;
+		int found = 0;
+		for (int i = 0; i < count; i++)
+		{
+			const glm::vec2 point = glm::mix(from, to, static_cast<float>(i) / static_cast<float>(count - 1));
+			const auto pixel = picture.GetPixel(static_cast<uint32_t>(point.x), static_cast<uint32_t>(point.y));
+			found += pixel[0] > pixel[1] + 40 && pixel[1] > pixel[2] + 20 ? 1 : 0;
+		}
+		return static_cast<float>(found) / static_cast<float>(count);
+	}
+
 	// A flat scene with a sprite in the middle
 	Entity AddSprite(EditorDriver& driver)
 	{
@@ -286,6 +300,33 @@ TEST_CASE("Editor: the size follows the mouse")
 	CHECK(getHeight() == 1.0f);
 }
 
+TEST_CASE("Editor: the arrow stays visible while it is dragged")
+{
+	const LogCheck log;
+	EditorDriver driver;
+	Document& document = driver.GetDocument();
+	const glm::vec3 up(0.0f, 1.0f, 0.0f);
+	const glm::vec3 start = driver.Add("Box").GetTransform().Position;
+	for (const ImGuiKey tool : { ImGuiKey_W, ImGuiKey_R })
+	{
+		CAPTURE(ImGui::GetKeyName(tool));
+		driver.Press(tool);
+		driver.MoveMouse(driver.GetScreenPoint(start + up * 0.55f));
+		driver.RunFrames(1);
+		driver.SetMouseButton(MouseButton::Left, true);
+		driver.MoveMouse(driver.GetScreenPoint(start + up * 0.75f));
+		driver.MoveMouse(driver.GetScreenPoint(start + up * 0.95f));
+		const glm::vec3 place = document.GetSelected().GetTransform().Position;
+		const Image picture = driver.TakePicture();
+		CHECK(
+			GetOrangePart(picture, driver.GetScreenPoint(place + up * 0.2f), driver.GetScreenPoint(place + up * 0.5f)) >
+			0.8f);
+		driver.SetMouseButton(MouseButton::Left, false);
+		driver.RunFrames(2);
+		driver.Press(ImGuiMod_Ctrl | ImGuiKey_Z);
+	}
+}
+
 TEST_CASE("Editor: something mirrored can be turned and scaled")
 {
 	const LogCheck log;
@@ -415,6 +456,29 @@ TEST_CASE("Editor: flies through the scene without using shortcuts")
 	driver.RunSeconds(0.6f);
 	CHECK(glm::length(camera.GetView().Position) < glm::length(far));
 	CHECK_FALSE(driver.GetDocument().GetSelection().empty()); // Looking around does not select.
+}
+
+TEST_CASE("Editor: the middle moves and scales a sprite in both directions")
+{
+	const LogCheck log;
+	EditorDriver driver;
+	Document& document = driver.GetDocument();
+	AddSprite(driver).GetTransform().Position.z = 0.5f; // Decides what is in front.
+	document.Commit("Move it to the front");
+	const glm::vec2 middle = driver.GetScreenPoint({});
+	const auto get = [&]() -> const TransformComponent& { return document.GetSelected().GetTransform(); };
+
+	driver.Drag(middle, driver.GetScreenPoint({ -1.5f, 1.0f, 0.0f }));
+	CHECK(glm::distance(get().Position, glm::vec3(-1.5f, 1.0f, 0.5f)) < 0.05f);
+	CHECK(get().Position.z == 0.5f);
+	driver.Press(ImGuiMod_Ctrl | ImGuiKey_Z);
+
+	driver.Press(ImGuiKey_R);
+	driver.Drag(middle, middle + glm::vec2(100.0f, 0.0f));
+	CHECK(get().Scale.x > 1.5f);
+	CHECK(get().Scale.y == doctest::Approx(get().Scale.x));
+	CHECK(get().Scale.z == 1.0f);
+	CHECK(get().Position == glm::vec3(0.0f, 0.0f, 0.5f));
 }
 
 TEST_CASE("Editor: works with flat scenes")

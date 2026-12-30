@@ -11,7 +11,8 @@
 ## First steps
 
 1. **+** in the *Scene* panel adds something, such as a box. It appears in the middle of the view.
-2. Drag the arrows in the view to move it, or change the numbers in the *Inspector*.
+2. Drag the arrows in the view to move it, or the point in the middle to move it freely. You can also change
+   the numbers in the *Inspector*.
 3. *Add a component* in the inspector gives it more abilities, including those of your game.
 4. **Ctrl+S** saves. **F5** starts the game inside of the view, and F5 again stops it. Everything that
    happened while it was running is undone.

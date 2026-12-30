@@ -12,6 +12,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <span>
 
 using namespace Engine;
 
@@ -48,11 +49,22 @@ namespace Editor
 			switch (tool)
 			{
 				case Tool::Rotate: return isFlat ? ImGuizmo::ROTATE_Z : ImGuizmo::ROTATE;
-				case Tool::Scale: return isFlat ? ImGuizmo::SCALE_X | ImGuizmo::SCALE_Y : ImGuizmo::SCALE;
+				case Tool::Scale: return ImGuizmo::SCALE;
 				case Tool::Move:
 				case Tool::Select: break;
 			}
-			return isFlat ? ImGuizmo::TRANSLATE_X | ImGuizmo::TRANSLATE_Y : ImGuizmo::TRANSLATE;
+			return ImGuizmo::TRANSLATE;
+		}
+
+		// The mouse is over one of the arrows, or over the middle where they meet.
+		bool IsOverArrow(Tool tool)
+		{
+			static constexpr std::array moving = { ImGuizmo::TRANSLATE_X, ImGuizmo::TRANSLATE_Y,
+												   ImGuizmo::TRANSLATE_Z };
+			static constexpr std::array scaling = { ImGuizmo::SCALE_X, ImGuizmo::SCALE_Y, ImGuizmo::SCALE_Z };
+			return std::ranges::any_of(
+				tool == Tool::Scale ? scaling : moving,
+				[](ImGuizmo::OPERATION arrow) { return ImGuizmo::IsOver(arrow); });
 		}
 
 		// The place in the world, but without the scale of the entity itself. That can be zero or
@@ -429,6 +441,13 @@ namespace Editor
 		const bool snaps = m_Settings.Snaps != ImGui::GetIO().KeyCtrl; // Ctrl does the opposite.
 		const glm::mat4 before = gizmo;
 		const bool isDragging = ImGuizmo::IsUsing();
+		// The mask hides arrows: flat scenes have only two. While somebody drags, it is the other way
+		// round in ImGuizmo. It shows the arrow only with the mask, and the squares only without it.
+		if (!isDragging)
+			m_IsArrowDragged = IsOverArrow(m_Tool);
+		const bool showsArrow = isDragging && m_IsArrowDragged;
+		const bool hidesDepth = !isDragging && m_Camera.IsFlat && m_Tool != Tool::Rotate;
+		ImGuizmo::SetAxisMask(showsArrow, showsArrow, showsArrow || hidesDepth);
 		const bool hasMoved = ImGuizmo::Manipulate(
 			glm::value_ptr(view), glm::value_ptr(projection), GetOperation(m_Tool, m_Camera.IsFlat),
 			m_IsLocal ? ImGuizmo::LOCAL : ImGuizmo::WORLD, glm::value_ptr(gizmo), nullptr,
@@ -459,6 +478,11 @@ namespace Editor
 		const glm::mat4 change = m_Tool == Tool::Move
 									 ? glm::translate(glm::mat4(1.0f), glm::vec3(gizmo[3] - m_DragStart[3]))
 									 : gizmo * glm::inverse(m_DragStart);
+		// ImGuizmo divides by the distance between the mouse and the middle. If that is zero, wait for
+		// the next movement, or the scene would lose the place of these things.
+		const std::span numbers(glm::value_ptr(change), 16);
+		if (!std::ranges::all_of(numbers, [](float number) { return std::isfinite(number); }))
+			return false;
 		bool hasChanged = false;
 		for (const DraggedEntity& dragged : m_Dragged)
 		{

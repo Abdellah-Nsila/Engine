@@ -6,6 +6,13 @@ target_include_directories(CarBallParts PUBLIC src)
 target_link_libraries(CarBallParts PUBLIC Engine::Engine)
 engine_target_options(CarBallParts)
 
+engine_add_app(CarBall src/CarBallApp.cpp)
+target_link_libraries(CarBall PRIVATE CarBallParts)
+engine_test_app(CarBall "menu" --page settings)
+engine_test_app(CarBall "match" --play match --team-size 3 --autopilot --skip 4)
+engine_test_app(CarBall "split screen" --play split --autopilot --skip 4)
+engine_test_app(CarBall "practice" --play practice)
+
 if(ENGINE_BUILD_TESTS)
 	file(GLOB_RECURSE CARBALL_TEST_SOURCES CONFIGURE_DEPENDS tests/*.cpp tests/*.h)
 	add_executable(CarBallTests ${CARBALL_TEST_SOURCES}

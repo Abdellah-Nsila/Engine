@@ -68,6 +68,9 @@ namespace Engine
 			static AssetHandle Add(std::string_view name, Ref<T> object);
 
 			[[nodiscard]] static AssetState GetState(AssetHandle handle);
+			// Another number means that the asset has changed: it is ready, its file was loaded again, or
+			// a material got one of its images. 0 means that it was never there.
+			[[nodiscard]] static uint32_t GetVersion(AssetHandle handle);
 			// True while any file is loading, for example for a loading screen.
 			[[nodiscard]] static bool IsLoading();
 			static void WaitForAll();

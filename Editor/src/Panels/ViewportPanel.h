@@ -70,6 +70,14 @@ namespace Editor
 					ImVec2 Position;
 			};
 
+			// Something that follows the mouse, as it was when the drag began
+			struct DraggedEntity
+			{
+					Engine::UUID Id;
+					glm::mat4 Place; // In the world, but without its own scale
+					glm::vec3 Scale;
+			};
+
 			void ShowNewScene();
 			void CreateTarget(Engine::Ref<Engine::Framebuffer>& target, const ImVec2& size, const char* name) const;
 			void DrawTools();
@@ -77,6 +85,9 @@ namespace Editor
 			void DrawViewOptions(float leftEnd);
 			void HandleClick();
 			void DrawGizmo();
+			void StartDrag(const glm::mat4& gizmo);
+			// Moves what is dragged to the new place of the arrows. False if nothing has changed.
+			bool ContinueDrag(const glm::mat4& gizmo);
 			void DrawSceneIcons();
 			void DrawSelection();
 			void DrawSelectionBox(Engine::Entity entity, bool isMain);
@@ -110,6 +121,8 @@ namespace Editor
 			bool m_ShowsGameCamera = true;
 			bool m_HasGizmo = false; // It is visible in this frame.
 			bool m_IsGizmoUsed = false;
+			glm::mat4 m_DragStart = glm::mat4(1.0f); // The place of the arrows when the drag began
+			std::vector<DraggedEntity> m_Dragged;
 			bool m_IsClicking = false;
 
 			// Of the current frame

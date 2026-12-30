@@ -344,7 +344,13 @@ namespace Editor
 			return;
 		m_Clipboard.clear();
 		for (const Entity entity : entities)
-			m_Clipboard.push_back(GetScene().Extract(entity));
+		{
+			const Entity parent = entity.GetParent();
+			m_Clipboard.push_back(
+				{ .Content = GetScene().Extract(entity),
+				  .Parent = parent ? parent.GetId() : UUID::Null(),
+				  .ParentPlace = parent ? parent.GetWorldTransform() : glm::mat4(1.0f) });
+		}
 	}
 
 	void Document::Paste()
@@ -355,8 +361,15 @@ namespace Editor
 		const Entity selected = GetSelected();
 		const Entity parent = selected ? selected.GetParent() : Entity();
 		std::vector<Entity> entities;
-		for (const Snapshot& copy : m_Clipboard)
-			entities.push_back(GetScene().Instantiate(*copy, parent));
+		const UUID parentId = parent ? parent.GetId() : UUID::Null();
+		for (const CopiedEntity& copy : m_Clipboard)
+		{
+			Entity entity = GetScene().Instantiate(*copy.Content, parent);
+			// Below another parent, the same values would be another place in the world.
+			if (copy.Parent != parentId)
+				entity.SetWorldTransform(copy.ParentPlace * entity.GetTransform().GetMatrix());
+			entities.push_back(entity);
+		}
 		ClearSelection();
 		for (const Entity entity : entities)
 			AddToSelection(entity);

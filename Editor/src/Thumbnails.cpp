@@ -18,8 +18,12 @@ namespace Editor
 
 	Thumbnails::~Thumbnails() = default;
 
-	Ref<Texture> Thumbnails::Get(const std::string& assetName, int64_t version)
+	Ref<Texture> Thumbnails::Get(const std::string& assetName, int64_t fileTime)
 	{
+		// Images come directly from the file. Everything else comes from the asset manager, which
+		// notices a changed file later than the panels do.
+		const bool isImage = AssetManager::GetType(assetName) == AssetType::Texture;
+		const int64_t version = isImage ? fileTime : AssetManager::GetVersion(AssetManager::GetHandle(assetName));
 		const auto [item, isNew] = m_Items.try_emplace(assetName);
 		if (isNew || item->second.Version != version)
 		{
@@ -108,7 +112,7 @@ namespace Editor
 			{
 				const Ref<Scene> model = AssetManager::Get<Scene>(asset);
 				if (!model)
-					return false;
+					return AssetManager::GetState(asset) == AssetState::Failed; // It has no picture then.
 				shown = scene.Instantiate(*model);
 				// The lamps and cameras of the model would change the picture.
 				scene.Each<PointLightComponent>([](Entity entity, PointLightComponent&)
@@ -138,7 +142,7 @@ namespace Editor
 			{ .Format = TextureFormat::RGBA8, .Width = Size, .Height = Size, .MipLevels = 1, .Name = assetName });
 		const Ref<Framebuffer> target = device.CreateFramebuffer({ .Colors = { { picture } }, .Name = "Thumbnail" });
 		m_Renderer.Render(scene, camera, target.get());
-		m_Items[assetName].Picture = picture;
+		m_Items[assetName] = { .Picture = picture, .Version = AssetManager::GetVersion(asset) };
 		return true;
 	}
 

@@ -113,6 +113,17 @@ namespace Editor
 		std::filesystem::remove(GetProtectedName(), error);
 	}
 
+	void EditorLayer::KeepDamagedWork()
+	{
+		std::error_code error;
+		std::filesystem::path kept = m_Folder / "Damaged.scene";
+		for (int i = 2; std::filesystem::exists(kept, error); i++)
+			kept = m_Folder / std::format("Damaged {}.scene", i);
+		std::filesystem::rename(GetProtectedFile(), kept, error);
+		m_HasOldWork = static_cast<bool>(error); // Then it stays where it is, and nothing replaces it.
+		ENGINE_ERROR("The scene cannot be restored. Its file is '{}'.", (error ? GetProtectedFile() : kept).string());
+	}
+
 	// ---- Every frame --------------------------------------------------------------------------
 
 	void EditorLayer::OnFixedUpdate(Timestep step)
@@ -165,6 +176,9 @@ namespace Editor
 		Windows::DrawAbout(m_LargeLogo, m_ShowsAbout);
 		DrawDialogs();
 		HandleShortcuts();
+		// The game may have locked the mouse, and it can stop in many ways, such as by saving the scene.
+		if (std::exchange(m_WasPlaying, m_Document.IsPlaying()) && !m_Document.IsPlaying())
+			Input::SetCursorMode(CursorMode::Normal);
 
 		// Everything that followed the mouse until now becomes one step for undo.
 		const bool isUserBusy = ImGui::IsAnyItemActive() || m_Viewport.IsBusy();
@@ -544,11 +558,18 @@ namespace Editor
 			ShowSaveDialog();
 			return;
 		}
-		if (!m_Document.Save())
+		FinishSaving(m_Document.Save());
+	}
+
+	void EditorLayer::FinishSaving(bool isSaved)
+	{
+		// If it did not work, the next time somebody saves must not close the window.
+		const std::function<void()> next = std::exchange(m_AfterSaving, nullptr);
+		if (!isSaved)
 			return;
 		ForgetProtectedWork();
-		if (m_AfterSaving)
-			std::exchange(m_AfterSaving, nullptr)();
+		if (next)
+			next();
 	}
 
 	void EditorLayer::AddEntity(const EntityTemplate& entityTemplate, Entity parent)
@@ -582,7 +603,6 @@ namespace Editor
 		if (m_Document.IsPlaying())
 		{
 			m_Document.Stop();
-			Input::SetCursorMode(CursorMode::Normal);
 			return;
 		}
 		m_Document.FinishChange();
@@ -685,6 +705,9 @@ namespace Editor
 	{
 		if (const char* dialog = std::exchange(m_NextDialog, nullptr))
 		{
+			// Nobody can play while there is a question, and the mouse has to be free to answer it.
+			if (m_Document.GetPlayState() == PlayState::Playing)
+				SetPaused(true);
 			ImGui::OpenPopup(dialog);
 			if (dialog == OpenDialog)
 			{
@@ -714,14 +737,15 @@ namespace Editor
 		{
 			ImGui::TextUnformatted("The editor was closed without saving the scene.");
 			const Widgets::DialogResult result = Widgets::EndDialog("Restore", true, "Delete it", false);
+			m_HasOldWork = result == Widgets::DialogResult::None;
 			if (result == Widgets::DialogResult::Yes)
 			{
 				const std::string name = FileSystem::ReadText(GetProtectedName()).value_or("");
-				m_Document.Restore(GetProtectedFile(), name);
+				if (!m_Document.Restore(GetProtectedFile(), name))
+					KeepDamagedWork();
 			}
 			if (result == Widgets::DialogResult::No)
 				ForgetProtectedWork();
-			m_HasOldWork = result == Widgets::DialogResult::None;
 		}
 	}
 
@@ -821,12 +845,12 @@ namespace Editor
 		const Widgets::DialogResult result = Widgets::EndDialog(exists ? "Replace" : "Save", isGood);
 		if (result == Widgets::DialogResult::Cancel)
 			m_AfterSaving = nullptr;
-		if (result != Widgets::DialogResult::Yes || !m_Document.SaveAs(file))
+		if (result != Widgets::DialogResult::Yes)
 			return;
-		m_Settings.AddRecentScene(file);
-		ForgetProtectedWork();
-		if (m_AfterSaving)
-			std::exchange(m_AfterSaving, nullptr)();
+		const bool isSaved = m_Document.SaveAs(file);
+		if (isSaved)
+			m_Settings.AddRecentScene(file);
+		FinishSaving(isSaved);
 	}
 
 }

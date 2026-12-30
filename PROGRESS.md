@@ -6,10 +6,11 @@ Read [CLAUDE.md](CLAUDE.md) first, then this file, then [context.md](context.md)
 
 Everything happens on the branch `develop` (see "What the owner asked for" below).
 
-Milestones 0 to 6 are done and tagged. The editor and physics are written, tested and committed. The order of the rest:
+Milestones 0 to 6 are done and tagged. The editor and physics are written, tested, reviewed and committed. The order of the rest:
 
-1. **Editor, last steps**: a sample scene with a picture for the docs, a code review, all presets, then the tag `m7-done`.
-2. **Sound** with miniaudio (next), then particles, and drawing the UI of games.
+1. **Editor, last steps**: all presets, then the tag `m7-done`. The code review is done: ten findings, nine of them real
+   and fixed with a test each. The tenth was none, because Jolt never lets triggers sleep.
+2. **Sound** with miniaudio (started, see `Engine/src/Engine/Audio/`), then particles, and drawing the UI of games.
 3. The game CarBall, then the 2D action game.
 4. Test everything again, measure, clean up, update the docs.
 

@@ -72,6 +72,8 @@ namespace Editor
 
 			void NewScene(bool isFlat);
 			void Save();
+			// Goes on with what waited for it, such as closing the window.
+			void FinishSaving(bool isSaved);
 			void ShowSaveDialog();
 			void TogglePlay();
 			void SetPaused(bool isPaused);
@@ -82,6 +84,8 @@ namespace Editor
 			// Work that is not saved goes to a file from time to time, in case the program crashes.
 			void ProtectWork();
 			void ForgetProtectedWork();
+			// Somebody may still be able to repair the file by hand.
+			void KeepDamagedWork();
 			[[nodiscard]] std::filesystem::path GetProtectedFile() const { return m_Folder / "Unsaved.scene"; }
 			[[nodiscard]] std::filesystem::path GetProtectedName() const { return m_Folder / "Unsaved.txt"; }
 
@@ -110,6 +114,7 @@ namespace Editor
 			bool m_ShowsAssetsFirst = false; // In front of the log, which has the same place
 			std::string m_Title;
 			Engine::CursorMode m_GameCursor = Engine::CursorMode::Normal; // While the game is paused
+			bool m_WasPlaying = false; // In the last frame
 
 			// Dialogs. The name is the one that opens in the next frame.
 			const char* m_NextDialog = nullptr;

@@ -274,7 +274,6 @@ namespace Editor
 		if (m_Fields.TakeChange().empty())
 			return;
 		m_Document.ChangeMaterial(asset, values);
-		m_Thumbnails.Refresh(AssetManager::GetName(asset));
 	}
 
 }

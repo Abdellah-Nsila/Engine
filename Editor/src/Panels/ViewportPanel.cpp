@@ -55,6 +55,16 @@ namespace Editor
 			return isFlat ? ImGuizmo::TRANSLATE_X | ImGuizmo::TRANSLATE_Y : ImGuizmo::TRANSLATE;
 		}
 
+		// The place in the world, but without the scale of the entity itself. That can be zero or
+		// negative, and then a matrix does not tell where the entity points.
+		glm::mat4 GetUnscaledPlace(Entity entity)
+		{
+			TransformComponent transform = entity.GetTransform();
+			transform.Scale = glm::vec3(1.0f);
+			const Entity parent = entity.GetParent();
+			return parent ? parent.GetWorldTransform() * transform.GetMatrix() : transform.GetMatrix();
+		}
+
 		// Buttons on top of the picture
 		void BeginOverlay(const char* name, const ImVec2& position)
 		{
@@ -388,12 +398,11 @@ namespace Editor
 			m_IsGizmoUsed = false;
 			return;
 		}
-		// Without scale, because something flat has no direction in one axis.
+		// The arrows always have the same size.
 		TransformComponent place;
-		place.SetMatrix(selected.GetWorldTransform());
+		place.SetMatrix(GetUnscaledPlace(selected));
 		place.Scale = glm::vec3(1.0f);
-		const glm::mat4 before = place.GetMatrix();
-		glm::mat4 after = before;
+		glm::mat4 gizmo = place.GetMatrix();
 
 		// The arrows only need a normal projection, not the one of the renderer.
 		const float aspect = m_Size.x / m_Size.y;
@@ -405,7 +414,7 @@ namespace Editor
 			const float height = flat.Height * 0.5f;
 			view = glm::translate(glm::mat4(1.0f), glm::vec3(-flat.Position, -500.0f));
 			projection = glm::ortho(-height * aspect, height * aspect, -height, height, 0.1f, 1000.0f);
-			after[3].z = 0.0f;
+			gizmo[3].z = 0.0f;
 		}
 
 		ImGuizmo::SetDrawlist();
@@ -418,37 +427,70 @@ namespace Editor
 			: m_Tool == Tool::Rotate ? m_Settings.RotateStep
 									 : m_Settings.ScaleStep);
 		const bool snaps = m_Settings.Snaps != ImGui::GetIO().KeyCtrl; // Ctrl does the opposite.
-		const glm::mat4 start = after;
-		if (ImGuizmo::Manipulate(
-				glm::value_ptr(view), glm::value_ptr(projection), GetOperation(m_Tool, m_Camera.IsFlat),
-				m_IsLocal ? ImGuizmo::LOCAL : ImGuizmo::WORLD, glm::value_ptr(after), nullptr,
-				snaps ? glm::value_ptr(steps) : nullptr))
+		const glm::mat4 before = gizmo;
+		const bool isDragging = ImGuizmo::IsUsing();
+		const bool hasMoved = ImGuizmo::Manipulate(
+			glm::value_ptr(view), glm::value_ptr(projection), GetOperation(m_Tool, m_Camera.IsFlat),
+			m_IsLocal ? ImGuizmo::LOCAL : ImGuizmo::WORLD, glm::value_ptr(gizmo), nullptr,
+			snaps ? glm::value_ptr(steps) : nullptr);
+		if (!isDragging && ImGuizmo::IsUsing())
+			StartDrag(before);
+		else if (isDragging && hasMoved && ContinueDrag(gizmo))
 		{
-			const glm::mat4 change = after * glm::inverse(start);
-			const std::vector<Entity> entities = m_Document.GetSelectedRoots();
-			for (Entity entity : entities)
-			{
-				// Each tool changes only its own values. The others keep every digit.
-				const TransformComponent old = entity.GetTransform();
-				entity.SetWorldTransform(change * entity.GetWorldTransform());
-				TransformComponent& transform = entity.GetTransform();
-				if (m_Tool != Tool::Rotate)
-					transform.Rotation = old.Rotation;
-				if (m_Tool != Tool::Scale)
-					transform.Scale = old.Scale;
-				if (m_Tool != Tool::Move && entities.size() == 1)
-					transform.Position = old.Position;
-				if (m_Camera.IsFlat)
-				{
-					transform.Position.z = old.Position.z;
-					transform.Scale.z = old.Scale.z;
-				}
-			}
 			const char* action = m_Tool == Tool::Move ? "Move " : m_Tool == Tool::Rotate ? "Rotate " : "Scale ";
 			m_Document.Change(action + (m_Document.GetSelection().size() == 1 ? selected.GetName() : "entities"));
 		}
 		// Letting go of an arrow is not a click on what is behind it.
 		m_IsGizmoUsed = ImGuizmo::IsUsing() || (m_IsGizmoUsed && !ImGui::IsMouseReleased(ImGuiMouseButton_Left));
+	}
+
+	void ViewportPanel::StartDrag(const glm::mat4& gizmo)
+	{
+		m_DragStart = gizmo;
+		m_Dragged.clear();
+		for (const Entity entity : m_Document.GetSelectedRoots())
+			m_Dragged.push_back(
+				{ .Id = entity.GetId(), .Place = GetUnscaledPlace(entity), .Scale = entity.GetTransform().Scale });
+	}
+
+	bool ViewportPanel::ContinueDrag(const glm::mat4& gizmo)
+	{
+		// Always the whole way since the start. The sum of many small steps would not be exact.
+		const glm::mat4 change = m_Tool == Tool::Move
+									 ? glm::translate(glm::mat4(1.0f), glm::vec3(gizmo[3] - m_DragStart[3]))
+									 : gizmo * glm::inverse(m_DragStart);
+		bool hasChanged = false;
+		for (const DraggedEntity& dragged : m_Dragged)
+		{
+			Entity entity = m_Document.GetScene().FindEntity(dragged.Id);
+			if (!entity)
+				continue; // The game has destroyed it.
+			TransformComponent& transform = entity.GetTransform();
+			const TransformComponent old = transform;
+			entity.SetWorldTransform(change * dragged.Place);
+			const TransformComponent moved = std::exchange(transform, old);
+
+			// Each tool changes only its own values. The others keep every digit.
+			if (m_Tool == Tool::Move || m_Dragged.size() > 1)
+				transform.Position = moved.Position;
+			if (m_Tool == Tool::Rotate)
+				transform.Rotation = moved.Rotation;
+			if (m_Tool == Tool::Scale)
+			{
+				for (int i = 0; i < 3; i++)
+				{
+					const bool isSame = std::abs(moved.Scale[i] - 1.0f) < 1.0e-5f;
+					transform.Scale[i] = isSame ? dragged.Scale[i] : dragged.Scale[i] * moved.Scale[i];
+				}
+			}
+			if (m_Camera.IsFlat)
+			{
+				transform.Position.z = old.Position.z;
+				transform.Scale.z = old.Scale.z;
+			}
+			hasChanged |= transform != old;
+		}
+		return hasChanged;
 	}
 
 	// ---- Dropping -----------------------------------------------------------------------------

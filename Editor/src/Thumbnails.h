@@ -23,11 +23,10 @@ namespace Editor
 			Thumbnails();
 			~Thumbnails();
 
-			// Null while the picture is not ready, and for files that have none. The number tells
-			// versions of the same file apart, such as the time when it was written.
-			[[nodiscard]] Engine::Ref<Engine::Texture> Get(const std::string& assetName, int64_t version);
-			// Draws the picture again. The old one stays until the new one is ready.
-			void Refresh(const std::string& assetName);
+			// Null while the picture is not ready, and for files that have none. When the asset
+			// changes, the old picture stays until the new one is ready. The time is the one when the
+			// file was written.
+			[[nodiscard]] Engine::Ref<Engine::Texture> Get(const std::string& assetName, int64_t fileTime);
 			// Creates pictures. Call it once per frame, while a frame is being drawn.
 			void Update();
 			[[nodiscard]] bool IsBusy() const { return !m_Waiting.empty() || m_LoadingCount > 0; }
@@ -36,7 +35,7 @@ namespace Editor
 			struct Item
 			{
 					Engine::Ref<Engine::Texture> Picture;
-					int64_t Version = 0;
+					int64_t Version = 0; // Of what the picture shows, or will show soon
 			};
 
 			struct LoadedImage
@@ -45,6 +44,7 @@ namespace Editor
 					Engine::Image Pixels; // Empty if the file is damaged
 			};
 
+			void Refresh(const std::string& assetName);
 			void LoadImage(const std::string& assetName);
 			// False if the asset is still loading.
 			bool DrawAsset(const std::string& assetName);

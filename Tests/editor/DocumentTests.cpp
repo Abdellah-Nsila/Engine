@@ -3,6 +3,8 @@
 
 #include <Engine.h>
 #include <doctest/doctest.h>
+#include <glm/glm.hpp>
+#include <glm/gtc/quaternion.hpp>
 
 #include <fstream>
 #include <string>
@@ -274,6 +276,63 @@ TEST_CASE("Document: selects, deletes, copies and moves entities")
 		CHECK(document.GetScene().GetEntityCount() == 6); // Two cars with a wheel, a camera and the sun
 		CHECK(document.GetSelected().GetName() == "Car");
 		CHECK(document.GetUndoName() == "Paste Car");
+	}
+}
+
+TEST_CASE("Document: what is pasted stays where it was")
+{
+	Document document;
+	Scene& scene = document.GetScene();
+	Entity car = scene.CreateEntity("Car");
+	car.GetTransform().Position = { 10.0f, 2.0f, 0.0f };
+	car.GetTransform().Rotation = glm::angleAxis(glm::radians(90.0f), glm::vec3(0.0f, 1.0f, 0.0f));
+	car.GetTransform().Scale = glm::vec3(2.0f);
+	Entity wheel = scene.CreateEntity("Wheel", car);
+	wheel.GetTransform().Position = { 0.3f, 0.1f, 1.7f };
+	const Entity road = scene.CreateEntity("Road");
+	document.Commit("Add a car");
+	const TransformComponent transform = wheel.GetTransform();
+	const glm::mat4 place = wheel.GetWorldTransform();
+	const auto isAtPlace = [&]
+	{
+		const glm::mat4 other = document.GetSelected().GetWorldTransform();
+		for (int i = 0; i < 4; i++)
+		{
+			if (glm::distance(place[i], other[i]) > 1.0e-4f)
+				return false;
+		}
+		return true;
+	};
+	document.Select(wheel);
+	document.CopySelection();
+
+	SUBCASE("next to the original")
+	{
+		document.Paste();
+		CHECK(document.GetSelected() != wheel);
+		CHECK(document.GetSelected().GetParent() == car);
+		CHECK(document.GetSelected().GetTransform() == transform); // Every digit is the same.
+	}
+	SUBCASE("next to something else")
+	{
+		document.Select(road);
+		document.Paste();
+		CHECK_FALSE(document.GetSelected().GetParent());
+		CHECK(isAtPlace());
+	}
+	SUBCASE("after it was cut")
+	{
+		document.DeleteSelection();
+		document.Paste();
+		CHECK_FALSE(document.GetSelected().GetParent());
+		CHECK(isAtPlace());
+	}
+	SUBCASE("in another scene")
+	{
+		document.NewScene(false);
+		document.Paste();
+		CHECK(document.GetSelected().GetName() == "Wheel");
+		CHECK(isAtPlace());
 	}
 }
 

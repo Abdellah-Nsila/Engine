@@ -41,6 +41,7 @@ namespace Engine
 		{
 				AssetState State = AssetState::Waiting;
 				AssetObject Object;
+				uint32_t Version = 0; // Counts the objects.
 				bool HasWrongType = false; // Reported already
 
 				// For assets that are files
@@ -135,6 +136,7 @@ namespace Engine
 		{
 			Asset& asset = FindAsset(handle);
 			asset.Object = std::move(object);
+			asset.Version++;
 			asset.State = AssetState::Ready;
 			asset.HasWrongType = false;
 		}
@@ -711,6 +713,12 @@ namespace Engine
 	{
 		const auto found = s_Data->Assets.find(handle);
 		return found == s_Data->Assets.end() ? AssetState::Waiting : found->second.State;
+	}
+
+	uint32_t AssetManager::GetVersion(AssetHandle handle)
+	{
+		const auto found = s_Data->Assets.find(handle);
+		return found == s_Data->Assets.end() ? 0 : found->second.Version;
 	}
 
 	bool AssetManager::IsLoading()

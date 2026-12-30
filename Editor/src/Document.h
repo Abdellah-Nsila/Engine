@@ -115,6 +115,13 @@ namespace Editor
 					Engine::MaterialFile After = {};
 			};
 
+			struct CopiedEntity
+			{
+					Snapshot Content;
+					Engine::UUID Parent; // Null if it had none
+					glm::mat4 ParentPlace; // In the world
+			};
+
 			void SetScene(Engine::Scope<Engine::Scene> scene, std::string fileName);
 			void AddStep(UndoStep step);
 			// Undoes or repeats the last step of one list and puts the opposite into the other list.
@@ -139,7 +146,7 @@ namespace Editor
 			std::vector<Engine::UUID> m_Selection;
 			std::unordered_set<Engine::UUID> m_SelectedIds; // The same, but fast to search
 			Engine::AssetHandle m_SelectedAsset;
-			std::vector<Snapshot> m_Clipboard;
+			std::vector<CopiedEntity> m_Clipboard;
 
 			PlayState m_PlayState = PlayState::Stopped;
 			bool m_IsStepping = false;

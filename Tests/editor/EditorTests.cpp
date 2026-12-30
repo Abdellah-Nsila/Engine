@@ -4,6 +4,9 @@
 #include <doctest/doctest.h>
 #include <glm/glm.hpp>
 #include <glm/gtc/quaternion.hpp>
+#include <imgui.h>
+
+#include <ImGuizmo.h>
 
 #include <array>
 #include <cmath>
@@ -36,6 +39,13 @@ namespace
 				fields.Visit("Steps", Steps);
 				fields.Visit("IsPressed", IsPressed);
 			}
+	};
+
+	// Locks the mouse, as games do that look around with it.
+	struct TestLooker
+	{
+			void OnStart(Entity) { Input::SetCursorMode(CursorMode::Locked); }
+			void VisitFields(FieldVisitor&) {}
 	};
 
 	enum class TestMode : uint8_t
@@ -73,6 +83,26 @@ namespace
 				fields.Visit("Times", Times);
 			}
 	};
+
+	// Moves the mouse away from the middle of the arrows or rings until it is over one of them.
+	glm::vec2 FindHandle(EditorDriver& driver, const glm::vec2& middle, const glm::vec2& direction)
+	{
+		for (float distance = 24.0f; distance < 200.0f; distance += 4.0f)
+		{
+			driver.MoveMouse(middle + direction * distance);
+			if (ImGuizmo::IsOver())
+				return middle + direction * distance;
+		}
+		FAIL("There is nothing to drag.");
+		return middle;
+	}
+
+	// A flat scene with a sprite in the middle
+	Entity AddSprite(EditorDriver& driver)
+	{
+		driver.Press(ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_N);
+		return driver.Add("Sprite");
+	}
 
 	// Fails the test if the editor or ImGui reports a problem.
 	class LogCheck
@@ -212,6 +242,137 @@ TEST_CASE("Editor: moves in steps")
 	const float y = driver.GetDocument().GetSelected().GetTransform().Position.y;
 	CHECK(y > start.y);
 	CHECK(y * 2.0f == doctest::Approx(std::round(y * 2.0f)));
+}
+
+TEST_CASE("Editor: the size follows the mouse")
+{
+	const LogCheck log;
+	EditorDriver driver;
+	Document& document = driver.GetDocument();
+	driver.Add("Box");
+	const glm::vec3 position = document.GetSelected().GetTransform().Position;
+	driver.Press(ImGuiKey_R);
+	const glm::vec2 from = driver.GetScreenPoint(position + glm::vec3(0.0f, 0.55f, 0.0f));
+	const glm::vec2 to = driver.GetScreenPoint(position + glm::vec3(0.0f, 1.0f, 0.0f));
+	const auto getHeight = [&] { return document.GetSelected().GetTransform().Scale.y; };
+	const auto moveSlowly = [&](const glm::vec2& start, const glm::vec2& end)
+	{
+		for (int i = 1; i <= 20; i++)
+			driver.MoveMouse(glm::mix(start, end, static_cast<float>(i) / 20.0f));
+	};
+
+	// How many frames it takes does not matter.
+	driver.MoveMouse(from);
+	driver.RunFrames(1);
+	driver.SetMouseButton(MouseButton::Left, true);
+	driver.MoveMouse(to);
+	const float height = getHeight();
+	CHECK(height > 1.2f);
+	driver.RunFrames(5);
+	CHECK(getHeight() == height);
+	moveSlowly(to, from);
+	CHECK(getHeight() == doctest::Approx(1.0f).epsilon(0.001));
+	moveSlowly(from, to);
+	CHECK(getHeight() == doctest::Approx(height).epsilon(0.001));
+	driver.SetMouseButton(MouseButton::Left, false);
+	driver.RunFrames(2);
+
+	// A click without a movement is no step for undo.
+	const uint32_t revision = document.GetRevision();
+	driver.ClickAt(from);
+	CHECK(document.GetRevision() == revision);
+	CHECK(getHeight() == doctest::Approx(height).epsilon(0.001));
+	driver.Press(ImGuiMod_Ctrl | ImGuiKey_Z);
+	CHECK(getHeight() == 1.0f);
+}
+
+TEST_CASE("Editor: something mirrored can be turned and scaled")
+{
+	const LogCheck log;
+	EditorDriver driver;
+	Document& document = driver.GetDocument();
+	const glm::vec3 scale(1.0f, -2.0f, 1.0f); // Upside down
+	AddSprite(driver).GetTransform().Scale = scale;
+	document.Commit("Turn it over");
+	const glm::vec2 middle = driver.GetScreenPoint({});
+
+	driver.Press(ImGuiKey_E);
+	const glm::vec2 ring = FindHandle(driver, middle, { 1.0f, 0.0f });
+	driver.SetMouseButton(MouseButton::Left, true);
+	for (const float degrees : { 10.0f, 25.0f, 40.0f, 55.0f, 60.0f })
+	{
+		const float angle = glm::radians(degrees);
+		driver.MoveMouse(middle + glm::vec2(std::cos(angle), -std::sin(angle)) * (ring.x - middle.x));
+		const TransformComponent& turned = document.GetSelected().GetTransform();
+		CHECK(turned.Scale == scale);
+		CHECK(turned.GetRight().x == doctest::Approx(std::cos(angle)).epsilon(0.03)); // Counter-clockwise
+		CHECK(turned.GetRight().y == doctest::Approx(std::sin(angle)).epsilon(0.03));
+	}
+	driver.SetMouseButton(MouseButton::Left, false);
+	driver.RunFrames(2);
+	driver.Press(ImGuiMod_Ctrl | ImGuiKey_Z);
+
+	driver.Press(ImGuiKey_R);
+	const glm::vec2 arrow = FindHandle(driver, middle, { 1.0f, 0.0f });
+	driver.Drag(arrow, middle + (arrow - middle) * 1.5f);
+	const TransformComponent wider = document.GetSelected().GetTransform();
+	CHECK(wider.Scale.x == doctest::Approx(1.5f).epsilon(0.02));
+	CHECK(wider.Scale.y == scale.y);
+	CHECK(wider.Rotation == glm::identity<glm::quat>());
+	const glm::vec2 upwards = FindHandle(driver, middle, { 0.0f, -1.0f });
+	driver.Drag(upwards, middle + (upwards - middle) * 1.5f);
+	CHECK(document.GetSelected().GetTransform().Scale.y == doctest::Approx(-3.0f).epsilon(0.02));
+	CHECK(document.GetSelected().GetTransform().Scale.x == wider.Scale.x);
+
+	// The same with something that is turned. The other axes keep every digit.
+	const float angle = glm::radians(25.0f);
+	const glm::vec2 direction(std::cos(angle), -std::sin(angle));
+	document.GetSelected().GetTransform().Rotation = glm::angleAxis(angle, glm::vec3(0.0f, 0.0f, 1.0f));
+	document.GetSelected().GetTransform().Scale = scale;
+	document.Commit("Turn it");
+	const glm::quat rotation = document.GetSelected().GetTransform().Rotation;
+	const glm::vec2 end = FindHandle(driver, middle, direction);
+	driver.Drag(end, middle + (end - middle) * 1.5f);
+	CHECK(document.GetSelected().GetTransform().Scale.x == doctest::Approx(1.5f).epsilon(0.02));
+	CHECK(document.GetSelected().GetTransform().Scale.y == scale.y);
+	CHECK(document.GetSelected().GetTransform().Rotation == rotation);
+}
+
+TEST_CASE("Editor: several things turn and grow around the last one")
+{
+	const LogCheck log;
+	EditorDriver driver;
+	Document& document = driver.GetDocument();
+	const UUID last = AddSprite(driver).GetId();
+	const Entity first = document.GetScene().CreateEntity("First");
+	const UUID other = first.GetId();
+	document.GetScene().FindEntity(other).GetTransform().Position = { 0.0f, 2.0f, 0.0f };
+	document.Commit("Add another one");
+	document.Select(document.GetScene().FindEntity(other));
+	document.AddToSelection(document.GetScene().FindEntity(last));
+	driver.RunFrames(2);
+	const glm::vec2 middle = driver.GetScreenPoint({});
+	const auto get = [&](UUID id) -> const TransformComponent&
+	{ return document.GetScene().FindEntity(id).GetTransform(); };
+
+	driver.Press(ImGuiKey_E);
+	const glm::vec2 ring = FindHandle(driver, middle, { 1.0f, 0.0f });
+	driver.Drag(ring, middle + glm::vec2(0.0f, middle.x - ring.x)); // A quarter
+	CHECK(get(last).Position == glm::vec3(0.0f));
+	CHECK(glm::distance(get(other).Position, glm::vec3(-2.0f, 0.0f, 0.0f)) < 0.1f);
+	for (const UUID id : { last, other })
+		CHECK(glm::degrees(glm::angle(get(id).Rotation)) == doctest::Approx(90.0f).epsilon(0.03));
+	CHECK(document.GetUndoName() == "Rotate entities");
+	driver.Press(ImGuiMod_Ctrl | ImGuiKey_Z);
+	CHECK(get(other).Position == glm::vec3(0.0f, 2.0f, 0.0f));
+
+	driver.Press(ImGuiKey_R);
+	const glm::vec2 arrow = FindHandle(driver, middle, { 0.0f, -1.0f });
+	driver.Drag(arrow, middle + (arrow - middle) * 1.5f);
+	for (const UUID id : { last, other })
+		CHECK(get(id).Scale.y == doctest::Approx(1.5f).epsilon(0.02));
+	CHECK(get(other).Position.y == doctest::Approx(3.0f).epsilon(0.02));
+	CHECK(get(last).Position == glm::vec3(0.0f));
 }
 
 TEST_CASE("Editor: flies through the scene without using shortcuts")
@@ -573,6 +734,53 @@ TEST_CASE("Editor: saves, opens, and asks before changes are lost")
 	CHECK(file->find("Sphere") != std::string::npos);
 }
 
+TEST_CASE("Editor: a scene that cannot be saved stays open")
+{
+	const TemporaryAssets assets;
+	std::filesystem::create_directories(assets.GetPath("assets/levels"));
+	EditorDriver driver;
+	Document& document = driver.GetDocument();
+	const auto breakFolder = [&]
+	{
+		std::filesystem::remove_all(assets.GetPath("assets/levels"));
+		REQUIRE(FileSystem::WriteText(assets.GetPath("assets/levels"), "A file with the name of the folder"));
+	};
+	const auto repairFolder = [&]
+	{
+		std::filesystem::remove(assets.GetPath("assets/levels"));
+		std::filesystem::create_directories(assets.GetPath("assets/levels"));
+	};
+	driver.Add("Box");
+
+	SUBCASE("with a name")
+	{
+		REQUIRE(document.SaveAs("levels/Level.scene"));
+		driver.Add("Cone");
+		breakFolder();
+		driver.CloseWindow();
+		driver.Click("Save");
+	}
+	SUBCASE("without a name")
+	{
+		driver.CloseWindow();
+		driver.Click("Save");
+		driver.Click("Folder");
+		driver.Click("assets/levels");
+		breakFolder();
+		driver.Click("Save");
+	}
+	CHECK(driver.GetApplication().IsRunning());
+	CHECK(document.HasChanges());
+
+	// The next time, the person only wants to save. Closing the window was long ago.
+	repairFolder();
+	REQUIRE(document.SaveAs("levels/Level.scene"));
+	driver.Add("Sphere");
+	driver.Press(ImGuiMod_Ctrl | ImGuiKey_S);
+	CHECK_FALSE(document.HasChanges());
+	CHECK(driver.GetApplication().IsRunning());
+}
+
 TEST_CASE("Editor: a closed window without changes does not ask")
 {
 	EditorDriver driver;
@@ -682,6 +890,50 @@ TEST_CASE("Editor: plays the game and gives it the keyboard")
 	CHECK_FALSE(document.IsPlaying());
 }
 
+TEST_CASE("Editor: the mouse is free when the game stops or asks something")
+{
+	const LogCheck log;
+	const TemporaryAssets assets;
+	ComponentRegistry::Register<TestLooker>("TestLooker");
+	EditorDriver driver;
+	Document& document = driver.GetDocument();
+	driver.Add("Empty");
+	document.GetSelected().Add<TestLooker>();
+	document.Commit("Add a camera");
+	const auto getMode = [&] { return driver.GetApplication().GetWindow().GetCursorMode(); };
+	driver.Press(ImGuiKey_F5);
+	REQUIRE(document.IsPlaying());
+	REQUIRE(getMode() == CursorMode::Locked);
+
+	SUBCASE("a key stops it")
+	{
+		driver.Press(ImGuiKey_F5);
+		CHECK_FALSE(document.IsPlaying());
+	}
+	SUBCASE("another scene is opened")
+	{
+		document.NewScene(false);
+		driver.RunFrames(2);
+		CHECK_FALSE(document.IsPlaying());
+	}
+	SUBCASE("the window is closed")
+	{
+		driver.CloseWindow();
+		REQUIRE(driver.Has("Don't save"));
+		CHECK(getMode() == CursorMode::Normal); // To click on an answer
+		CHECK(document.GetPlayState() == PlayState::Paused);
+		driver.Click("Cancel");
+		driver.Press(ImGuiKey_F6);
+		CHECK(document.GetPlayState() == PlayState::Playing);
+		CHECK(getMode() == CursorMode::Locked);
+		driver.CloseWindow();
+		driver.Click("Save");
+		CHECK_FALSE(document.IsPlaying());
+		CHECK(driver.Has("Folder")); // The scene has no name yet.
+	}
+	CHECK(getMode() == CursorMode::Normal);
+}
+
 // ---- Settings -----------------------------------------------------------------------------------
 
 TEST_CASE("Editor: the sample scene plays")
@@ -750,6 +1002,28 @@ TEST_CASE("Editor: restores work after a crash")
 	driver.Click("Restore");
 	CHECK(driver.GetDocument().GetScene().FindEntity("Box"));
 	CHECK(driver.GetDocument().HasChanges());
+}
+
+TEST_CASE("Editor: work that cannot be restored is not deleted")
+{
+	const TemporaryAssets assets;
+	const std::string text = "Entities: [this is damaged";
+	std::filesystem::create_directories(assets.GetPath(".editor"));
+	// It happens twice, and the second time must not replace the first one.
+	for (const char* kept : { ".editor/Damaged.scene", ".editor/Damaged 2.scene" })
+	{
+		REQUIRE(FileSystem::WriteText(assets.GetPath(".editor/Unsaved.scene"), text + kept));
+		{
+			EditorDriver driver(1280, 720, {});
+			driver.Click("Restore");
+			CHECK_FALSE(driver.Has("Restore"));
+		}
+		CHECK(FileSystem::ReadText(assets.GetPath(kept)) == text + kept);
+		CHECK_FALSE(std::filesystem::exists(assets.GetPath(".editor/Unsaved.scene")));
+	}
+	// Nobody asks again.
+	EditorDriver driver(1280, 720, {});
+	CHECK_FALSE(driver.Has("Restore"));
 }
 
 TEST_CASE("Editor: the panels keep their part of the window")

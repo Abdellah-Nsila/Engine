@@ -69,7 +69,7 @@ namespace CarBall
 		m_TimeToChange -= time;
 		if (m_TimeToChange <= 0.0f) // Nobody aims perfectly.
 		{
-			static constexpr std::array<float, 3> errors = { 0.40f, 0.16f, 0.04f };
+			static constexpr std::array<float, 3> errors = { 0.60f, 0.16f, 0.04f };
 			m_AimError = m_Random.Range(-1.0f, 1.0f) * errors[static_cast<size_t>(m_Skill)];
 			m_TimeToChange = m_Random.Range(0.8f, 1.6f);
 		}
@@ -95,7 +95,7 @@ namespace CarBall
 			if (!view.IsFirst)
 				return Drive(view, Defend(view), time);
 			if (m_Skill > 0 && distance < 6.0f && view.Body.Velocity != glm::vec3(0.0f))
-				StartDodge(view, ball, 0.05f);
+				StartDodge(ball, 0.05f);
 			const glm::vec3 side(m_AimError * 1.5f, 0.0f, 0.0f);
 			return Drive(view, { ball + side, 23.0f, m_Skill > 0 || distance > 20.0f }, time);
 		}
@@ -158,10 +158,6 @@ namespace CarBall
 			return { target, 23.0f, true };
 		}
 
-		// Somebody else is there much earlier, so wait for the chance after that.
-		if (view.OpponentTime + 0.8f < time && behind < 25.0f && m_Skill > 0)
-			return Defend(view);
-
 		const glm::vec3 toBall = GetDirection(Flatten(ball - position), forward);
 		const float alignment = glm::dot(toBall, direction);
 		glm::vec3 target = ball - direction * (1.2f + (1.0f - alignment) * 0.5f * std::min(distance, 18.0f));
@@ -190,9 +186,35 @@ namespace CarBall
 			const float height = view.Ball[std::min(index, view.Ball.size() - 1)].Position.y;
 			const float rise = height < 1.5f ? 0.05f : height < 2.2f ? 0.12f : 0.2f;
 			if (height < highest + 0.5f && timeToHit < rise + 0.14f)
-				StartDodge(view, now.Position + direction * 2.0f, rise);
+				StartDodge(now.Position + direction * 2.0f, rise);
 		}
 		return goal;
+	}
+
+	// A pad that is almost on the way to a place far away
+	const PadState* Bot::FindPadOnTheWay(const BotView& view, const glm::vec3& target)
+	{
+		const glm::vec2 position(view.Place.Position.x, view.Place.Position.z);
+		const glm::vec2 way = glm::vec2(target.x, target.z) - position;
+		const float distance = glm::length(way);
+		if (distance < 10.0f || view.Car.Boost > 85.0f)
+			return nullptr;
+		const glm::vec2 direction = way / distance;
+		const PadState* best = nullptr;
+		float closest = distance - 5.0f;
+		for (const PadState& pad : view.Pads)
+		{
+			const glm::vec2 toPad = pad.Position - position;
+			const float ahead = glm::dot(toPad, direction);
+			const float beside = glm::length(toPad - direction * ahead);
+			if (ahead > 3.0f && ahead < closest && beside < ahead * (pad.IsLarge ? 0.4f : 0.22f) &&
+				pad.TimeToReturn < ahead / 23.0f)
+			{
+				closest = ahead;
+				best = &pad;
+			}
+		}
+		return best;
 	}
 
 	// Between the ball and the own goal, with a full tank
@@ -241,6 +263,8 @@ namespace CarBall
 		if (std::abs(position.z) > Field::HalfLength - 1.0f && std::abs(target.z) < Field::HalfLength - 2.0f &&
 			std::abs(position.x) < Field::GoalHalfWidth)
 			target = { std::clamp(target.x, -6.0f, 6.0f), 0.0f, std::copysign(Field::HalfLength - 5.0f, position.z) };
+		else if (const PadState* const pad = m_Skill > 0 ? FindPadOnTheWay(view, target) : nullptr)
+			target = { pad->Position.x, 0.0f, pad->Position.y };
 
 		const glm::vec3 local = glm::inverse(view.Place.Rotation) * (target - position);
 		const float angle = std::atan2(local.x, -local.z);
@@ -249,8 +273,8 @@ namespace CarBall
 		controls.Steer = std::clamp(angle * 2.8f, -1.0f, 1.0f);
 
 		float wanted = goal.Speed;
-		if (m_Skill == 0)
-			wanted = std::min(wanted, 12.5f);
+		static constexpr std::array<float, 3> highestSpeeds = { 10.5f, 19.0f, 23.0f };
+		wanted = std::min(wanted, highestSpeeds[static_cast<size_t>(m_Skill)]);
 		const float distance = std::hypot(local.x, local.z);
 		if (std::abs(angle) > 0.25f)
 		{
@@ -263,6 +287,14 @@ namespace CarBall
 		controls.Throttle = missing > 1.0f ? 1.0f : missing < -3.0f ? -1.0f : std::clamp(missing, 0.05f, 1.0f);
 		controls.Boost = goal.MayBoost && m_Skill > 0 && std::abs(angle) < 0.25f && missing > 2.0f && speed < 22.5f &&
 						 (wanted > 14.5f || missing > 5.0f);
+
+		// Without boost, a flip is the fastest way to become faster.
+		const float farAway = glm::distance(Flatten(position), Flatten(goal.Target));
+		const float toBall = glm::distance(Flatten(position), Flatten(view.Ball.front().Position));
+		if (m_Skill > 0 && !controls.Boost && std::abs(angle) < 0.1f && wanted > 18.0f && speed > 10.0f &&
+			speed < 18.5f && farAway > 22.0f && toBall > 12.0f && m_TimeSinceDodge > 1.8f &&
+			std::abs(position.x) < Field::HalfWidth - 4.0f)
+			StartDodge(position + (target - position) * 10.0f, 0.12f); // Lower flips end on the roof.
 
 		// Something is in the way.
 		if (m_ReverseTime > 0.0f)
@@ -305,9 +337,8 @@ namespace CarBall
 		return controls;
 	}
 
-	void Bot::StartDodge(const BotView& view, const glm::vec3& target, float holdTime)
+	void Bot::StartDodge(const glm::vec3& target, float holdTime)
 	{
-		(void)view;
 		m_IsDodging = true;
 		m_DodgeClock = 0.0f;
 		m_DodgeHold = holdTime;

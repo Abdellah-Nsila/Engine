@@ -169,8 +169,8 @@ namespace Engine
 	{
 		const Item item = AddItem(label);
 		const float before = value;
-		// The bar takes the middle, between the label and the number.
-		const float numberWidth = Style.TextSize * 4.2f;
+		// The bar takes the middle, between the label and the number, which may be as long as "270 cm".
+		const float numberWidth = Style.TextSize * 5.2f;
 		const UiRect bar = { { item.Rect.Position.x + m_Width * 0.42f, item.Rect.GetCenter().y - 4.0f },
 							 { m_Width * 0.58f - numberWidth, 8.0f } };
 		const float steps = range.Step > 0.0f ? (range.Max - range.Min) / range.Step : 0.0f;

@@ -47,7 +47,7 @@ namespace CarBall
 			void UpdateCar(const Player& player, CarParts& parts, float time);
 			void UpdateBall(float time);
 			void UpdatePads(float time);
-			void UpdateCrowd(float time);
+			void UpdateCrowd();
 
 			void AddSparks(const glm::vec3& position, int count, float speed, const glm::vec4& color);
 			void AddDust(const glm::vec3& position, int count);

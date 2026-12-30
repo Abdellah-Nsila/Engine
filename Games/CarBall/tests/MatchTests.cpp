@@ -1,7 +1,4 @@
-#include "Match.h"
-#include "Stadium.h"
-
-#include "TestGraphics.h"
+#include "MatchFixture.h"
 
 #include <doctest/doctest.h>
 #include <glm/glm.hpp>
@@ -14,74 +11,8 @@
 using namespace CarBall;
 using namespace Engine;
 
-namespace
-{
-
-	constexpr float Step = 1.0f / 120.0f;
-
-	// A match in the real stadium. Nobody watches it.
-	class MatchFixture : public Tests::GraphicsFixture
-	{
-		public:
-			void Start(const MatchOptions& options)
-			{
-				m_Match.reset();
-				m_Scene = CreateScope<Scene>();
-				REQUIRE(CreateStadium(*m_Scene));
-				m_Match = CreateScope<Match>(*m_Scene, options);
-			}
-
-			void Run(float seconds, const std::function<void()>& check = {})
-			{
-				const int count = static_cast<int>(std::lround(seconds / Step));
-				for (int i = 0; i < count; i++)
-				{
-					m_Match->Update(Step);
-					m_Scene->FixedUpdate(Step);
-					for (const MatchEvent& event : m_Match->TakeEvents())
-						m_Events.push_back(event);
-					if (check)
-						check();
-				}
-			}
-
-			// Without anybody in the way, and after the countdown
-			void StartEmpty(const MatchOptions& options)
-			{
-				Start(options);
-				Run(3.05f);
-				for (size_t i = 0; i < m_Match->GetPlayers().size(); i++)
-					Move(i, { 30.0f, static_cast<float>(i) * 4.0f - 10.0f }, { 0.0f, 0.0f, -1.0f });
-			}
-
-			void Move(size_t player, const glm::vec2& position, const glm::vec3& direction, float boost = 0.0f)
-			{
-				Entity car = m_Match->GetPlayers()[player].Car;
-				car.Get<CarComponent>().Reset(car, position, direction, boost);
-			}
-
-			CarComponent& GetCar(size_t player) { return m_Match->GetPlayers()[player].Car.Get<CarComponent>(); }
-			RigidBodyComponent& GetBody(size_t player)
-			{
-				return m_Match->GetPlayers()[player].Car.Get<RigidBodyComponent>();
-			}
-			glm::vec3 GetPosition(size_t player) { return m_Match->GetPlayers()[player].Car.GetTransform().Position; }
-			glm::vec3 GetBall() { return m_Match->GetBall().GetTransform().Position; }
-
-			long Count(MatchEvent::Kind type)
-			{
-				return std::ranges::count_if(m_Events, [&](const MatchEvent& event) { return event.Type == type; });
-			}
-
-			Scope<Scene> m_Scene;
-			Scope<Match> m_Match;
-			std::vector<MatchEvent> m_Events;
-	};
-
-	// Two people who do nothing
-	constexpr MatchOptions Quiet = { .TeamSize = 1, .HumanCount = 2 };
-
-}
+// Two people who do nothing
+static constexpr MatchOptions Quiet = { .TeamSize = 1, .HumanCount = 2 };
 
 TEST_CASE_FIXTURE(MatchFixture, "Match: everybody waits for the kickoff")
 {
@@ -260,92 +191,4 @@ TEST_CASE_FIXTURE(MatchFixture, "Match: practice has no clock and no opponents")
 	CHECK(m_Match->GetPhase() == Phase::Goal);
 	Run(4.0f);
 	CHECK(m_Match->GetPhase() == Phase::Playing);
-}
-
-TEST_CASE_FIXTURE(MatchFixture, "Match: bots play a real game")
-{
-	int skill = 0;
-	int teamSize = 1;
-	SUBCASE("beginners") {}
-	SUBCASE("good ones")
-	{
-		skill = 1;
-		teamSize = 2;
-	}
-	SUBCASE("the best")
-	{
-		skill = 2;
-		teamSize = 3;
-	}
-	Start({ .TeamSize = teamSize, .HumanCount = 0, .Skill = skill, .Seconds = 60.0f, .Seed = 7 });
-
-	const size_t count = m_Match->GetPlayers().size();
-	double speed = 0.0;
-	double slow = 0.0;
-	double flipped = 0.0;
-	double inGoal = 0.0;
-	int steps = 0;
-	Run(100.0f,
-		[&]
-		{
-			if (m_Match->GetPhase() != Phase::Playing)
-				return;
-			steps++;
-			REQUIRE(Field::GetSurface(GetBall()).Distance > 0.0f);
-			for (size_t i = 0; i < count; i++)
-			{
-				if (GetCar(i).IsDemolished)
-					continue;
-				const glm::vec3 position = GetPosition(i);
-				REQUIRE(Field::GetSurface(position).Distance > -0.3f);
-				const float now = glm::length(GetBody(i).Velocity);
-				speed += now;
-				slow += now < 1.5f ? 1.0 : 0.0;
-				flipped += GetCar(i).TouchesGround && !GetCar(i).IsOnGround ? 1.0 : 0.0;
-				inGoal += std::abs(position.z) > Field::GoalLine ? 1.0 : 0.0;
-			}
-		});
-	const double all = steps * static_cast<double>(count);
-	MESSAGE(
-		"skill ", skill, ", ", teamSize, " per team: ", m_Match->GetScore(Team::Blue), ":",
-		m_Match->GetScore(Team::Orange), ", ", steps / 120, " s played, hits ", Count(MatchEvent::Kind::Hit),
-		", shots ", Count(MatchEvent::Kind::Shot), ", saves ", Count(MatchEvent::Kind::Save), ", bumps ",
-		Count(MatchEvent::Kind::Bump), ", demolitions ", Count(MatchEvent::Kind::Demolition), ", pads ",
-		Count(MatchEvent::Kind::SmallPad), "+", Count(MatchEvent::Kind::LargePad), ", speed ", speed / all,
-		" m/s, slow ", 100.0 * slow / all, "%, on the roof ", 100.0 * flipped / all, "%, in a goal ",
-		100.0 * inGoal / all, "%");
-	CHECK(Count(MatchEvent::Kind::Hit) > 15);
-	CHECK(speed / all > 6.0);
-	CHECK(slow / all < 0.2);
-	CHECK(flipped / all < 0.05);
-}
-
-TEST_CASE_FIXTURE(MatchFixture, "Match: better bots win")
-{
-	int better = 1;
-	int worse = 0;
-	SUBCASE("good ones against beginners") {}
-	SUBCASE("the best against good ones")
-	{
-		better = 2;
-		worse = 1;
-	}
-	int goals = 0;
-	int against = 0;
-	long hits = 0;
-	for (uint64_t seed = 1; seed <= 4; seed++)
-	{
-		m_Events.clear();
-		Start({ .TeamSize = 1, .HumanCount = 0, .Seconds = 100.0f, .Seed = seed });
-		// Both sides of the field are fair.
-		const size_t first = seed % 2;
-		m_Match->GetPlayers()[first].Brain = Bot(better, seed);
-		m_Match->GetPlayers()[1 - first].Brain = Bot(worse, seed + 100);
-		Run(120.0f);
-		goals += m_Match->GetPlayers()[first].Goals;
-		against += m_Match->GetPlayers()[1 - first].Goals;
-		hits += Count(MatchEvent::Kind::Hit);
-	}
-	MESSAGE("skill ", better, " against ", worse, ": ", goals, ":", against, " with ", hits, " hits");
-	CHECK(goals > against);
 }

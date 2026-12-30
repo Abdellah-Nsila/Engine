@@ -13,7 +13,6 @@ namespace CarBall
 	{
 		fields.Visit("Quality", Quality);
 		fields.Visit("IsFullscreen", IsFullscreen);
-		fields.Visit("ShowsSpeed", ShowsSpeed);
 		fields.Visit("Volume", Volume);
 		fields.Visit("EffectsVolume", EffectsVolume);
 		fields.Visit("MusicVolume", MusicVolume);

@@ -127,14 +127,12 @@ namespace CarBall
 		const float own = Bot::GetTimeToBall(view.Car, view.Place, view.Body, m_Prediction);
 		for (const Player& other : m_Players)
 		{
-			if (&other == &player || other.TimeToReturn > 0.0f)
+			if (&other == &player || other.Side != player.Side || other.TimeToReturn > 0.0f)
 				continue;
 			const float time = Bot::GetTimeToBall(
 				other.Car.Get<CarComponent>(), other.Car.GetTransform(), other.Car.Get<RigidBodyComponent>(),
 				m_Prediction);
-			if (other.Side != player.Side)
-				view.OpponentTime = std::min(view.OpponentTime, time);
-			else if (time < own || (time == own && &other < &player))
+			if (time < own || (time == own && &other < &player))
 				view.IsFirst = false;
 		}
 		return view;

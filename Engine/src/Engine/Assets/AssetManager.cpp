@@ -526,6 +526,7 @@ namespace Engine
 			LoadFile(handle, asset, name);
 		}
 
+#ifndef ENGINE_DIST
 		// Loads files again that somebody has saved with another program.
 		void CheckFiles()
 		{
@@ -551,6 +552,7 @@ namespace Engine
 				LoadFile(handle, FindAsset(handle), AssetManager::GetName(handle));
 			}
 		}
+#endif
 
 		void CreateReplacements()
 		{

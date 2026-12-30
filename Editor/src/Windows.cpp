@@ -269,7 +269,7 @@ namespace Editor
 			ImGui::PopFont();
 			addLine("For 3D and 2D games in C++");
 			ImGui::Spacing();
-			addLine(std::string("Dear ImGui ") + ImGui::GetVersion() + ", ImGuizmo, Lucide icons");
+			addLine("Dear ImGui " IMGUI_VERSION ", ImGuizmo, Lucide icons");
 			addLine("Licenses: docs/DEPENDENCIES.md");
 			addLine("and assets/CREDITS.md");
 		}

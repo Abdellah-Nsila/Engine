@@ -45,14 +45,10 @@ Then follow "Now" in PROGRESS.md.
   were 1080 high. Cameras get a part of the window, for split screen.
 - **Games are static libraries plus a small program**, so the editor can contain their components.
 
-### Numbers for CarBall
+### CarBall
 
-1 unit of the real game is 1 cm. Gravity 6.5 m/s2, car at most 23 m/s, supersonic from 22, boost 9.9 m/s2 (33.3 of 100 per
-second), jump 2.92 m/s plus 14.6 m/s2 while held for up to 0.2 s, second jump 2.92 m/s, dodge about 5 m/s, spin at most
-5.5 rad/s, air turning 12.5 / 9.1 / 38.3 rad/s2 (pitch, yaw, roll). Ball: radius 0.92 m, bounce 0.6, at most 60 m/s and 6 rad/s.
-Field: 81.9 x 102.4 x 20.4 m with cut corners, goals 17.9 wide, 6.4 high, 8.8 deep. 28 small pads (12, back after 4 s) and
-6 large ones (100, 10 s). Friction and bounce by pair: car and ball 2 / 0, car and field 0.3 / 0.3, two cars 0.09 / 0.1.
-These are from memory. Compare them with a public source before use.
+All numbers and rules, compared with public sources, are in [docs/CARBALL.md](docs/CARBALL.md). The car is not the vehicle
+of Jolt: rays, springs and grip as described there, in the fixed update, with the measured values as tests.
 
 ### The 2D action game
 
@@ -97,6 +93,9 @@ friction. `CastBox` finds the ground, `FindInBox` the victims of an attack.
 # Rendering tests with Mesa's software renderer, like on the CI computers
 LIBGL_ALWAYS_SOFTWARE=1 ctest --preset debug
 
+# All tests in half the time: two halves next to each other, with -j2 when memory is short
+ctest --preset debug -R "^Editor" -j2 & ctest --preset debug -E "^Editor" -j2; wait
+
 # At the end of a milestone: all presets, and the sanitizers with a real window
 LSAN_OPTIONS=suppressions=Tests/lsan.supp ./build/asan/bin/Sandbox --frames 60
 ```
@@ -113,6 +112,8 @@ LSAN_OPTIONS=suppressions=Tests/lsan.supp ./build/asan/bin/Sandbox --frames 60
 - `glfwSwapBuffers` of the headless window does not send work to the GPU. `Device::Present` calls `glFlush`,
   or two frames would run together and the frame times would be wrong.
 - `dist` and `debug` images can differ by one step of brightness in a few pixels, because of rounding.
+- `dist` has no tests, but its own warnings: functions that only asserts or reloading use. Build it before a milestone
+  ends, and compare its pictures with those of `release`.
 - Do not use `fract(sin(x))` for random numbers in shaders. The result depends on the graphics card.
 - Glad is version 1 (0.1.36), so the loader function is `gladLoadGLLoader`.
 - The GPU has no bindless textures (`GL_ARB_bindless_texture`). It has S3TC, ASTC, anisotropic filtering,

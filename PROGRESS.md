@@ -6,13 +6,11 @@ Read [CLAUDE.md](CLAUDE.md) first, then this file, then [context.md](context.md)
 
 Everything happens on the branch `develop` (see "What the owner asked for" below).
 
-Milestones 0 to 6 are done and tagged. The editor and physics are written, tested, reviewed and committed. The order of the rest:
+Milestones 0 to 7 are done and tagged. The order of the rest:
 
-1. **Editor, last steps**: all presets, then the tag `m7-done`. The code review is done: ten findings, nine of them real
-   and fixed with a test each. The tenth was none, because Jolt never lets triggers sleep.
-2. **Sound** with miniaudio (started, see `Engine/src/Engine/Audio/`), then particles, and drawing the UI of games.
-3. The game CarBall, then the 2D action game.
-4. Test everything again, measure, clean up, update the docs.
+1. **Sound** with miniaudio (started, see `Engine/src/Engine/Audio/`), then particles, and drawing the UI of games.
+2. The game CarBall (numbers in [docs/CARBALL.md](docs/CARBALL.md)), then the 2D action game.
+3. Test everything again, measure, clean up, update the docs.
 
 ## What the owner asked for
 
@@ -31,9 +29,9 @@ Added on 2026-12-30. This is newer than CLAUDE.md, so it wins where they differ.
 - **Physics** (part of milestone 8): Jolt in 3D and Box2D in 2D, used through components: colliders, rigid bodies, triggers,
   contacts, groups, rays. Smooth motion between two steps. Colliders from Blender by name. 1000 falling boxes need
   0.4 ms per step. The Sandbox demos `bricks` and `bricks-1000` show it.
-- **Editor** (milestone 7): scene tree, view with arrows, inspector, assets, log, undo, play and stop, 2D view, settings,
-  dark and light theme, logo and icon, work that survives a crash. It is tested like a person would use it.
-  With 10,000 entities it needs 3.8 ms of the processor per frame.
+- **Milestone 7, editor** (`m7-done`): scene tree, view with arrows, inspector, assets, log, undo, play and stop, 2D view,
+  settings, dark and light theme, logo and icon, work that survives a crash. It is tested like a person would use it.
+  With 10,000 entities it needs 3.8 ms of the processor per frame. A code review found nine bugs, all fixed with a test.
 - **Milestones 5 and 6, scenes and assets** (`m6-done`): entities with components, hierarchy, prefabs, scene files in YAML,
   a renderer for whole scenes in 3D and 2D. Images, skies, fonts, materials and .glb models load in the background and
   again when they change. One command exports from Blender, and custom properties become components.

@@ -5,6 +5,14 @@
 namespace Engine
 {
 
+	// How light turns into the colors of the final image.
+	enum class ToneMapping : uint8_t
+	{
+		None, // Cuts off everything that is brighter than 1
+		Film, // Strong contrast, and very bright colors become white
+		Neutral // Keeps the colors of the materials
+	};
+
 	// Quality against speed. Start with Low, Medium or High and change single values.
 	struct RenderSettings
 	{

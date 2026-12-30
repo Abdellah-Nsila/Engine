@@ -10,6 +10,8 @@ We never edit third-party code.
 | [GLM](https://github.com/g-truc/glm) | 1.0.3 | MIT | Vector and matrix math with the same names as GLSL |
 | [spdlog](https://github.com/gabime/spdlog) | 1.17.0 | MIT | Fast logging |
 | [Dear ImGui](https://github.com/ocornut/imgui) | 1.93.1-docking | MIT | Editor and debug windows |
+| [EnTT](https://github.com/skypjack/entt) | 4.0.0 | MIT | Stores entities and components in compact arrays. Only headers |
+| [yaml-cpp](https://github.com/jbeder/yaml-cpp) | 0.9.0 | MIT | Reads and writes scene files that people can read and compare |
 | [stb](https://github.com/nothings/stb) | commit `2186693` (2026-12-11) | MIT or public domain | Reads and writes image files, and draws the letters of fonts. It has no releases, so we pin a commit |
 | [Tracy](https://github.com/wolfpld/tracy) | 0.15.1 | BSD 3-clause | Profiler. Only in the `release` preset |
 | [doctest](https://github.com/doctest/doctest) | 2.5.3 | MIT | Tests. Compiles faster than the alternatives |

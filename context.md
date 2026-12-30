@@ -5,7 +5,7 @@ Status and history are in [PROGRESS.md](PROGRESS.md).
 
 ## Where we are
 
-- Branch: `feat/m5-scenes`. Next branch: `feat/m6-assets`.
+- Branch: `develop`, for everything. The old `feat/m*` branches are part of it. Deleting them is up to the owner.
 
 ## How to continue
 
@@ -16,28 +16,25 @@ cmake --preset debug && cmake --build --preset debug -j4 && ctest --preset debug
 
 Then follow "Now" in PROGRESS.md.
 
-## Design of milestone 4
+## Design of milestone 5
 
-`Renderer3D` works like `Renderer2D`: `Begin(camera, view settings)`, `DrawMesh`, `AddLight`, `End`. `End` does
-everything: cull, sort, upload, shadow passes, scene pass, effects, output to the window or an RGBA8 image.
-
-- **Relative to the camera**: all matrices for the GPU have the camera at the origin. Keeps precision in large worlds.
-- **Objects**: 64 bytes each (three rows of the transform, one color) in a storage buffer. Every pass has a list of
-  object numbers as a per-instance attribute, so one upload serves all passes.
-- **Sorting**: pipeline, material, mesh, part. Equal neighbours become one instanced draw call.
-- **Vertices**: positions alone (12 bytes, enough for shadows), other attributes packed into 20 bytes.
-- **Slots**: textures 0-7, uniform buffer 0 and storage buffers belong to the frame. Textures 8-15 and uniform
-  buffer 1 belong to the material.
-- **Material**: base color, one image with occlusion (R), roughness (G), metallic (B), normal map, emissive, clearcoat,
-  alpha mode. Flags in the uniform buffer choose the features, no shader variants except for alpha masks.
-- **Light units**: a sun with intensity 1 makes a white surface that faces it exactly white. A point light with
-  intensity 1 does that at a distance of 1 meter.
-- **Sky**: calculated from the sun direction, or an HDR image. Turned into a cubemap, then filtered for reflections
-  (one mip per roughness) and for diffuse light (small cubemap).
-- **Shadows**: 2 to 4 cascades in a depth array, fixed to the shadow pixels so edges do not crawl, soft comparison.
-- **Many lights**: the view is divided into a 3D grid on the CPU, and every cell has a list of its lights.
-- **After the scene**: bloom, tone mapping to sRGB, FXAA. The scene can have a lower resolution than the window.
-- **Own surface shaders** later: a shader file includes the engine files and changes the surface before lighting.
+- **A component is a plain struct.** Functions that it may have, found at compile time, no base class:
+  `VisitFields(FieldVisitor&)` (then it is saved and the editor can show it), `OnStart(Entity)`,
+  `OnFixedUpdate(Entity, Timestep)`, `OnUpdate(Entity, Timestep)`, `OnDestroy(Entity)`.
+- **`FieldVisitor`** goes through the fields of a component. YAML writer, YAML reader, the editor's inspector (M7) and
+  the replacement of ids after copying are visitors. So a component lists its fields only once.
+- **`ComponentRegistry`** knows every component type by name, with functions to add, copy, visit and update it.
+  Games call `ComponentRegistry::Register<Spin>("Spin")` before they load a scene that contains it.
+- **`Entity`** is a scene pointer and an EnTT number. `Scene.h` has both classes, because their templates need each other.
+- **Nothing disappears during an update.** Destroyed entities and removed components go away when the outermost
+  `Update`, `FixedUpdate` or `Each` ends, so loops stay valid.
+- **Hierarchy** is a linked list (parent, first and last child, previous, next). The order is kept and saved.
+- **`Transform`** is relative to the parent. `WorldTransformComponent` is calculated before drawing.
+- **References**: other entities by `UUID`, assets by `AssetHandle`. Both survive copying and saving.
+- **A prefab is a scene** that is put into another scene: `scene.Instantiate(prefab)`. An imported .glb (M6) is one too.
+- **`SceneRenderer`** draws a scene from any camera into any target. One per view.
+- **Scene files** are YAML. Components that the program does not know are kept as text and saved again.
+- **`AssetManager`** is minimal for now: named objects in memory and the basic shapes. M6 adds files.
 
 ## Useful commands
 
@@ -60,7 +57,7 @@ LSAN_OPTIONS=suppressions=Tests/lsan.supp ./build/asan/bin/Sandbox --frames 60
 
 ## Things learned
 
-- The shell is zsh. Write `${var}:x`, not `$var:x`, because zsh reads `:x` as a modifier.
+- The shell is zsh. Write `${var}:x`, not `$var:x`, because zsh reads `:x` as a modifier. `cd` stays active between commands.
 - GLFW's null platform plus EGL gives an OpenGL 4.6 context with no window, on the real GPU. Headless and
   windowed runs give identical images. The headless surface has a single buffer, and there Mesa ignores
   `glClearBuffer` and `glClearNamedFramebuffer` for the window. Use `glClear`.

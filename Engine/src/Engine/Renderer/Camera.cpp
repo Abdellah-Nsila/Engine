@@ -1,5 +1,6 @@
 #include "enginepch.h"
 #include "Engine/Renderer/Camera.h"
+#include "Engine/Core/Math.h"
 #include "Engine/Renderer/Projection.h"
 
 #include <glm/glm.hpp>
@@ -9,19 +10,9 @@ namespace Engine
 
 	void Camera::LookAt(const glm::vec3& target, const glm::vec3& up)
 	{
-		const glm::vec3 offset = target - Position;
-		const float distance = glm::length(offset);
-		if (distance < 1.0e-6f)
-			return;
-		const glm::vec3 direction = offset / distance;
-		// If "up" points along the view, any other direction can be up in the image.
-		const glm::vec3 side = glm::cross(direction, up);
-		if (glm::dot(side, side) > 1.0e-4f * glm::dot(up, up))
-			Rotation = glm::quatLookAt(direction, up);
-		else if (std::abs(direction.z) < 0.7f)
-			Rotation = glm::quatLookAt(direction, { 0.0f, 0.0f, -1.0f });
-		else
-			Rotation = glm::quatLookAt(direction, { 0.0f, 1.0f, 0.0f });
+		const glm::vec3 direction = target - Position;
+		if (glm::length(direction) > 1.0e-6f)
+			Rotation = LookRotation(direction, up);
 	}
 
 	glm::mat4 Camera::GetView() const

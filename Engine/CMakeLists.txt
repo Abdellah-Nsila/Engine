@@ -10,6 +10,7 @@ target_precompile_headers(Engine PRIVATE src/enginepch.h)
 
 target_link_libraries(Engine
 	PUBLIC
+		EnTT
 		Glm
 		ImGui
 		$<$<BOOL:${ENGINE_PROFILE}>:Tracy>
@@ -18,6 +19,7 @@ target_link_libraries(Engine
 		glfw
 		Glad
 		Stb
+		yaml-cpp::yaml-cpp
 )
 
 target_compile_definitions(Engine

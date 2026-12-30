@@ -4,8 +4,29 @@ Read [CLAUDE.md](CLAUDE.md) first, then this file, then [context.md](context.md)
 
 ## Now
 
-Milestone 5, scenes, on `feat/m5-scenes`. Order: add EnTT and yaml-cpp; `Scene`, `Entity` and components; hierarchy with
-world transforms; drawing a scene; C++ behaviors; YAML save and load; prefabs; demo and docs.
+Everything happens on the branch `develop` (see "What the owner asked for" below).
+
+Milestone 5, scenes. Done: `Scene`, `Entity`, components, hierarchy, copies and prefabs. Next: `AssetManager`,
+`SceneRenderer`, YAML save and load, demo and docs. Then the order is:
+
+1. Assets: images and .glb models from files, content of the asset folder, Blender export.
+2. Editor: docking, scene tree, inspector, viewport with gizmos, content browser, play and stop, undo, settings
+   with dark and light theme, logo and icon.
+3. Physics with Jolt and Box2D, sound with miniaudio, particles.
+4. The game CarBall, then the 2D action game.
+5. Test everything again, measure, clean up, update the docs.
+
+## What the owner asked for
+
+Added on 2026-12-30. This is newer than CLAUDE.md, so it wins where they differ.
+
+- **One branch**: `develop`. No branch per milestone any more. Keep the workspace clean, without unneeded files.
+- **Only the features that are needed, and those must work very well.** Milestones 11 to 14 have to wait.
+- **The editor** must be solid and fast, with a layout that adapts to the window, a simple and smooth UX, a dark and a
+  light theme, settings, and a logo with an icon.
+- **Two games to test the engine**: one that plays like the official Rocket League, and a 2D one in the style of
+  Hollow Knight. Names, art and sound are our own.
+- **Existing libraries** for physics, 3D sound and similar things. Nothing big from scratch.
 
 ## Done
 

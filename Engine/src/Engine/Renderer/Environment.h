@@ -2,6 +2,7 @@
 
 #include "Engine/Core/Base.h"
 #include "Engine/RHI/CommandList.h"
+#include "Engine/Renderer/Light.h"
 
 #include <array>
 #include <cstdint>
@@ -12,17 +13,6 @@
 
 namespace Engine
 {
-
-	// How the calculated sky looks. Its colors follow from the position of the sun.
-	struct SkySettings
-	{
-			float Haze = 1.0f; // Dust and fog in the air. 0 is a very clear day, 10 is a gray one.
-			float Clouds = 0.0f; // 0 is a blue sky, 1 is almost covered.
-			// The ground far away, below the horizon. Linear.
-			glm::vec3 GroundColor = { 0.2f, 0.2f, 0.2f };
-
-			bool operator==(const SkySettings&) const = default;
-	};
 
 	// Everything far away around a scene. It is the background, it shows up in reflections, and
 	// it lights the scene from all sides.

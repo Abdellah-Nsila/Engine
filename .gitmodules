@@ -26,3 +26,11 @@
 	path = Engine/vendor/stb
 	url = https://github.com/nothings/stb.git
 	shallow = true
+[submodule "Engine/vendor/entt"]
+	path = Engine/vendor/entt
+	url = https://github.com/skypjack/entt.git
+	shallow = true
+[submodule "Engine/vendor/yaml-cpp"]
+	path = Engine/vendor/yaml-cpp
+	url = https://github.com/jbeder/yaml-cpp.git
+	shallow = true

@@ -2,6 +2,7 @@
 
 #include "Engine/Core/Base.h"
 #include "Engine/RHI/CommandList.h"
+#include "Engine/Renderer/RenderSettings.h"
 
 #include <array>
 #include <cstdint>
@@ -11,14 +12,6 @@
 
 namespace Engine
 {
-
-	// How light turns into the colors of the final image.
-	enum class ToneMapping : uint8_t
-	{
-		None, // Cuts off everything that is brighter than 1
-		Film, // Strong contrast, and very bright colors become white
-		Neutral // Keeps the colors of the materials
-	};
 
 	// Everything that happens to the image after the scene is drawn: glow around bright things,
 	// tone mapping and smooth edges.

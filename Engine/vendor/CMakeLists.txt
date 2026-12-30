@@ -64,6 +64,18 @@ file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/stb.c" CONTENT [[
 add_library(Stb STATIC "${CMAKE_CURRENT_BINARY_DIR}/stb.c")
 target_include_directories(Stb SYSTEM PUBLIC stb)
 
+# --- EnTT: entities and components ------------------------------------------------
+add_library(EnTT INTERFACE)
+target_include_directories(EnTT SYSTEM INTERFACE entt/src)
+target_compile_definitions(EnTT INTERFACE ENTT_NO_ETO)	# components without values are normal objects too
+
+# --- yaml-cpp: scene files and settings -------------------------------------------
+set(YAML_CPP_BUILD_CONTRIB OFF CACHE BOOL "" FORCE)
+set(YAML_CPP_BUILD_TOOLS OFF CACHE BOOL "" FORCE)
+set(YAML_CPP_INSTALL OFF CACHE BOOL "" FORCE)
+set(YAML_CPP_FORMAT_SOURCE OFF CACHE BOOL "" FORCE)
+add_subdirectory(yaml-cpp EXCLUDE_FROM_ALL SYSTEM)
+
 # --- Tracy: profiler ------------------------------------------------------------
 if(ENGINE_PROFILE)
 	add_library(Tracy STATIC tracy/public/TracyClient.cpp)

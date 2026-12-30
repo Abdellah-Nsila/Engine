@@ -209,6 +209,13 @@ namespace Engine
 		m_FlatThings.DrawSprite(GetRelative(transform), sprite, style, layer);
 	}
 
+	void Renderer3D::DrawSprites(
+		std::span<const SpriteInstance> instances, const Sprite& sprite, const SpriteStyle& style, int layer)
+	{
+		ENGINE_CORE_ASSERT(m_IsDrawing, "Begin is missing.");
+		m_FlatThings.DrawSprites(instances, sprite, style, layer, -m_Camera.Position);
+	}
+
 	void Renderer3D::DrawText(
 		const Font& font, std::string_view text, const glm::mat4& transform, const TextStyle& style)
 	{

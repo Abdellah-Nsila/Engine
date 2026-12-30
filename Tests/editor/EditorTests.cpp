@@ -1180,3 +1180,46 @@ TEST_CASE("Editor: sound files can be tried out, placed and played")
 	CHECK_FALSE(Audio::IsPaused(SoundGroup::Music));
 	CHECK(Audio::GetVolume() == 1.0f);
 }
+
+TEST_CASE("Editor: selected particles fly without starting the game")
+{
+	const LogCheck log;
+	const TemporaryAssets assets;
+	EditorDriver driver;
+	Document& document = driver.GetDocument();
+	Entity fire = document.GetScene().CreateEntity("Fire");
+	fire.Add<ParticleEmitterComponent>();
+	Entity bang = document.GetScene().CreateEntity("Bang", fire);
+	bang.Add<ParticleEmitterComponent>({ .Rate = 0.0f, .Burst = 20, .Lifetime = 0.2f, .IsRemovedAtEnd = true });
+	document.Commit("Create Fire");
+	const UUID fireId = fire.GetId();
+	const UUID bangId = bang.GetId();
+	const auto count = [&](UUID id)
+	{
+		const Entity entity = document.GetScene().FindEntity(id);
+		REQUIRE(entity);
+		return entity.Get<ParticleEmitterComponent>().Cloud.Particles.size();
+	};
+	document.ClearSelection();
+	driver.RunFrames(10);
+	CHECK(count(fireId) == 0);
+
+	document.Select(document.GetScene().FindEntity(fireId));
+	driver.RunFrames(6);
+	CHECK(count(fireId) > 0);
+	CHECK(count(bangId) == 20);
+	CHECK(driver.Has("Burst", "Inspector"));
+	driver.SavePicture("Editor particles");
+	driver.RunFrames(40);
+	CHECK(count(bangId) == 0); // It is over, but still a part of the scene.
+	document.ClearSelection();
+	driver.RunFrames(2);
+	CHECK(count(fireId) == 0);
+
+	driver.Press(ImGuiKey_F5);
+	driver.RunFrames(6);
+	CHECK(count(fireId) > 0);
+	driver.Press(ImGuiKey_F5); // Stops it
+	driver.RunFrames(2);
+	CHECK(count(fireId) == 0);
+}

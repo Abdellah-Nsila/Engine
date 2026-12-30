@@ -53,7 +53,10 @@ namespace Editor
 			[[nodiscard]] bool IsFlying() const { return m_Camera.IsFlying(); }
 			[[nodiscard]] bool IsBusy() const { return m_Camera.IsBusy() || m_IsGizmoUsed; }
 			// True while the picture changes by itself.
-			[[nodiscard]] bool IsMoving() const { return IsBusy() || m_Camera.IsMoving(); }
+			[[nodiscard]] bool IsMoving() const
+			{
+				return IsBusy() || m_Camera.IsMoving() || (!m_PreviewedParticles.empty() && !m_Document.IsPlaying());
+			}
 			[[nodiscard]] bool HasFocus() const { return m_HasFocus; }
 			[[nodiscard]] bool IsFlat() const { return m_Camera.IsFlat; }
 
@@ -95,6 +98,8 @@ namespace Editor
 			void DrawColliders();
 			void DrawFlatGrid();
 			void DrawCameraPreview();
+			// Particles of the selection fly without starting the game.
+			void PreviewParticles();
 			void DropAsset(Engine::AssetHandle asset);
 			void Render();
 
@@ -134,6 +139,7 @@ namespace Editor
 			bool m_GameHasKeyboard = false;
 			bool m_GameHasMouse = false;
 			std::vector<SceneIcon> m_Icons;
+			std::vector<Engine::UUID> m_PreviewedParticles;
 			ColliderLines m_ColliderLines;
 			Engine::DebugLines m_FlatLines;
 	};

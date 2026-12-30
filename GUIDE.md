@@ -140,6 +140,6 @@ Motors, music and sounds that come from a place are on the page about [sound](do
 - [2D renderer](docs/features/renderer2d.md) and [3D renderer](docs/features/renderer3d.md)
 - The [editor](docs/EDITOR.md)
 - [Scenes](docs/features/scenes.md), [assets](docs/features/assets.md) and [Blender](docs/BLENDER.md)
-- [Physics](docs/features/physics.md) and [sound](docs/features/sound.md)
+- [Physics](docs/features/physics.md), [sound](docs/features/sound.md) and [particles](docs/features/particles.md)
 - [Graphics interface](docs/features/graphics.md) and [shaders](docs/features/shaders.md)
 - [Finding problems](docs/features/debugging.md)

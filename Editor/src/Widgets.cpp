@@ -330,7 +330,7 @@ namespace Editor::Widgets
 
 	const char* GetComponentIcon(std::string_view name)
 	{
-		static constexpr std::array<std::pair<std::string_view, const char*>, 13> icons = { {
+		static constexpr std::array<std::pair<std::string_view, const char*>, 14> icons = { {
 			{ "Transform", Icon::Move },
 			{ "Camera", Icon::Camera },
 			{ "Mesh", Icon::Box },
@@ -344,6 +344,7 @@ namespace Editor::Widgets
 			{ "RigidBody2D", Icon::Physics },
 			{ "Collider2D", Icon::Physics },
 			{ "SoundSource", Icon::Audio },
+			{ "ParticleEmitter", Icon::Particles },
 		} };
 		const auto found = std::ranges::find(icons, name, [](const auto& icon) { return icon.first; });
 		return found == icons.end() ? Icon::Component : found->second;
@@ -365,6 +366,8 @@ namespace Editor::Widgets
 			return Icon::Text;
 		if (entity.Has<SpriteComponent>())
 			return Icon::Image;
+		if (entity.Has<ParticleEmitterComponent>())
+			return Icon::Particles;
 		if (entity.Has<SoundSourceComponent>())
 			return Icon::Audio;
 		if (entity.Has<ColliderComponent>() || entity.Has<Collider2DComponent>())

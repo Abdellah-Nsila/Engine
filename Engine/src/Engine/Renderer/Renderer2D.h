@@ -49,6 +49,15 @@ namespace Engine
 			bool IsAdditive = false; // Adds light, for fire and glow
 	};
 
+	// One of many pictures that share an image, such as the sparks of a fire
+	struct SpriteInstance
+	{
+			glm::vec3 Center;
+			glm::vec3 AxisX; // From the center to the right edge
+			glm::vec3 AxisY; // From the center to the top edge
+			glm::vec4 Color = Color::White;
+	};
+
 	enum class TextAlignment : uint8_t
 	{
 		Left,
@@ -113,6 +122,10 @@ namespace Engine
 				const glm::mat4& transform, const Sprite& sprite, const SpriteStyle& style = {}, int layer = 0);
 			void DrawText(
 				const Font& font, std::string_view text, const glm::mat4& transform, const TextStyle& style = {});
+			// Much faster than one call for each. The offset is added to all centers.
+			void DrawSprites(
+				std::span<const SpriteInstance> instances, const Sprite& sprite, const SpriteStyle& style = {},
+				int layer = 0, const glm::vec3& offset = glm::vec3(0.0f));
 
 			// Draws everything since the last call into a pass that is already open. End does this
 			// for you. The pass describes the target, and its clear color is ignored.
@@ -157,6 +170,8 @@ namespace Engine
 			void Add(const Item& item, uint32_t picture);
 			void AddShape(Item item, const ShapeStyle& style);
 			void AddSprite(Item item, const Sprite& sprite, const SpriteStyle& style);
+			// Everything of a sprite but its place. Returns the number of the picture.
+			[[nodiscard]] uint32_t PrepareSprite(Item& item, const Sprite& sprite, const SpriteStyle& style);
 			[[nodiscard]] uint32_t FindPicture(const Ref<Texture>& image, const SamplerDescription& sampler);
 			[[nodiscard]] const Pipeline& GetPipeline(const Pass2D& pass) const;
 			[[nodiscard]] static glm::vec2 GetTargetSize(const Pass2D& pass);

@@ -11,6 +11,7 @@
 #include "Engine/Renderer/Renderer2D.h"
 #include "Engine/Renderer/Renderer3D.h"
 #include "Engine/Scene/Components.h"
+#include "Engine/Scene/ParticleEmitterComponent.h"
 #include "Engine/Scene/Scene.h"
 
 #include <glm/glm.hpp>
@@ -141,7 +142,7 @@ namespace Engine
 		const glm::vec3 forward = camera.GetForward();
 		CollectFlatItems(
 			scene, [&](const glm::vec3& position) { return -glm::dot(position - camera.Position, forward); });
-		DrawFlatItems(renderer, false);
+		DrawFlatItems(renderer, &camera);
 		renderer.DrawLines(Lines);
 		if (DrawMore)
 			DrawMore(renderer);
@@ -193,7 +194,7 @@ namespace Engine
 
 		m_Renderer2D->Begin(
 			camera, { .Target = m_FlatTarget.get(), .ClearColor = backgroundColor, .Name = "Flat scene" });
-		DrawFlatItems(*m_Renderer2D, true);
+		DrawFlatItems(*m_Renderer2D, nullptr);
 		m_Renderer2D->End();
 		// Sprites have the colors that somebody painted, so there is no tone mapping.
 		m_Effects->Draw(
@@ -212,30 +213,103 @@ namespace Engine
 	{
 		m_FlatItems.clear();
 		const auto add = [&](const WorldTransformComponent& world, int layer, const SpriteComponent* sprite,
-							 const TextComponent* text)
+							 const TextComponent* text, const ParticleEmitterComponent* emitter)
 		{
 			m_FlatItems.push_back(
 				{ layer, getDepth(glm::vec3(world.Matrix[3])), static_cast<uint32_t>(m_FlatItems.size()), &world.Matrix,
-				  sprite, text });
+				  sprite, text, emitter });
 		};
 		scene.Each<SpriteComponent, WorldTransformComponent>(
 			[&](const SpriteComponent& sprite, const WorldTransformComponent& world)
-			{ add(world, sprite.Layer, &sprite, nullptr); });
+			{ add(world, sprite.Layer, &sprite, nullptr, nullptr); });
 		scene.Each<TextComponent, WorldTransformComponent>(
 			[&](const TextComponent& text, const WorldTransformComponent& world)
-			{ add(world, text.Layer, nullptr, &text); });
+			{ add(world, text.Layer, nullptr, &text, nullptr); });
+		scene.Each<ParticleEmitterComponent, WorldTransformComponent>(
+			[&](const ParticleEmitterComponent& emitter, const WorldTransformComponent& world)
+			{
+				if (!emitter.Cloud.Particles.empty())
+					add(world, emitter.Layer, nullptr, nullptr, &emitter);
+			});
 		std::ranges::sort(
 			m_FlatItems, [](const FlatItem& a, const FlatItem& b)
 			{ return std::tie(a.Layer, a.Depth, a.Order) < std::tie(b.Layer, b.Depth, b.Order); });
 	}
 
 	template <typename Renderer>
-	void SceneRenderer::DrawFlatItems(Renderer& renderer, bool isFlatScene)
+	void SceneRenderer::DrawParticles(
+		Renderer& renderer, const ParticleEmitterComponent& emitter, const glm::mat4& transform, const Camera* camera)
+	{
+		Sprite picture(Engine::Renderer::GetSoftDot());
+		if (emitter.Image.IsValid())
+			picture.Image = AssetManager::Get<Texture>(emitter.Image);
+		if (!picture.Image)
+			return;
+		const float aspectRatio = picture.GetAspectRatio();
+		const glm::quat rotation = camera ? camera->Rotation : glm::quat(1.0f, 0.0f, 0.0f, 0.0f);
+		const glm::vec3 right = rotation * glm::vec3(1.0f, 0.0f, 0.0f);
+		const glm::vec3 up = rotation * glm::vec3(0.0f, 1.0f, 0.0f);
+		const glm::vec3 backward = rotation * glm::vec3(0.0f, 0.0f, 1.0f);
+		const float scale = emitter.IsAttached ? glm::length(glm::vec3(transform[1])) : 1.0f;
+
+		m_Particles.clear();
+		for (const Particle& particle : emitter.Cloud.Particles)
+		{
+			SpriteInstance instance;
+			instance.Center = particle.Position;
+			glm::vec3 velocity = particle.Velocity;
+			if (emitter.IsAttached)
+			{
+				instance.Center = transform * glm::vec4(instance.Center, 1.0f);
+				velocity = glm::mat3(transform) * velocity;
+			}
+			if (!camera)
+				instance.Center.z = 0.0f;
+
+			instance.Color = glm::mix(emitter.StartColor, emitter.EndColor, particle.Age);
+			instance.Color *= glm::vec4(glm::vec3(emitter.Brightness), 1.0f);
+			if (particle.Age < emitter.FadeIn)
+				instance.Color.a *= particle.Age / emitter.FadeIn;
+
+			const float halfSize =
+				glm::mix(emitter.StartSize, emitter.EndSize, particle.Age) * particle.Size * scale * 0.5f;
+			const float cosine = std::cos(particle.Angle);
+			const float sine = std::sin(particle.Angle);
+			instance.AxisX = (right * cosine + up * sine) * halfSize * aspectRatio;
+			instance.AxisY = (up * cosine - right * sine) * halfSize;
+			if (emitter.Stretch > 0.0f)
+			{
+				// The picture lies along the way that the particle flies.
+				const glm::vec3 toCamera = camera ? camera->Position - instance.Center : backward;
+				const glm::vec3 side = glm::cross(toCamera, velocity);
+				const float speed = glm::length(velocity);
+				if (const float length = glm::length(side); length > 1.0e-6f)
+				{
+					instance.AxisX = velocity * (halfSize * aspectRatio / speed + emitter.Stretch * 0.5f);
+					instance.AxisY = side * (halfSize / length);
+				}
+			}
+			m_Particles.push_back(instance);
+		}
+		// Near ones cover those behind them. Light adds up in any order.
+		if (camera && !emitter.IsAdditive)
+			std::ranges::sort(
+				m_Particles, {}, [&](const SpriteInstance& instance) { return glm::dot(instance.Center, backward); });
+		renderer.DrawSprites(m_Particles, picture, { .IsAdditive = emitter.IsAdditive }, emitter.Layer);
+	}
+
+	template <typename Renderer>
+	void SceneRenderer::DrawFlatItems(Renderer& renderer, const Camera* camera)
 	{
 		for (const FlatItem& item : m_FlatItems)
 		{
 			glm::mat4 transform = *item.Transform;
-			if (isFlatScene) // The depth is only for the order. Nothing is too near or too far.
+			if (item.Emitter)
+			{
+				DrawParticles(renderer, *item.Emitter, transform, camera);
+				continue;
+			}
+			if (!camera) // The depth is only for the order. Nothing is too near or too far.
 				transform = glm::scale(glm::mat4(1.0f), glm::vec3(1.0f, 1.0f, 0.0f)) * transform;
 			if (item.Text)
 			{

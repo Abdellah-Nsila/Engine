@@ -310,10 +310,10 @@ Aim for under one page per feature. Test every command and code example before w
 
 ## 16. Git
 
-- Work on a branch per milestone, such as `feat/m2-graphics-interface`. Never commit directly to `master`.
+- Git flow: work on `feature/<name>`, branched from `develop`. Merge it into `develop` with `--no-ff` when it is tested, so `develop` can always be tried out. Never commit directly to `master`.
 - The owner allows **local commits** after each tested feature. Small commits, each of which builds.
 - Messages: `feat(renderer): add sprite batching`. Say why in the body when it is not obvious.
-- When a milestone is finished, tag it locally (`m2-done`) and branch the next one from it. The owner merges and pushes.
+- When a milestone is finished, tag it locally (`m2-done`). The owner pushes and merges into `master`.
 
 ## 17. Skills
 

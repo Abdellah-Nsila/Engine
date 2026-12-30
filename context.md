@@ -5,7 +5,8 @@ Status and history are in [PROGRESS.md](PROGRESS.md).
 
 ## Where we are
 
-- Branch: `develop`, for everything. The old `feat/m*` branches are part of it. Deleting them is up to the owner.
+- Branches: `feature/<name>` from `develop`, merged back with `--no-ff` when tested. The old `feat/m*` branches are part of
+  `develop`. Deleting them is up to the owner.
 
 ## How to continue
 
@@ -41,7 +42,7 @@ Then follow "Now" in PROGRESS.md.
 - **Sound** (done): miniaudio behind `Audio`, see [sound.md](docs/features/sound.md). We mix, and the sound card only gets
   the result. Runs with `--headless` or `--frames` have no card, so tests read the samples. `UpdateSounds` at the end of
   `Scene::Update` follows the sources. Split screen has to set all listeners at once, which belongs to CarBall.
-- **Particles**: `ParticleEmitterComponent`, moved by the processor, drawn as pictures that face the camera.
+- **Particles** (done): `ParticleEmitterComponent`, see [particles.md](docs/features/particles.md).
 - **UI of games**: a component function like `OnDrawUi(Entity, UiCanvas&)` over `Renderer2D`. Coordinates as if the window
   were 1080 high. Cameras get a part of the window, for split screen.
 - **Games are static libraries plus a small program**, so the editor can contain their components.

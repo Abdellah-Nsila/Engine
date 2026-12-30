@@ -26,12 +26,23 @@ static Layer& Start(Application& application)
 	return application.PushLayer<T>();
 }
 
+static Layer& StartLighting(Application& application, float sunHeight)
+{
+	Lighting& demo = application.PushLayer<Lighting>(sunHeight);
+	const std::string_view quality = application.GetSpecification().Arguments.GetValue("--quality").value_or("medium");
+	if (quality == "low" || quality == "high")
+		demo.SetQuality(quality == "low" ? 0 : 2);
+	else if (quality != "medium")
+		ENGINE_ERROR("There is no quality called '{}'. Use low, medium or high.", quality);
+	return demo;
+}
+
 static constexpr std::array Demos = {
 	Demo{ "cube", Start<TexturedCube> },
 	Demo{ "sprites", Start<Sprites> },
 	Demo{ "materials", Start<Materials> },
-	Demo{ "lighting", Start<Lighting> },
-	Demo{ "night", [](Application& application) -> Layer& { return application.PushLayer<Lighting>(0.0f); } },
+	Demo{ "lighting", [](Application& application) -> Layer& { return StartLighting(application, 40.0f); } },
+	Demo{ "night", [](Application& application) -> Layer& { return StartLighting(application, 0.0f); } },
 };
 
 // Lets the user choose a demo. The argument "--demo NAME" does the same.
@@ -112,7 +123,7 @@ Scope<Application> Engine::CreateApplication(const CommandLine& arguments)
 	specification.ArgumentHelp = "  --demo NAME        start with this demo:";
 	for (const Demo& demo : Demos)
 		specification.ArgumentHelp += std::format(" {}", demo.Name);
-	specification.ArgumentHelp += "\n";
+	specification.ArgumentHelp += "\n  --quality NAME     low, medium or high, for the lighting demos\n";
 
 	auto application = CreateScope<Application>(specification);
 	application->PushOverlay<DemoMenu>(arguments.GetValue("--demo").value_or(""));

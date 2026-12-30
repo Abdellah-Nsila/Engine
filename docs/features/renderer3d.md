@@ -57,13 +57,15 @@ This needs `#include <glm/gtc/matrix_transform.hpp>`. Units are meters, and +Y i
 
 ## Speed
 
-Measured on an Intel Iris Xe at 1920x1080, Medium, in `release`:
+Time of the graphics card for one image, on an Intel Iris Xe at 1920x1080, in `release`:
 
-| Scene | GPU | CPU |
-|---|---|---|
-| Sandbox `lighting`, by day | 6.2 ms | 0.9 ms |
-| Sandbox `night`, 50 lights | 8.1 ms | 0.9 ms |
-| 10,000 moving objects | 9.3 ms | 2.6 ms |
+| Scene | Low | Medium | High |
+|---|---|---|---|
+| Sandbox `lighting`, by day | 4.1 ms | 7.1 ms | 6.9 ms |
+| Sandbox `night`, 50 lights | 4.8 ms | 9.2 ms | 9.6 ms |
+
+The processor needs about 1 ms for these scenes, and 2.6 ms for 10,000 moving objects. Measure it with
+`./scripts/run.sh sandbox --preset release -- --headless --size 1920x1080 --frames 300 --stats --demo night --quality low`.
 
 - The same mesh with the same material is one draw call, however often you draw it.
 - A small `Range` makes lamps cheap. Hundreds are fine if few of them overlap.
@@ -73,4 +75,5 @@ Measured on an Intel Iris Xe at 1920x1080, Medium, in `release`:
 
 - Only the sun throws shadows. Lamps shine through walls.
 - Reflections show the sky, not other objects.
+- `Environment::Load` waits until the photo is loaded. Call it at the start of a level, not during play.
 - Transparent things are sorted by their center. Large ones that cross each other can look wrong.

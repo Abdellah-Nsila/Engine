@@ -16,6 +16,9 @@ class Lighting : public Engine::Layer
 		// Draws one image. Also used by a test. Null draws to the window.
 		void Render(const Engine::Framebuffer* target);
 
+		// 0 is low, 1 is medium, 2 is high
+		void SetQuality(int quality);
+
 	private:
 		// A mesh that never moves
 		struct Object

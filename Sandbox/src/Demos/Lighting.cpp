@@ -282,6 +282,13 @@ void Lighting::OnUpdate(Timestep timestep)
 	Render(nullptr);
 }
 
+void Lighting::SetQuality(int quality)
+{
+	const std::array settings = { RenderSettings::Low(), RenderSettings::Medium(), RenderSettings::High() };
+	m_Quality = std::clamp(quality, 0, 2);
+	m_Renderer.Settings = settings[static_cast<size_t>(m_Quality)];
+}
+
 void Lighting::OnImGuiRender()
 {
 	ImGui::SetNextWindowPos({ 10.0f, 420.0f }, ImGuiCond_FirstUseEver);
@@ -289,10 +296,7 @@ void Lighting::OnImGuiRender()
 	{
 		constexpr ImGuiSliderFlags clamp = ImGuiSliderFlags_AlwaysClamp;
 		if (ImGui::Combo("Quality", &m_Quality, "Low\0Medium\0High\0"))
-		{
-			const std::array settings = { RenderSettings::Low(), RenderSettings::Medium(), RenderSettings::High() };
-			m_Renderer.Settings = settings[static_cast<size_t>(m_Quality)];
-		}
+			SetQuality(m_Quality);
 		ImGui::SliderFloat("Sun height", &m_SunHeight, -10.0f, 80.0f, "%.0f degrees", clamp);
 		ImGui::SliderFloat("Clouds", &m_View.Sky.Clouds, 0.0f, 1.0f, "%.2f", clamp);
 		ImGui::SliderFloat("Haze", &m_View.Sky.Haze, 0.0f, 10.0f, "%.1f", clamp);

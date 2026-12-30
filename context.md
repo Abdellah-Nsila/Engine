@@ -16,6 +16,22 @@ cmake --preset debug && cmake --build --preset debug -j4 && ctest --preset debug
 
 Then follow "Now" in PROGRESS.md.
 
+## Design of the editor
+
+- **`Document`** has the open scene, the selection, undo and play mode. It knows no windows, so tests use it directly.
+  Undo keeps a copy of the whole scene per step. Panels change the scene first and then call `Commit("Move Box")`.
+- **Playing** runs a copy of the scene. Stop throws the copy away.
+- **Panels** are in `Editor/src/Panels/`, one class each: viewport, scene tree, inspector, assets, log.
+  `EditorLayer` has the frame around them: top bar, dock space, status bar, dialogs and shortcuts.
+- **The inspector** is a `FieldVisitor` that draws one widget per value, so components of games appear by themselves.
+- **The layout** keeps its proportions when the window changes its size. "Reset layout" restores it.
+- **Settings, layout and unsaved scenes** are in `.editor/` next to `assets/`. Git ignores the folder. Headless runs do
+  not read or write it.
+- **UI tests** find buttons by their name (`Engine/ImGui/ImGuiItems.h`) and click on them with fake mouse events.
+- **The editor is a library with a small program.** Tests link the library. Games will be libraries too, so the editor
+  can contain their components.
+- Do not use `ImGuizmo::ViewManipulate`: Autodesk has a patent on this cube.
+
 ## Design of milestone 5
 
 - **A component is a plain struct.** Functions that it may have, found at compile time, no base class:

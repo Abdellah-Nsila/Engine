@@ -10,6 +10,7 @@ namespace Engine
 {
 
 	class Event;
+	class Image;
 	class InputState;
 
 	enum class CursorMode : uint8_t
@@ -25,6 +26,7 @@ namespace Engine
 			uint32_t Width = 1280;
 			uint32_t Height = 720;
 			bool VSync = true;
+			bool Maximized = false;
 			// Nothing appears on the screen, but rendering works. Used by automatic tests.
 			bool Headless = false;
 			// The graphics driver reports mistakes in the use of its functions, but gets slower.
@@ -56,11 +58,17 @@ namespace Engine
 			// The size in pixels, which is what rendering uses.
 			[[nodiscard]] virtual uint32_t GetFramebufferWidth() const = 0;
 			[[nodiscard]] virtual uint32_t GetFramebufferHeight() const = 0;
+			// How much larger than normal texts and buttons must be. It is 1 if the desktop enlarges
+			// windows by itself.
+			[[nodiscard]] virtual float GetContentScale() const = 0;
 			[[nodiscard]] virtual bool IsMinimized() const = 0;
 			[[nodiscard]] virtual bool IsHeadless() const = 0;
 
 			virtual void SetEventCallback(EventCallback callback) = 0;
 			virtual void SetTitle(const std::string& title) = 0;
+			// Four channels. Wayland has no function for this: there, the desktop takes the icon from
+			// the .desktop file whose name is the title that the window started with.
+			virtual void SetIcon(const Image& icon) = 0;
 			virtual void SetVSync(bool enabled) = 0;
 			[[nodiscard]] virtual bool IsVSync() const = 0;
 			virtual void SetFullscreen(bool enabled) = 0;

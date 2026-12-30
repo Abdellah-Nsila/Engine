@@ -50,6 +50,18 @@ add_library(ImGui STATIC
 target_include_directories(ImGui SYSTEM PUBLIC imgui imgui/backends imgui/misc/cpp)
 target_compile_definitions(ImGui PUBLIC IMGUI_DISABLE_OBSOLETE_FUNCTIONS)
 target_link_libraries(ImGui PRIVATE glfw ${CMAKE_DL_LIBS})
+if(ENGINE_BUILD_TESTS)
+	# Tests find buttons by their name. ImGui calls our functions for that.
+	target_compile_definitions(ImGui PUBLIC IMGUI_ENABLE_TEST_ENGINE)
+	target_sources(ImGui PRIVATE ../src/Engine/ImGui/ImGuiItems.cpp)
+	target_include_directories(ImGui PRIVATE ../src)
+	target_link_libraries(ImGui PRIVATE Glm)
+endif()
+
+# --- ImGuizmo: arrows and rings that move things in the editor ------------------
+add_library(ImGuizmo STATIC EXCLUDE_FROM_ALL ImGuizmo/src/ImGuizmo.cpp)
+target_include_directories(ImGuizmo SYSTEM PUBLIC ImGuizmo/src)
+target_link_libraries(ImGuizmo PUBLIC ImGui)
 
 # --- stb: image files and fonts -------------------------------------------------
 # These are single-header libraries, so we generate the source file that compiles them.

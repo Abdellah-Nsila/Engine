@@ -24,11 +24,21 @@ namespace Engine
 			// The game must not react to it.
 			[[nodiscard]] bool WantsEvent(const Event& event) const;
 
+			// For an editor that shows the game in one of its windows. Without this, such a window
+			// keeps the input for itself. While the game has the keyboard, the UI ignores it.
+			void SetGameInput(bool hasKeyboard, bool hasMouse)
+			{
+				m_GameHasKeyboard = hasKeyboard;
+				m_GameHasMouse = hasMouse;
+			}
+
 		private:
 			// A locked cursor belongs to the game, for example to its camera.
 			[[nodiscard]] bool IsMouseLocked() const;
 
 			const Window& m_Window;
+			bool m_GameHasKeyboard = false;
+			bool m_GameHasMouse = false;
 	};
 
 }

@@ -28,6 +28,14 @@ TEST_CASE("Events: dispatcher calls only the handler of the matching type")
 	CHECK(event.IsHandled());
 }
 
+TEST_CASE("Events: dropped files keep their order")
+{
+	FilesDroppedEvent event({ "/home/me/b.png", "/home/me/a.glb" });
+	CHECK(event.GetEventType() == EventType::FilesDropped);
+	REQUIRE(event.GetPaths().size() == 2);
+	CHECK(event.GetPaths()[0] == "/home/me/b.png");
+}
+
 TEST_CASE("Events: a handled event stays handled")
 {
 	KeyPressedEvent event(Key::A);

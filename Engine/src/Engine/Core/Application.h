@@ -27,6 +27,9 @@ namespace Engine
 			uint32_t Width = 1280;
 			uint32_t Height = 720;
 			bool VSync = true;
+			bool Maximized = false;
+			// An image in the asset folder. Without one, it is the logo of the engine.
+			std::string Icon;
 			// Dear ImGui, for debug windows and the editor.
 			bool EnableImGui = true;
 			float FixedUpdatesPerSecond = 120.0f;
@@ -56,7 +59,13 @@ namespace Engine
 
 			// Runs until Close is called. Returns the exit code of the program.
 			int Run();
+			// Runs some frames of 1/60 of a second and returns. For tests.
+			void RunFrames(int count);
 			void Close(int exitCode = 0);
+
+			// With a time above zero, the application sleeps between two frames until there is input or
+			// the time is over. Use it while nothing moves, so a laptop stays cool.
+			void SetIdleTime(float seconds) { m_IdleTime = seconds; }
 
 			// Creates a layer and adds it above the other layers. A layer can also call the
 			// three functions below: the change then happens at the start of the next frame.
@@ -76,6 +85,8 @@ namespace Engine
 			void PopLayer(const Layer& layer);
 
 			[[nodiscard]] Window& GetWindow() const { return *m_Window; }
+			// Null if the specification switches it off.
+			[[nodiscard]] ImGuiLayer* GetImGuiLayer() const { return m_ImGuiLayer.get(); }
 			[[nodiscard]] const ApplicationSpecification& GetSpecification() const { return m_Specification; }
 			[[nodiscard]] const InputState& GetInputState() const { return m_Input; }
 			[[nodiscard]] uint64_t GetFrameCount() const { return m_FrameCount; }
@@ -117,6 +128,8 @@ namespace Engine
 			ApplicationSpecification m_Specification;
 			bool m_IsHeadless = false;
 			bool m_PrintStatistics = false;
+			// Automated runs always give the same images: they wait for files and never sleep.
+			bool m_IsAutomated = false;
 			uint64_t m_FrameLimit = 0; // 0 means no limit
 			std::string m_ScreenshotPath;
 
@@ -138,6 +151,7 @@ namespace Engine
 
 			uint64_t m_FrameCount = 0;
 			float m_FrameTime = 0.0f; // Seconds from the last frame to this one
+			float m_IdleTime = 0.0f;
 			Timer m_LastShaderCheck;
 			int m_ExitCode = 0;
 			bool m_IsRunning = true;

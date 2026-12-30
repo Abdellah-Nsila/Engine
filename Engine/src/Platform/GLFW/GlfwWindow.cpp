@@ -5,8 +5,12 @@
 #include "Engine/Core/Events/KeyEvent.h"
 #include "Engine/Core/Events/MouseEvent.h"
 #include "Engine/Core/Log.h"
+#include "Engine/Renderer/Image.h"
 
 #include <GLFW/glfw3.h>
+
+#include <chrono>
+#include <thread>
 
 namespace Engine
 {
@@ -67,6 +71,7 @@ namespace Engine
 		glfwWindowHint(GLFW_STENCIL_BITS, 0);
 		glfwWindowHintString(GLFW_WAYLAND_APP_ID, specification.Title.c_str());
 		glfwWindowHintString(GLFW_X11_CLASS_NAME, specification.Title.c_str());
+		glfwWindowHint(GLFW_MAXIMIZED, specification.Maximized);
 		if (specification.Headless)
 			glfwWindowHint(GLFW_CONTEXT_CREATION_API, GLFW_EGL_CONTEXT_API);
 
@@ -189,6 +194,13 @@ namespace Engine
 				MouseMovedEvent event(static_cast<float>(x), static_cast<float>(y));
 				Self(window).Send(event);
 			});
+		glfwSetDropCallback(
+			m_Window,
+			[](GLFWwindow* window, int count, const char** paths)
+			{
+				FilesDroppedEvent event({ paths, paths + count });
+				Self(window).Send(event);
+			});
 	}
 
 	Window::FunctionLoader GlfwWindow::GetGraphicsFunctionLoader() const
@@ -203,6 +215,9 @@ namespace Engine
 
 	void GlfwWindow::WaitEvents(float timeoutSeconds)
 	{
+		// Without a desktop there are no events, and GLFW would not wait at all.
+		if (m_IsHeadless)
+			std::this_thread::sleep_for(std::chrono::duration<float>(timeoutSeconds));
 		glfwWaitEventsTimeout(static_cast<double>(timeoutSeconds));
 	}
 
@@ -244,6 +259,15 @@ namespace Engine
 		return static_cast<uint32_t>(height);
 	}
 
+	float GlfwWindow::GetContentScale() const
+	{
+		if (glfwGetPlatform() == GLFW_PLATFORM_WAYLAND)
+			return 1.0f; // The framebuffer is larger than the window instead.
+		float scale = 1.0f;
+		glfwGetWindowContentScale(m_Window, &scale, nullptr);
+		return scale > 0.0f ? scale : 1.0f;
+	}
+
 	bool GlfwWindow::IsMinimized() const
 	{
 		return glfwGetWindowAttrib(m_Window, GLFW_ICONIFIED) || GetFramebufferWidth() == 0 ||
@@ -253,6 +277,16 @@ namespace Engine
 	void GlfwWindow::SetTitle(const std::string& title)
 	{
 		glfwSetWindowTitle(m_Window, title.c_str());
+	}
+
+	void GlfwWindow::SetIcon(const Image& icon)
+	{
+		if (glfwGetPlatform() == GLFW_PLATFORM_WAYLAND || icon.GetChannels() != 4)
+			return;
+		Image copy = icon;
+		const GLFWimage image = { static_cast<int>(copy.GetWidth()), static_cast<int>(copy.GetHeight()),
+								  copy.GetPixels().data() };
+		glfwSetWindowIcon(m_Window, 1, &image);
 	}
 
 	void GlfwWindow::SetVSync(bool enabled)

@@ -3,6 +3,7 @@
 
 # Local files
 imgui.ini
+/.editor/
 .cache/
 compile_commands.json
 *.log

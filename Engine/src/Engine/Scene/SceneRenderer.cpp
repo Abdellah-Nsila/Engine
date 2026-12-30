@@ -143,6 +143,8 @@ namespace Engine
 			scene, [&](const glm::vec3& position) { return -glm::dot(position - camera.Position, forward); });
 		DrawFlatItems(renderer, false);
 		renderer.DrawLines(Lines);
+		if (DrawMore)
+			DrawMore(renderer);
 		renderer.End();
 		Lines.Clear();
 		m_Materials.clear();

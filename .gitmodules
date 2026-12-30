@@ -38,3 +38,7 @@
 	path = Engine/vendor/fastgltf
 	url = https://github.com/spnda/fastgltf.git
 	shallow = true
+[submodule "Engine/vendor/ImGuizmo"]
+	path = Engine/vendor/ImGuizmo
+	url = https://github.com/CedricGuillemet/ImGuizmo
+	shallow = true

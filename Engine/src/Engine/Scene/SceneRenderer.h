@@ -5,6 +5,7 @@
 #include "Engine/Renderer/RenderSettings.h"
 
 #include <cstdint>
+#include <functional>
 #include <vector>
 
 #include <glm/mat4x4.hpp>
@@ -39,6 +40,8 @@ namespace Engine
 			RenderSettings Settings;
 			// Drawn with the next image of a 3D scene.
 			DebugLines Lines;
+			// Draws things that are not in the scene, such as the grid of an editor. Only for 3D.
+			std::function<void(Renderer3D&)> DrawMore;
 
 			// Shows what the active camera of the scene sees. Returns false if there is none. Null
 			// draws to the window, other targets must have one RGBA8 or SRGBA8 image.

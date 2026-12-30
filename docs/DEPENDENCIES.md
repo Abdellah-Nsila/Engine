@@ -10,6 +10,7 @@ We never edit third-party code.
 | [GLM](https://github.com/g-truc/glm) | 1.0.3 | MIT | Vector and matrix math with the same names as GLSL |
 | [spdlog](https://github.com/gabime/spdlog) | 1.17.0 | MIT | Fast logging |
 | [Dear ImGui](https://github.com/ocornut/imgui) | 1.93.1-docking | MIT | Editor and debug windows |
+| [ImGuizmo](https://github.com/CedricGuillemet/ImGuizmo) | 1.10 | MIT | Arrows and rings that move things in the editor |
 | [EnTT](https://github.com/skypjack/entt) | 4.0.0 | MIT | Stores entities and components in compact arrays. Only headers |
 | [yaml-cpp](https://github.com/jbeder/yaml-cpp) | 0.9.0 | MIT | Reads and writes scene files that people can read and compare |
 | [fastgltf](https://github.com/spnda/fastgltf) | 1.0.3 | MIT | Reads the .glb files that Blender exports. Small, fast, and does not use exceptions |

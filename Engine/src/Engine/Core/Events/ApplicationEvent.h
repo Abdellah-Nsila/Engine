@@ -2,9 +2,15 @@
 
 #include "Engine/Core/Events/Event.h"
 
+#include <string>
+#include <utility>
+#include <vector>
+
 namespace Engine
 {
 
+	// Somebody wants to close the window. A layer that handles the event keeps it open, for
+	// example to ask whether changes should be saved.
 	class WindowCloseEvent : public Event
 	{
 		public:
@@ -44,6 +50,21 @@ namespace Engine
 		public:
 			EVENT_CLASS_TYPE(WindowLostFocus)
 			EVENT_CLASS_CATEGORY(EventCategoryApplication)
+	};
+
+	// Files were dragged from another program into the window.
+	class FilesDroppedEvent : public Event
+	{
+		public:
+			explicit FilesDroppedEvent(std::vector<std::string> paths) : m_Paths(std::move(paths)) {}
+
+			[[nodiscard]] const std::vector<std::string>& GetPaths() const { return m_Paths; }
+
+			EVENT_CLASS_TYPE(FilesDropped)
+			EVENT_CLASS_CATEGORY(EventCategoryApplication)
+
+		private:
+			std::vector<std::string> m_Paths;
 	};
 
 }

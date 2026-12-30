@@ -14,6 +14,7 @@ namespace Engine
 		WindowResize,
 		WindowFocus,
 		WindowLostFocus,
+		FilesDropped,
 		KeyPressed,
 		KeyReleased,
 		KeyTyped,

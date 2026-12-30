@@ -2,7 +2,9 @@
 
 #include <cstdint>
 #include <format>
+#include <string>
 #include <string_view>
+#include <vector>
 
 namespace Engine
 {
@@ -20,6 +22,14 @@ namespace Engine
 	{
 		Engine,
 		App
+	};
+
+	struct LogMessage
+	{
+			LogSource Source;
+			LogLevel Level;
+			std::string Time; // Hours, minutes and seconds
+			std::string Text;
 	};
 
 	class Log
@@ -40,6 +50,10 @@ namespace Engine
 			}
 
 			static void Write(LogSource source, LogLevel level, std::string_view message);
+
+			// For a window that shows the newest messages. Appends all messages from the given number
+			// on, and returns the number for the next call. Very old ones are gone.
+			static uint64_t CopyMessages(uint64_t firstNumber, std::vector<LogMessage>& messages);
 
 			// Prints an error that the user must see and ends the program. Works in every
 			// build. Use it only when the program cannot continue, for example without a GPU.

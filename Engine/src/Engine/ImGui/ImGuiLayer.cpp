@@ -31,7 +31,7 @@ namespace Engine
 		ImGui_ImplGlfw_InitForOpenGL(nativeWindow, true);
 		ImGui_ImplOpenGL3_Init("#version 460 core");
 
-		const float scale = ImGui_ImplGlfw_GetContentScaleForWindow(nativeWindow);
+		const float scale = window.GetContentScale();
 		ImGuiStyle& style = ImGui::GetStyle();
 		style.ScaleAllSizes(scale);
 		style.FontScaleDpi = scale;
@@ -53,6 +53,10 @@ namespace Engine
 			io.ConfigFlags |= ImGuiConfigFlags_NoMouse;
 		else
 			io.ConfigFlags &= ~ImGuiConfigFlags_NoMouse;
+		if (m_GameHasKeyboard)
+			io.ConfigFlags |= ImGuiConfigFlags_NoKeyboard;
+		else
+			io.ConfigFlags &= ~ImGuiConfigFlags_NoKeyboard;
 
 		ImGui_ImplOpenGL3_NewFrame();
 		ImGui_ImplGlfw_NewFrame();
@@ -75,8 +79,8 @@ namespace Engine
 	{
 		const ImGuiIO& io = ImGui::GetIO();
 		if (event.IsInCategory(EventCategoryMouse))
-			return io.WantCaptureMouse && !IsMouseLocked();
-		return event.IsInCategory(EventCategoryKeyboard) && io.WantCaptureKeyboard;
+			return io.WantCaptureMouse && !IsMouseLocked() && !m_GameHasMouse;
+		return event.IsInCategory(EventCategoryKeyboard) && io.WantCaptureKeyboard && !m_GameHasKeyboard;
 	}
 
 	bool ImGuiLayer::IsMouseLocked() const

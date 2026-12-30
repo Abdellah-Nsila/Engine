@@ -6,10 +6,11 @@ Read [CLAUDE.md](CLAUDE.md) first, then this file, then [context.md](context.md)
 
 Everything happens on the branch `develop` (see "What the owner asked for" below).
 
-Milestones 5 and 6 are built. Next: sanitizers, code review, tag `m6-done`. Then the order is:
+Milestones 0 to 6 are done and tagged. The order of the rest:
 
-1. Editor: docking, scene tree, inspector, viewport with gizmos, content browser, play and stop, undo, settings
-   with dark and light theme, logo and icon.
+1. **Editor (in progress).** The design is in [context.md](context.md). Written: `Editor/src/` with document (undo, play),
+   settings, theme, widgets, camera, picking and viewport. Next: scene tree, inspector, assets, log, settings window,
+   the frame around them, then tests and screenshots.
 2. Physics with Jolt and Box2D, sound with miniaudio, particles.
 3. The game CarBall, then the 2D action game.
 4. Test everything again, measure, clean up, update the docs.
@@ -28,7 +29,7 @@ Added on 2026-12-30. This is newer than CLAUDE.md, so it wins where they differ.
 
 ## Done
 
-- **Milestones 5 and 6, scenes and assets**: entities with components, hierarchy, prefabs, scene files in YAML,
+- **Milestones 5 and 6, scenes and assets** (`m6-done`): entities with components, hierarchy, prefabs, scene files in YAML,
   a renderer for whole scenes in 3D and 2D. Images, skies, fonts, materials and .glb models load in the background and
   again when they change. One command exports from Blender, and custom properties become components.
   10,000 moving entities need 4.4 ms per frame.

@@ -26,11 +26,13 @@ namespace Engine
 			uint32_t GetHeight() const override;
 			uint32_t GetFramebufferWidth() const override;
 			uint32_t GetFramebufferHeight() const override;
+			float GetContentScale() const override;
 			bool IsMinimized() const override;
 			bool IsHeadless() const override { return m_IsHeadless; }
 
 			void SetEventCallback(EventCallback callback) override { m_EventCallback = std::move(callback); }
 			void SetTitle(const std::string& title) override;
+			void SetIcon(const Image& icon) override;
 			void SetVSync(bool enabled) override;
 			bool IsVSync() const override { return m_IsVSync; }
 			void SetFullscreen(bool enabled) override;

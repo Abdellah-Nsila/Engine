@@ -61,6 +61,7 @@ namespace Engine
 		window.Width = m_Specification.Width;
 		window.Height = m_Specification.Height;
 		window.VSync = m_Specification.VSync;
+		window.Maximized = m_Specification.Maximized;
 		window.Headless = m_IsHeadless;
 		window.GraphicsDebug |= m_Specification.Arguments.Has("--graphics-debug");
 
@@ -70,6 +71,9 @@ namespace Engine
 		if (!m_Device)
 			Log::Exit("Could not open a window. This program needs a desktop and a graphics driver with OpenGL 4.6.");
 		m_Window->SetEventCallback([this](Event& event) { OnEvent(event); });
+		const std::string iconName = m_Specification.Icon.empty() ? "engine/Logo.png" : m_Specification.Icon;
+		if (const std::optional<Image> icon = Image::Load(FileSystem::GetAssetPath(iconName), 4))
+			m_Window->SetIcon(*icon);
 		Renderer::Init();
 		AssetManager::Init();
 
@@ -125,6 +129,7 @@ namespace Engine
 			if (m_FrameLimit == 0)
 				m_FrameLimit = 60;
 		}
+		m_IsAutomated = m_FrameLimit > 0;
 
 		if (arguments.Has("--size"))
 		{
@@ -154,8 +159,7 @@ namespace Engine
 			clock.Reset();
 			m_FrameTime = measured;
 
-			// Automated runs use a constant frame time, so every run gives the same result.
-			RunFrame(m_FrameLimit > 0 ? AutomatedFrameTime : measured);
+			RunFrame(m_IsAutomated ? AutomatedFrameTime : measured);
 		}
 
 		if (m_PrintStatistics)
@@ -165,6 +169,13 @@ namespace Engine
 		// class derived from Application still exist.
 		RemoveAllLayers();
 		return m_ExitCode;
+	}
+
+	void Application::RunFrames(int count)
+	{
+		m_IsAutomated = true;
+		for (int i = 0; i < count && m_IsRunning; i++)
+			RunFrame(AutomatedFrameTime);
 	}
 
 	void Application::Close(int exitCode)
@@ -183,7 +194,10 @@ namespace Engine
 			m_LastCursorMode = m_Window->GetCursorMode();
 			m_Input.ForgetMousePosition();
 		}
-		m_Window->PollEvents();
+		if (m_IdleTime > 0.0f && !m_IsAutomated)
+			m_Window->WaitEvents(m_IdleTime);
+		else
+			m_Window->PollEvents();
 		m_Window->ReadGamepads(m_Input);
 		ApplyLayerChanges();
 		if (!m_IsRunning)
@@ -205,8 +219,7 @@ namespace Engine
 		}
 #endif
 
-		// Automated runs must not depend on the speed of the disk.
-		if (m_FrameLimit > 0)
+		if (m_IsAutomated)
 			AssetManager::WaitForAll();
 		AssetManager::Update();
 
@@ -325,9 +338,6 @@ namespace Engine
 
 	void Application::OnEvent(Event& event)
 	{
-		if (event.GetEventType() == EventType::WindowClose)
-			Close();
-
 		// The game must not react to a click on a debug window. A release always gets
 		// through, or a key could stay down forever.
 		const bool isForUI = m_ImGuiLayer && m_ImGuiLayer->WantsEvent(event);
@@ -348,6 +358,9 @@ namespace Engine
 		for (auto layer = m_LayerStack.rbegin(); layer != m_LayerStack.rend() && !event.IsHandled(); ++layer)
 			(*layer)->OnEvent(event);
 		m_AreLayersLocked = wereLayersLocked;
+
+		if (event.GetEventType() == EventType::WindowClose && !event.IsHandled())
+			Close();
 	}
 
 	void Application::SaveScreenshot()

@@ -5,16 +5,21 @@
 #include "Engine/Core/Events/KeyEvent.h"
 #include "Engine/Core/Events/MouseEvent.h"
 #include "Engine/Core/Input.h"
+#include "Engine/Core/Timer.h"
 #include "Engine/Core/Window.h"
+#include "Engine/ImGui/ImGuiItems.h"
+#include "Engine/ImGui/ImGuiLayer.h"
 #include "Engine/Renderer/Image.h"
 #include "TestFiles.h"
 
 #include <GLFW/glfw3.h>
 #include <imgui.h>
 
+#include <algorithm>
 #include <functional>
 #include <initializer_list>
 #include <string>
+#include <string_view>
 #include <vector>
 
 using namespace Engine;
@@ -300,6 +305,146 @@ TEST_CASE("Application: closing the window ends the loop")
 	application.PushLayer<CountingLayer>(counts);
 	CHECK(application.Run() == 0);
 	CHECK(counts.Updates == 1);
+}
+
+TEST_CASE("Application: a layer can keep the window open")
+{
+	class CarefulLayer : public Layer
+	{
+		public:
+			bool HasChanges = true;
+
+			void OnEvent(Event& event) override
+			{
+				if (event.GetEventType() == EventType::WindowClose && HasChanges)
+					event.SetHandled();
+			}
+	};
+
+	Counts counts;
+	Application application(MakeSpecification({}));
+	auto& careful = application.PushLayer<CarefulLayer>();
+	application.PushLayer<CountingLayer>(counts);
+	counts.OnFrame = [&](int frame)
+	{
+		WindowCloseEvent event;
+		application.OnEvent(event);
+		careful.HasChanges = frame < 3;
+	};
+	CHECK(application.Run() == 0);
+	CHECK(counts.Updates == 4);
+}
+
+TEST_CASE("Application: tests can run single frames")
+{
+	Counts counts;
+	Application application(MakeSpecification({}));
+	application.PushLayer<CountingLayer>(counts);
+	application.SetIdleTime(10.0f); // Only for people. A test must not wait.
+	application.RunFrames(3);
+	CHECK(counts.Updates == 3);
+	CHECK(counts.Time == doctest::Approx(0.05f));
+	application.Close();
+	application.RunFrames(3);
+	CHECK(counts.Updates == 3);
+}
+
+TEST_CASE("Application: sleeps while nothing happens")
+{
+	Counts counts;
+	Application application(MakeSpecification({}));
+	application.SetIdleTime(0.05f);
+	application.PushLayer<CountingLayer>(counts);
+	counts.OnFrame = [](int frame)
+	{
+		if (frame == 5)
+			Application::Get().Close();
+	};
+	const Timer timer;
+	application.Run();
+	CHECK(timer.GetSeconds() > 0.15f);
+}
+
+TEST_CASE("Application: an editor can give all input to the game")
+{
+	class ViewportLayer : public Layer
+	{
+		public:
+			void OnImGuiRender() override
+			{
+				ImGui::SetNextWindowPos({ 0.0f, 0.0f });
+				ImGui::SetNextWindowSize({ 200.0f, 150.0f });
+				ImGui::Begin("Viewport");
+				ImGui::End();
+			}
+	};
+
+	Application application(MakeSpecification({}));
+	glfwSetCursorPos(static_cast<GLFWwindow*>(application.GetWindow().GetNativeWindow()), 50.0, 50.0);
+	application.PushLayer<ViewportLayer>();
+	application.RunFrames(4);
+	REQUIRE(ImGui::GetIO().WantCaptureMouse);
+
+	const InputState& input = application.GetInputState();
+	application.GetImGuiLayer()->SetGameInput(true, true);
+	MouseButtonPressedEvent press(MouseButton::Left);
+	application.OnEvent(press);
+	CHECK(input.IsMouseButtonDown(MouseButton::Left));
+	application.RunFrames(1);
+	CHECK((ImGui::GetIO().ConfigFlags & ImGuiConfigFlags_NoKeyboard) != 0);
+
+	application.GetImGuiLayer()->SetGameInput(false, false);
+	application.RunFrames(1);
+	CHECK((ImGui::GetIO().ConfigFlags & ImGuiConfigFlags_NoKeyboard) == 0);
+	MouseButtonPressedEvent secondPress(MouseButton::Right);
+	application.OnEvent(secondPress);
+	CHECK_FALSE(input.IsMouseButtonDown(MouseButton::Right));
+}
+
+TEST_CASE("ImGuiItems: finds a button by its name")
+{
+	class ButtonLayer : public Layer
+	{
+		public:
+			int Clicks = 0;
+
+			void OnImGuiRender() override
+			{
+				ImGui::SetNextWindowPos({ 0.0f, 0.0f });
+				ImGui::SetNextWindowSize({ 200.0f, 150.0f });
+				ImGui::Begin("Tools");
+				Clicks += ImGui::Button("Build###Make");
+				ImGui::SetCursorPosY(1000.0f);
+				ImGui::Button("Far below");
+				ImGui::End();
+			}
+	};
+
+	Application application(MakeSpecification({}));
+	auto& layer = application.PushLayer<ButtonLayer>();
+	ImGuiItems::SetRecording(true);
+	application.RunFrames(2);
+	ImGuiItems::Clear();
+	application.RunFrames(1);
+
+	const auto find = [](std::string_view label)
+	{ return std::ranges::find(ImGuiItems::Get(), label, &ImGuiItem::Label); };
+	const auto button = find("Build###Make");
+	REQUIRE(button != ImGuiItems::Get().end());
+	CHECK(button->Window == "Tools");
+	CHECK(button->IsVisible());
+	const auto hidden = find("Far below");
+	CHECK((hidden == ImGuiItems::Get().end() || !hidden->IsVisible()));
+
+	const glm::vec2 center = button->GetCenter();
+	glfwSetCursorPos(static_cast<GLFWwindow*>(application.GetWindow().GetNativeWindow()), center.x, center.y);
+	application.RunFrames(2);
+	ImGui::GetIO().AddMouseButtonEvent(ImGuiMouseButton_Left, true);
+	application.RunFrames(1);
+	ImGui::GetIO().AddMouseButtonEvent(ImGuiMouseButton_Left, false);
+	application.RunFrames(2);
+	CHECK(layer.Clicks == 1);
+	ImGuiItems::SetRecording(false);
 }
 
 TEST_CASE("Application: saves a screenshot of the last frame")

@@ -1,6 +1,9 @@
 #include "Engine/Assets/AssetManager.h"
 #include "Engine/Assets/BasicShapes.h"
 #include "Engine/Renderer/Color.h"
+#include "Engine/Renderer/Material.h"
+#include "Engine/Renderer/Mesh.h"
+#include "Engine/Renderer/MeshShapes.h"
 #include "Engine/Renderer/Renderer3D.h"
 #include "Engine/Scene/Components.h"
 #include "Engine/Scene/Scene.h"
@@ -155,6 +158,25 @@ TEST_CASE_FIXTURE(SceneRendererFixture, "SceneRenderer: materials of an entity r
 	CHECK(pink.r > 250);
 	CHECK(pink.g < 5);
 	CHECK(pink.b > 200);
+}
+
+TEST_CASE_FIXTURE(SceneRendererFixture, "SceneRenderer: tools can draw things that are not in the scene")
+{
+	Scene scene;
+	scene.Settings.Bloom = 0.0f;
+	Entity camera = scene.CreateEntity("Camera");
+	camera.Add<CameraComponent>();
+	camera.GetTransform().Position.z = 3.0f;
+	const glm::ivec3 before = GetColor(Draw(scene), Width / 2, Height / 2);
+
+	const Ref<Mesh> box = CreateRef<Mesh>(CreateBox());
+	const Ref<Material> material =
+		CreateRef<Material>(Material{ .BaseColor = { 0.0f, 1.0f, 0.0f, 1.0f }, .IsUnlit = true });
+	m_Renderer.DrawMore = [&](Renderer3D& renderer)
+	{ renderer.DrawMesh(box, glm::mat4(1.0f), { .Material = material }); };
+	const glm::ivec3 after = GetColor(Draw(scene), Width / 2, Height / 2);
+	CHECK(before.g < 100);
+	CHECK(after.g > 200);
 }
 
 TEST_CASE_FIXTURE(SceneRendererFixture, "SceneRenderer: very wide pictures are visible to their end")

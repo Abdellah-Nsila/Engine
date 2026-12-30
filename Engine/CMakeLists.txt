@@ -1,6 +1,8 @@
 add_subdirectory(vendor)
 
 file(GLOB_RECURSE ENGINE_SOURCES CONFIGURE_DEPENDS src/*.cpp src/*.h)
+# The ImGui target contains this one, see vendor/CMakeLists.txt.
+list(FILTER ENGINE_SOURCES EXCLUDE REGEX "ImGuiItems.cpp$")
 
 add_library(Engine STATIC ${ENGINE_SOURCES})
 add_library(Engine::Engine ALIAS Engine)

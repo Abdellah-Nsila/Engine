@@ -41,3 +41,23 @@ function(engine_test_app app name)
 		ENVIRONMENT "LSAN_OPTIONS=suppressions=${CMAKE_SOURCE_DIR}/Tests/lsan.supp"
 	)
 endfunction()
+
+# Adds a program with tests of a game. Every test case becomes a test of its own in ctest.
+# usage: engine_add_game_tests(<name> <game> <library of the game> SOURCES <file>... [PROPERTIES <name> <value>...])
+function(engine_add_game_tests target game library)
+	cmake_parse_arguments(PARSE_ARGV 3 TESTS "" "" "SOURCES;PROPERTIES")
+	add_executable(${target} ${TESTS_SOURCES}
+		${CMAKE_SOURCE_DIR}/Tests/src/TestMain.cpp
+		${CMAKE_SOURCE_DIR}/Tests/src/TestGraphics.cpp
+	)
+	target_include_directories(${target} PRIVATE ${CMAKE_SOURCE_DIR}/Tests/src)
+	target_link_libraries(${target} PRIVATE ${library} Doctest)
+	target_compile_definitions(${target} PRIVATE ENGINE_TEST_DIRECTORY="${CMAKE_SOURCE_DIR}/Tests")
+	engine_target_options(${target})
+	include("${CMAKE_SOURCE_DIR}/Engine/vendor/doctest/scripts/cmake/doctest.cmake")
+	doctest_discover_tests(${target} TEST_PREFIX "${game} - " PROPERTIES
+		TIMEOUT 120
+		ENVIRONMENT "LSAN_OPTIONS=suppressions=${CMAKE_SOURCE_DIR}/Tests/lsan.supp"
+		${TESTS_PROPERTIES}
+	)
+endfunction()

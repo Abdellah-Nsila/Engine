@@ -14,18 +14,12 @@ engine_test_app(CarBall "split screen" --play split --autopilot --skip 4)
 engine_test_app(CarBall "practice" --play practice)
 
 if(ENGINE_BUILD_TESTS)
-	file(GLOB_RECURSE CARBALL_TEST_SOURCES CONFIGURE_DEPENDS tests/*.cpp tests/*.h)
-	add_executable(CarBallTests ${CARBALL_TEST_SOURCES}
-		${CMAKE_SOURCE_DIR}/Tests/src/TestMain.cpp
-		${CMAKE_SOURCE_DIR}/Tests/src/TestGraphics.cpp
-	)
-	target_include_directories(CarBallTests PRIVATE ${CMAKE_SOURCE_DIR}/Tests/src)
-	target_link_libraries(CarBallTests PRIVATE CarBallParts Doctest)
-	target_compile_definitions(CarBallTests PRIVATE ENGINE_TEST_DIRECTORY="${CMAKE_SOURCE_DIR}/Tests")
-	engine_target_options(CarBallTests)
-	include("${CMAKE_SOURCE_DIR}/Engine/vendor/doctest/scripts/cmake/doctest.cmake")
-	doctest_discover_tests(CarBallTests
-		TEST_PREFIX "CarBall - "
-		PROPERTIES TIMEOUT 60 ENVIRONMENT "LSAN_OPTIONS=suppressions=${CMAKE_SOURCE_DIR}/Tests/lsan.supp"
+	file(GLOB CARBALL_TEST_SOURCES CONFIGURE_DEPENDS tests/*.cpp tests/*.h)
+	list(FILTER CARBALL_TEST_SOURCES EXCLUDE REGEX "BotTests.cpp$")
+	engine_add_game_tests(CarBallTests "CarBall" CarBallParts SOURCES ${CARBALL_TEST_SOURCES})
+	# Whole matches of bots. In the asan build, they do not look for pointers to variables of functions that have
+	# returned, which makes them five times slower. The other tests do that, with the same code.
+	engine_add_game_tests(CarBallBotTests "CarBall" CarBallParts SOURCES tests/BotTests.cpp
+		PROPERTIES ENVIRONMENT_MODIFICATION "ASAN_OPTIONS=set:detect_stack_use_after_return=0"
 	)
 endif()

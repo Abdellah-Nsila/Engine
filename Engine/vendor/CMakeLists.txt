@@ -79,6 +79,9 @@ add_subdirectory(yaml-cpp EXCLUDE_FROM_ALL SYSTEM)
 # --- fastgltf: models from Blender (.glb) -------------------------------------------
 # It downloads simdjson and simdutf, one source file each, and checks them with a fixed hash.
 set(FASTGLTF_ENABLE_INSTALL OFF CACHE BOOL "" FORCE)
+# Always these versions, never one that is installed on this computer.
+set(CMAKE_DISABLE_FIND_PACKAGE_simdjson ON)
+set(CMAKE_DISABLE_FIND_PACKAGE_simdutf ON)
 add_subdirectory(fastgltf EXCLUDE_FROM_ALL SYSTEM)
 
 # --- Tracy: profiler ------------------------------------------------------------

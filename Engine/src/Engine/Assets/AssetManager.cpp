@@ -178,6 +178,18 @@ namespace Engine
 			return true;
 		}
 
+		// Null if the graphics card cannot store an image of this size.
+		Ref<Texture> CreateTexture(const Image& image, bool isColor, const std::string& name)
+		{
+			const uint32_t largest = Device::Get().GetInfo().MaxTextureSize;
+			if (std::max(image.GetWidth(), image.GetHeight()) > largest)
+			{
+				ENGINE_CORE_ERROR("The image '{}' is larger than {} pixels.", name, largest);
+				return nullptr;
+			}
+			return Device::Get().CreateTexture(image, isColor, name);
+		}
+
 		// ---- Materials -------------------------------------------------------------------------
 
 		void ApplyMaterialFile(AssetHandle handle, const MaterialFile& file)
@@ -242,7 +254,9 @@ namespace Engine
 			private:
 				void CreatePicture(ModelFile::Picture& picture)
 				{
-					m_Textures.push_back(Device::Get().CreateTexture(picture.Pixels, picture.IsColor, picture.Name));
+					const std::string name = std::format("{}/{}", m_Name, picture.Name);
+					const Ref<Texture> texture = CreateTexture(picture.Pixels, picture.IsColor, name);
+					m_Textures.push_back(texture ? texture : s_Data->MissingTexture);
 					picture.Pixels = {};
 				}
 
@@ -349,9 +363,10 @@ namespace Engine
 							 {
 								 AssetObject object = *data ? create(**data) : AssetObject();
 								 if (std::holds_alternative<std::monostate>(object))
-									 return Fail(handle);
-								 SetObject(handle, std::move(object));
-								 UpdateMaterialsWith(handle);
+									 Fail(handle);
+								 else
+									 SetObject(handle, std::move(object));
+								 UpdateMaterialsWith(handle); // They become pink if it failed.
 							 } };
 				});
 		}
@@ -406,13 +421,8 @@ namespace Engine
 						handle, path, [](const std::filesystem::path& file) { return Image::Load(file, 4); },
 						[name, isColor](Image& image) -> AssetObject
 						{
-							const uint32_t largest = Device::Get().GetInfo().MaxTextureSize;
-							if (std::max(image.GetWidth(), image.GetHeight()) > largest)
-							{
-								ENGINE_CORE_ERROR("The image '{}' is larger than {} pixels.", name, largest);
-								return {};
-							}
-							return Device::Get().CreateTexture(image, isColor, name);
+							const Ref<Texture> texture = CreateTexture(image, isColor, name);
+							return texture ? AssetObject(texture) : AssetObject();
 						});
 					break;
 				case AssetType::Environment:

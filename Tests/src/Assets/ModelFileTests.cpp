@@ -6,6 +6,7 @@
 #include <glm/glm.hpp>
 
 #include <algorithm>
+#include <format>
 
 using namespace Engine;
 
@@ -168,4 +169,73 @@ TEST_CASE("ModelFile: damaged files do not crash")
 	replace("\"children\":[0,1]", "\"children\":[2,2]");
 	replace("\"byteOffset\":0", "\"byteOffset\":9");
 	replace("\"indices\":3", "\"indices\":0");
+}
+
+// A .gltf file with one triangle for each material. The images are files next to it.
+static std::string MakeModel(const std::string& materials, int materialCount, const std::string& images)
+{
+	std::string primitives;
+	for (int i = 0; i < materialCount; i++)
+		primitives += std::format(R"({}{{"attributes": {{"POSITION": 0}}, "material": {}}})", i > 0 ? ", " : "", i);
+	std::string textures;
+	const auto imageCount = std::ranges::count(images, '{');
+	for (std::ptrdiff_t i = 0; i < imageCount; i++)
+		textures += std::format(R"({}{{"source": {}}})", i > 0 ? ", " : "", i);
+	// Three corners: (0, 0, 0), (1, 0, 0) and (0, 1, 0)
+	return std::format(
+		R"({{"asset": {{"version": "2.0"}}, "scene": 0, "scenes": [{{"nodes": [0]}}],
+			"nodes": [{{"mesh": 0, "name": "Thing"}}], "meshes": [{{"name": "Thing", "primitives": [{}]}}],
+			"buffers": [{{"byteLength": 36,
+				"uri": "data:application/octet-stream;base64,AAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAAAAAAAAgD8AAAAA"}}],
+			"bufferViews": [{{"buffer": 0, "byteLength": 36}}],
+			"accessors": [{{"bufferView": 0, "componentType": 5126, "count": 3, "type": "VEC3",
+				"min": [0, 0, 0], "max": [1, 1, 0]}}],
+			"materials": [{}], "textures": [{}], "images": [{}]}})",
+		primitives, materials, textures, images);
+}
+
+TEST_CASE("ModelFile: materials do not disturb each other")
+{
+	const TemporaryFolder folder("model");
+	Image image(4, 4, 4);
+	for (size_t i = 0; i < image.GetPixels().size(); i++)
+		image.GetPixels()[i] = static_cast<uint8_t>(60 + i % 4 * 10); // 60, 70, 80, 90
+	REQUIRE(image.SavePng(folder / "Surface.png"));
+	const std::string both = R"({"name": "Both", "occlusionTexture": {"index": 0},
+		"pbrMetallicRoughness": {"metallicRoughnessTexture": {"index": 0}}})";
+	const std::string onlyOcclusion = R"({"name": "Only", "occlusionTexture": {"index": 0}})";
+	for (const std::string& materials : { both + ", " + onlyOcclusion, onlyOcclusion + ", " + both })
+	{
+		REQUIRE(FileSystem::WriteText(folder / "Model.gltf", MakeModel(materials, 2, R"({"uri": "Surface.png"})")));
+		const std::optional<ModelFile> model = ModelFile::Read(folder / "Model.gltf");
+		REQUIRE(model);
+		REQUIRE(model->Surfaces.size() == 2);
+		for (const ModelFile::Surface& surface : model->Surfaces)
+		{
+			CAPTURE(surface.Values.Name);
+			REQUIRE(surface.SurfaceImage != ModelFile::None);
+			const Image& pixels = model->Pictures[static_cast<size_t>(surface.SurfaceImage)].Pixels;
+			const std::span<const uint8_t> pixel = pixels.GetPixel(1, 1);
+			CHECK(pixel[0] == 60);
+			CHECK(pixel[1] == (surface.Values.Name == "Both" ? 70 : 255));
+			CHECK(pixel[2] == (surface.Values.Name == "Both" ? 80 : 255));
+		}
+	}
+}
+
+TEST_CASE("ModelFile: a missing image costs only this image")
+{
+	const TemporaryFolder folder("model");
+	REQUIRE(Image(4, 4, 4).SavePng(folder / "Present image.png"));
+	const std::string materials =
+		R"({"name": "Lost", "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}}},
+		   {"name": "Fine", "pbrMetallicRoughness": {"baseColorTexture": {"index": 1}}})";
+	const std::string images = R"({"uri": "Missing.png"}, {"uri": "Present%20image.png"})";
+	REQUIRE(FileSystem::WriteText(folder / "Model.gltf", MakeModel(materials, 2, images)));
+	const std::optional<ModelFile> model = ModelFile::Read(folder / "Model.gltf");
+	REQUIRE(model);
+	REQUIRE(model->Shapes.size() == 1);
+	CHECK(model->Shapes[0].Data.Indices.size() == 6);
+	CHECK(model->Surfaces[0].BaseColorImage == ModelFile::None);
+	CHECK(model->Surfaces[1].BaseColorImage != ModelFile::None);
 }

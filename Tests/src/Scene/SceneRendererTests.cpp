@@ -10,6 +10,8 @@
 #include <doctest/doctest.h>
 #include <glm/glm.hpp>
 
+#include <algorithm>
+
 using namespace Engine;
 
 namespace
@@ -153,4 +155,18 @@ TEST_CASE_FIXTURE(SceneRendererFixture, "SceneRenderer: materials of an entity r
 	CHECK(pink.r > 250);
 	CHECK(pink.g < 5);
 	CHECK(pink.b > 200);
+}
+
+TEST_CASE_FIXTURE(SceneRendererFixture, "SceneRenderer: very wide pictures are visible to their end")
+{
+	Image strip(256, 4, 4);
+	std::ranges::fill(strip.GetPixels(), uint8_t(255));
+	const AssetHandle image = AssetManager::Add("test/Strip", m_Device->CreateTexture(strip, true, "Strip"));
+	Scene scene;
+	scene.Settings.Bloom = 0.0f;
+	Entity camera = scene.CreateEntity("Camera");
+	camera.Add<CameraComponent>({ .View = CameraComponent::ViewType::Flat, .Height = 2.0f });
+	scene.CreateEntity("Strip").Add<SpriteComponent>({ .Image = image }); // From -32 to 32
+	camera.GetTransform().Position.x = 31.0f;
+	CHECK(IsNear(GetColor(Draw(scene), Width / 2, Height / 2), { 255, 255, 255 }));
 }

@@ -427,3 +427,71 @@ TEST_CASE("Scene: copies are independent")
 		CHECK(level.Instantiate(Scene("Empty")).GetName() == "Empty");
 	}
 }
+
+TEST_CASE("Scene: a parent that is gone counts as no parent")
+{
+	Scene scene;
+	Entity car = scene.CreateEntity("Car");
+	Entity other = scene.CreateEntity("Other");
+	Entity wheel = scene.CreateEntity("Wheel", other);
+	car.Destroy();
+	const Entity smoke = scene.CreateEntity("Smoke", car);
+	CHECK_FALSE(smoke.GetParent());
+	CHECK(wheel.SetParent(car));
+	CHECK_FALSE(wheel.GetParent());
+	CHECK(GetNames(scene.GetRootEntities()) == Names{ "Other", "Smoke", "Wheel" });
+}
+
+TEST_CASE("Scene: a component that is replaced may destroy its entity")
+{
+	Names log;
+	Scene scene;
+	Entity bomb = scene.CreateEntity("Bomb");
+	bomb.Add<Reporter>({ .Log = &log, .WhenDestroyed = [](Entity entity) { entity.Destroy(); } });
+	scene.Update(0.01f);
+	log.clear();
+	Reporter& replacement = bomb.Add<Reporter>({ .Log = &log });
+	CHECK(replacement.Log == &log); // Still valid. The entity goes away with the next update.
+	CHECK(log == Names{ "destroy Bomb" });
+	scene.Update(0.01f);
+	CHECK_FALSE(bomb);
+	CHECK(scene.GetEntityCount() == 0);
+}
+
+TEST_CASE("Scene: children of a parent without size keep a usable place")
+{
+	const auto isFinite = [](const glm::vec3& v) { return !glm::any(glm::isnan(v)) && !glm::any(glm::isinf(v)); };
+	Scene scene;
+	Entity parent = scene.CreateEntity("Parent");
+	Entity child = scene.CreateEntity("Child");
+	parent.GetTransform().Position = { 1.0f, 2.0f, 3.0f };
+	child.GetTransform().Position = { 2.0f, 2.0f, 5.0f };
+	for (const glm::vec3 scale : { glm::vec3(0.0f), glm::vec3(1.0f, 0.0f, 1.0f) })
+	{
+		child.SetParent({});
+		child.GetTransform() = { .Position = { 2.0f, 2.0f, 5.0f } };
+		parent.GetTransform().Scale = scale;
+		REQUIRE(child.SetParent(parent));
+		const TransformComponent& place = child.GetTransform();
+		CHECK(isFinite(place.Position));
+		CHECK(isFinite(place.Scale));
+		CHECK_FALSE(glm::any(glm::isnan(place.Rotation)));
+		// When the parent grows, the child is where it was.
+		parent.GetTransform().Scale = glm::vec3(1.0f);
+		CHECK(glm::distance(glm::vec3(child.GetWorldTransform()[3]), glm::vec3(2.0f, 2.0f, 5.0f)) < 1.0e-4f);
+	}
+}
+
+TEST_CASE("Scene: the active camera is the first one in the tree")
+{
+	Scene scene;
+	Entity first = scene.CreateEntity("First");
+	first.Add<CameraComponent>();
+	scene.CreateEntity("Second").Add<CameraComponent>();
+	CHECK(scene.FindActiveCamera() == first);
+	first.SetParent(scene.CreateEntity("Car"));
+	const std::string name = scene.FindActiveCamera().GetName();
+	CHECK(name == "Second");
+	// A copy creates its entities in another order.
+	CHECK(scene.Copy()->FindActiveCamera().GetName() == name);
+}

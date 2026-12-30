@@ -171,7 +171,7 @@ namespace Engine
 			[[nodiscard]] Entity FindEntity(UUID id);
 			// The first one with this name. This looks at all entities, so keep the result.
 			[[nodiscard]] Entity FindEntity(std::string_view name);
-			// The first active one, or no entity.
+			// The first active one in the tree, or no entity.
 			[[nodiscard]] Entity FindActiveCamera();
 
 			// Calls the function for every entity that has all of the components:
@@ -346,7 +346,13 @@ namespace Engine
 		ENGINE_CORE_ASSERT(*this, "The entity does not exist.");
 		const ComponentType& type = ComponentRegistry::GetType<T>();
 		if (type.DestroyOne)
-			type.DestroyOne(*this); // The old component
+		{
+			// The old component may destroy the entity. That has to wait until the next update ends,
+			// because the caller gets a reference to the new component.
+			m_Scene->m_BusyDepth++;
+			type.DestroyOne(*this);
+			m_Scene->m_BusyDepth--;
+		}
 		if constexpr (ComponentFunctions::HasBeginning<T>)
 			m_Scene->m_Registry.remove<Scene::StartedComponent<T>>(m_Number);
 		std::erase_if(

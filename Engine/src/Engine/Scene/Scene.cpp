@@ -66,10 +66,26 @@ namespace Engine
 		return matrix;
 	}
 
+	// Something without size has no inverse. Its scale counts as 1 then, so its children are at the
+	// right place when it grows.
+	static glm::mat4 InvertPlace(const glm::mat4& place)
+	{
+		if (std::abs(glm::determinant(glm::mat3(place))) > 1.0e-16f)
+			return glm::inverse(place);
+		TransformComponent parts;
+		parts.SetMatrix(place);
+		for (int i = 0; i < 3; i++)
+		{
+			if (std::abs(parts.Scale[i]) < 1.0e-5f)
+				parts.Scale[i] = 1.0f;
+		}
+		return glm::inverse(parts.GetMatrix());
+	}
+
 	void Entity::SetWorldTransform(const glm::mat4& transform)
 	{
 		const Entity parent = GetParent();
-		GetTransform().SetMatrix(parent ? glm::inverse(parent.GetWorldTransform()) * transform : transform);
+		GetTransform().SetMatrix(parent ? InvertPlace(parent.GetWorldTransform()) * transform : transform);
 	}
 
 	Entity Entity::GetParent() const
@@ -85,6 +101,8 @@ namespace Engine
 	bool Entity::SetParent(Entity parent)
 	{
 		ENGINE_CORE_ASSERT(!parent || &parent.GetScene() == m_Scene, "The parent is in another scene.");
+		if (!parent) // Also if it was destroyed
+			parent = {};
 		if (parent && (parent == *this || parent.IsBelow(*this)))
 		{
 			ENGINE_CORE_WARN("'{}' cannot be a child of '{}', which is below it.", GetName(), parent.GetName());
@@ -179,7 +197,7 @@ namespace Engine
 		m_Registry.emplace<WorldTransformComponent>(number);
 		m_Registry.emplace<TreeComponent>(number);
 		m_EntitiesById.emplace(id, number);
-		Link(number, parent.m_Number);
+		Link(number, parent ? parent.m_Number : entt::null);
 		return Entity(number, this);
 	}
 
@@ -204,12 +222,32 @@ namespace Engine
 	Entity Scene::FindActiveCamera()
 	{
 		Entity result;
+		int count = 0;
 		ForAll<CameraComponent>(
 			[&](Entity entity, const CameraComponent& camera)
 			{
-				if (!result && camera.IsActive)
-					result = entity;
+				if (!camera.IsActive)
+					return;
+				result = entity;
+				count++;
 			});
+		if (count < 2)
+			return result;
+
+		// Only the order in the tree is the same in every copy of the scene.
+		result = {};
+		for (Entity root = GetHandle(m_FirstRoot); root && !result;
+			 root = GetHandle(m_Registry.get<TreeComponent>(root.m_Number).Next))
+		{
+			ForTree(
+				root.m_Number,
+				[&](entt::entity number)
+				{
+					const CameraComponent* camera = result ? nullptr : m_Registry.try_get<CameraComponent>(number);
+					if (camera && camera->IsActive)
+						result = GetHandle(number);
+				});
+		}
 		return result;
 	}
 

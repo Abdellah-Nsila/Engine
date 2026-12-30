@@ -262,3 +262,32 @@ TEST_CASE_FIXTURE(Tests::GraphicsFixture, "AssetManager: objects of the program"
 	REQUIRE(loaded);
 	CHECK(loaded->FindEntity("Rock").Get<MeshComponent>().Mesh == BasicShapes::Sphere);
 }
+
+TEST_CASE_FIXTURE(Tests::GraphicsFixture, "AssetManager: a damaged image makes its material pink")
+{
+	const TemporaryFolder folder("assets");
+	REQUIRE(FileSystem::WriteText(folder / "Broken.png", "This is no image."));
+	MaterialFile file;
+	file.BaseColorImage = AssetManager::GetHandle((folder / "Broken.png").string());
+	REQUIRE(SaveFields(folder / "Wall.material", file));
+	const Ref<Material> wall =
+		AssetManager::Load<Material>(AssetManager::GetHandle((folder / "Wall.material").string()));
+	REQUIRE(wall);
+	AssetManager::WaitForAll();
+	CHECK(wall->BaseColorImage != nullptr);
+	CHECK(wall->BaseColorImage == AssetManager::Load<Texture>((folder / "Missing.png").string()));
+}
+
+TEST_CASE_FIXTURE(Tests::GraphicsFixture, "AssetManager: a model with an image that is too large")
+{
+	const TemporaryFolder folder("assets");
+	const uint32_t size = m_Device->GetInfo().MaxTextureSize + 1;
+	REQUIRE(Image(size, 1, 4).SavePng(folder / "Wide.png"));
+	REQUIRE(FileSystem::WriteText(folder / "Model.gltf", R"({"asset": {"version": "2.0"},
+		"materials": [{"name": "Wide", "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}}}],
+		"textures": [{"source": 0}], "images": [{"uri": "Wide.png"}]})"));
+	const std::string name = (folder / "Model.gltf").string();
+	REQUIRE(AssetManager::Load<Scene>(name));
+	const Ref<Material> material = AssetManager::Load<Material>(name + "/materials/Wide");
+	CHECK(material->BaseColorImage == AssetManager::Load<Texture>((folder / "Missing.png").string()));
+}

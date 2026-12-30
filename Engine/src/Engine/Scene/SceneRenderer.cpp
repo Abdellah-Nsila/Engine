@@ -24,6 +24,19 @@ namespace Engine
 		return -glm::vec3(world.Matrix[2]);
 	}
 
+	// The part of the image that a sprite shows.
+	static Sprite GetPicture(const SpriteComponent& sprite, const Ref<Texture>& image)
+	{
+		const int columns = std::max(sprite.Columns, 1);
+		const int rows = std::max(sprite.Rows, 1);
+		const int picture = std::clamp(sprite.Picture, 0, columns * rows - 1);
+		const glm::vec2 size = 1.0f / glm::vec2(columns, rows);
+		Sprite part(image, sprite.IsPixelArt ? Filter::Nearest : Filter::Linear);
+		part.TopLeft = glm::vec2(picture % columns, picture / columns) * size;
+		part.BottomRight = part.TopLeft + size;
+		return part;
+	}
+
 	SceneRenderer::SceneRenderer() = default;
 	SceneRenderer::~SceneRenderer() = default;
 
@@ -169,8 +182,10 @@ namespace Engine
 				if (!item.Sprite)
 					return false;
 				const glm::mat4& matrix = *item.Transform;
-				// Pictures are up to a few times wider than high.
-				const float radius = glm::length(glm::vec2(matrix[0])) * 4.0f + glm::length(glm::vec2(matrix[1]));
+				const Ref<Texture> picture = AssetManager::Get<Texture>(item.Sprite->Image);
+				const float width = picture ? GetPicture(*item.Sprite, picture).GetAspectRatio() : 1.0f;
+				const float radius =
+					(glm::length(glm::vec2(matrix[0])) * width + glm::length(glm::vec2(matrix[1]))) * 0.5f;
 				return glm::distance(glm::vec2(matrix[3]), camera.Position) > viewRadius + radius;
 			});
 
@@ -244,13 +259,7 @@ namespace Engine
 			const Ref<Texture> image = AssetManager::Get<Texture>(sprite.Image);
 			if (!image)
 				continue;
-			const int columns = std::max(sprite.Columns, 1);
-			const int rows = std::max(sprite.Rows, 1);
-			const int picture = std::clamp(sprite.Picture, 0, columns * rows - 1);
-			const glm::vec2 size = 1.0f / glm::vec2(columns, rows);
-			Sprite part(image, sprite.IsPixelArt ? Filter::Nearest : Filter::Linear);
-			part.TopLeft = glm::vec2(picture % columns, picture / columns) * size;
-			part.BottomRight = part.TopLeft + size;
+			const Sprite part = GetPicture(sprite, image);
 			// The height is 1, and the width follows from the picture.
 			transform = glm::scale(transform, glm::vec3(part.GetAspectRatio(), 1.0f, 1.0f));
 			renderer.DrawSprite(transform, part, { .Color = sprite.Color, .FlipX = sprite.IsFlipped }, sprite.Layer);

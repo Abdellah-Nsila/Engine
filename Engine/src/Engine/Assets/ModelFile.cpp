@@ -26,8 +26,10 @@ namespace Engine
 		class ModelReader
 		{
 			public:
-				ModelReader(std::string fileName, fastgltf::Asset asset, std::vector<std::string> properties)
-					: m_FileName(std::move(fileName)), m_Asset(std::move(asset)), m_Properties(std::move(properties))
+				ModelReader(
+					const std::filesystem::path& path, fastgltf::Asset asset, std::vector<std::string> properties)
+					: m_Folder(path.parent_path()), m_FileName(path.filename().string()), m_Asset(std::move(asset)),
+					  m_Properties(std::move(properties))
 				{
 				}
 
@@ -48,8 +50,8 @@ namespace Engine
 				}
 
 			private:
-				// Which image, whether it contains colors, and an image with its red channel
-				using PictureKey = std::tuple<size_t, bool, size_t>;
+				// The arguments of AddPicture
+				using PictureKey = std::tuple<size_t, bool, size_t, bool>;
 				static constexpr size_t NoImage = ~size_t(0);
 
 				template <typename... Args>
@@ -83,6 +85,11 @@ namespace Engine
 				std::optional<Image> DecodeImage(size_t index)
 				{
 					const fastgltf::Image& image = m_Asset.images[index];
+					// A file next to the model. If it is missing, everything else still works.
+					const auto* file = std::get_if<fastgltf::sources::URI>(&image.data);
+					if (file && file->uri->isLocalPath())
+						return Image::Load(m_Folder / file->uri->fspath(), 4);
+
 					const std::string name = std::format("{}/{}", m_FileName, image.name);
 					std::span<const std::byte> bytes;
 					if (const auto* view = std::get_if<fastgltf::sources::BufferView>(&image.data))
@@ -117,9 +124,10 @@ namespace Engine
 					}
 				}
 
-				int AddPicture(size_t imageIndex, bool isColor, size_t occlusionIndex = NoImage)
+				int AddPicture(
+					size_t imageIndex, bool isColor, size_t occlusionIndex = NoImage, bool isOnlyOcclusion = false)
 				{
-					const PictureKey key = { imageIndex, isColor, occlusionIndex };
+					const PictureKey key = { imageIndex, isColor, occlusionIndex, isOnlyOcclusion };
 					if (const auto found = m_PictureNumbers.find(key); found != m_PictureNumbers.end())
 						return found->second;
 					std::optional<Image> image = DecodeImage(imageIndex);
@@ -128,6 +136,11 @@ namespace Engine
 					{
 						if (occlusionIndex != NoImage && occlusionIndex != imageIndex)
 							AddOcclusion(*image, occlusionIndex);
+						if (isOnlyOcclusion) // Green and blue would change the roughness and the metal.
+						{
+							for (size_t i = 0; i < image->GetPixels().size(); i += 4)
+								image->GetPixels()[i + 1] = image->GetPixels()[i + 2] = 255;
+						}
 						number = static_cast<int>(m_Model.Pictures.size());
 						m_Model.Pictures.push_back(
 							{ std::string(m_Asset.images[imageIndex].name), std::move(*image), isColor });
@@ -217,16 +230,7 @@ namespace Engine
 							surface.SurfaceImage = AddPicture(image, false, occlusion);
 					}
 					else if (occlusion != NoImage)
-					{
-						// Green and blue would change the roughness and the metal.
-						surface.SurfaceImage = AddPicture(occlusion, false, occlusion);
-						if (surface.SurfaceImage != ModelFile::None)
-						{
-							Image& image = m_Model.Pictures[static_cast<size_t>(surface.SurfaceImage)].Pixels;
-							for (size_t i = 0; i < image.GetPixels().size(); i += 4)
-								image.GetPixels()[i + 1] = image.GetPixels()[i + 2] = 255;
-						}
-					}
+						surface.SurfaceImage = AddPicture(occlusion, false, occlusion, true);
 				}
 
 				// ---- Meshes ----------------------------------------------------------------
@@ -403,6 +407,7 @@ namespace Engine
 					}
 				}
 
+				std::filesystem::path m_Folder;
 				std::string m_FileName;
 				fastgltf::Asset m_Asset;
 				std::vector<std::string> m_Properties; // For each node
@@ -446,8 +451,7 @@ namespace Engine
 		parser.setExtrasParseCallback(SaveProperties);
 		auto asset = parser.loadGltf(
 			data.get(), path.parent_path(),
-			Options::LoadExternalBuffers | Options::LoadExternalImages | Options::GenerateMeshIndices |
-				Options::DecomposeNodeMatrices);
+			Options::LoadExternalBuffers | Options::GenerateMeshIndices | Options::DecomposeNodeMatrices);
 		fastgltf::Error error = asset.error();
 		if (error == fastgltf::Error::None)
 			error = fastgltf::validate(asset.get());
@@ -456,7 +460,7 @@ namespace Engine
 			ENGINE_CORE_ERROR("Could not read the model '{}': {}", path.string(), fastgltf::getErrorMessage(error));
 			return std::nullopt;
 		}
-		return ModelReader(path.filename().string(), std::move(asset.get()), std::move(properties)).Read();
+		return ModelReader(path, std::move(asset.get()), std::move(properties)).Read();
 	}
 
 }

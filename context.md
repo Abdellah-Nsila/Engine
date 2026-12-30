@@ -49,8 +49,17 @@ Then follow "Now" in PROGRESS.md.
 
 ### CarBall
 
-All numbers and rules, compared with public sources, are in [docs/CARBALL.md](docs/CARBALL.md). The car is not the vehicle
-of Jolt: rays, springs and grip as described there, in the fixed update, with the measured values as tests.
+How to play and what is in which file: [Games/CarBall/README.md](Games/CarBall/README.md). All numbers and rules, compared
+with public sources, are in [docs/CARBALL.md](docs/CARBALL.md).
+
+- The car is not the vehicle of Jolt: rays, springs and grip as described there, with the measured values as tests.
+- **A fixed step** (`Match::Update`, then `Scene::FixedUpdate`): phase, returning cars, prediction, controls, cars, ball,
+  hits, bumps, pads, goals. A crash slows both cars down in the physics, so `UpdateBumps` looks one step ahead.
+- **`Match` knows no pictures and sounds.** It fills a list of `MatchEvent`, and `Session` gives them to the view, the
+  sounds and the displays. So a test plays minutes of a match in a second.
+- **Bots** think 60 times per second about one shared prediction of the ball. `Match: better bots win` compares them.
+- **For pictures**: `--play match --autopilot --skip 16 --frames 38` always shows the same moment. The log says when goals
+  happen.
 
 ### The 2D action game
 

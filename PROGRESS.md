@@ -8,7 +8,7 @@ Each feature gets a branch `feature/...`, which is merged into `develop` when it
 
 Milestones 0 to 7 are done and tagged. The order of the rest:
 
-1. The game CarBall (numbers in [docs/CARBALL.md](docs/CARBALL.md)), on `feature/carball`.
+1. Polish CarBall on `feature/carball-polish`: replays of goals, better bots, `asan` and `dist`.
 2. The 2D action game.
 3. Test everything again, measure, clean up, update the docs.
 
@@ -27,6 +27,10 @@ Added on 2026-12-30. This is newer than CLAUDE.md, so it wins where they differ.
 
 ## Done
 
+- **CarBall** (milestone 10): matches from 1v1 to 3v3 with bots of three skills, a split screen, practice, boost, flips,
+  flying, demolitions, overtime, ball camera, menus and settings, keyboard, mouse and gamepads. The physics follow the
+  measured values of the original. 119 FPS at 1920x1080 on Medium with 6 cars, 126 MB. Start it with
+  `./scripts/run.sh carball --preset release`. Gamepads are tested without a real one.
 - **UI of games** (milestone 9 is complete): a canvas with the same size in every window, menus for keyboard, gamepad and
   mouse, and parts of the screen for several players.
 - **Particles** (part of milestone 9): one component for fire, smoke, sparks, trails and snow, in 3D and 2D. Effects that

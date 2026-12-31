@@ -3,9 +3,12 @@
 A C++20 game engine for 3D and 2D games, inspired by [TheCherno's Hazel](https://github.com/TheCherno/Hazel).
 It runs on Linux with OpenGL 4.6.
 
-The first game built with it is **[CarBall](Games/CarBall/README.md)**, football with rocket cars:
+Two games are built with it: **[CarBall](Games/CarBall/README.md)**, football with rocket cars, and
+**[Wickling](Games/Wickling/README.md)**, a 2D action game in dark caves.
 
 ![CarBall](docs/images/carball.jpg)
+
+![Wickling](docs/images/wickling.jpg)
 
 ![The editor](docs/images/editor.jpg)
 
@@ -48,6 +51,7 @@ ctest --preset debug
 
 ```bash
 ./scripts/run.sh carball --preset release
+./scripts/run.sh wickling --preset release
 ./scripts/run.sh editor --preset release
 ./scripts/run.sh sandbox --preset release
 ./scripts/run.sh sandbox --preset release --demo night
@@ -69,7 +73,7 @@ cmake --install build/dist --component Applications --prefix MyFolder
 |---|---|
 | `Engine/` | The engine library and its third-party code in `Engine/vendor/` |
 | `Editor/` | The visual editor |
-| `Games/` | Games made with the engine. Start with [CarBall](Games/CarBall/README.md) |
+| `Games/` | Games made with the engine. [CarBall](Games/CarBall/README.md) in 3D and [Wickling](Games/Wickling/README.md) in 2D |
 | `Sandbox/` | Small demos of engine features |
 | `Tests/` | Automatic tests |
 | `assets/` | Shaders, images, models and sounds |

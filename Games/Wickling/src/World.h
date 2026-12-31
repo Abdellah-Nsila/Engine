@@ -80,6 +80,8 @@ namespace Wickling
 			void SetControls(const HeroControls& controls) { m_Controls = controls; }
 			// One fixed step, with the physics
 			void Update(float time);
+			// The same, but nothing moves. A short stop makes a hit feel heavy.
+			void Hold(float time);
 			[[nodiscard]] std::vector<WorldEvent> TakeEvents() { return std::exchange(m_Events, {}); }
 
 			[[nodiscard]] Engine::Scene& GetScene() const { return *m_Scene; }

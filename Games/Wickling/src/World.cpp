@@ -216,6 +216,12 @@ namespace Wickling
 		m_Scene->FixedUpdate(time);
 	}
 
+	void World::Hold(float time)
+	{
+		m_Scene->Each<RigidBody2DComponent>([](RigidBody2DComponent& body) { body.Velocity = { 0.0f, 0.0f }; });
+		m_Scene->FixedUpdate(time);
+	}
+
 	void World::UpdateHero(float time)
 	{
 		HeroControls controls = m_Controls;

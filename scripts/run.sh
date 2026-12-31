@@ -8,7 +8,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-usage() { sed -n '2,7p' "$0" | sed 's/^# \{0,1\}//'; echo "Apps: sandbox, editor, carball"; }
+usage() { sed -n '2,7p' "$0" | sed 's/^# \{0,1\}//'; echo "Apps: sandbox, editor, carball, wickling"; }
 
 app="${1:-sandbox}"
 [ $# -gt 0 ] && shift
@@ -25,6 +25,7 @@ case "$app" in
 	sandbox) target="Sandbox" ;;
 	editor)  target="Editor" ;;
 	carball) target="CarBall" ;;
+	wickling) target="Wickling" ;;
 	-h|--help) usage; exit 0 ;;
 	*) echo "Unknown app: $app" >&2; usage >&2; exit 1 ;;
 esac

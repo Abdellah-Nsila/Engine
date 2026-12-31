@@ -1,0 +1,18 @@
+BaseColor: [0.80695236, 0.1274377, 0.012983031, 1]
+BaseColorImage: 0
+Metallic: 0
+Roughness: 0.35
+SurfaceImage: 0
+OcclusionStrength: 1
+NormalImage: 0
+NormalStrength: 1
+Emissive: [0, 0, 0]
+EmissiveImage: 0
+Clearcoat: 1
+ClearcoatRoughness: 0.05
+Alpha: Opaque
+AlphaCutoff: 0.5
+IsDoubleSided: false
+IsUnlit: false
+UVScale: [1, 1]
+UVOffset: [0, 0]

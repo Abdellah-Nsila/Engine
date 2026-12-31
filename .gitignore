@@ -1,9 +1,30 @@
-/bin
-/bin-int
-*bin
-*bin-int
-*Makefile
-*.d
-*.gch
-*.o
+# Build output, including the compiler cache
+/build/
+
+# Local files
 imgui.ini
+/.editor/
+.cache/
+compile_commands.json
+*.log
+__pycache__/
+*.blend1
+*.blend2
+
+# Profiler and tool output
+*.tracy
+perf.data*
+callgrind.out.*
+
+# Images written by failed rendering tests
+/Tests/output/
+
+# Map of the code, made by `graphify update .`
+/graphify-out/
+
+# Working notes and editor settings of the developer
+/CLAUDE.md
+/context.md
+/PROGRESS.md
+/.vscode/
+/.claude/

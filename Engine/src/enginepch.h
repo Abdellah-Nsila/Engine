@@ -1,23 +1,27 @@
-#ifndef ENGINE_PCH_H
-#define ENGINE_PCH_H
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Abdellah Nsila
 
-#include <iostream>
-#include <memory>
-#include <utility>
+#pragma once
+
+// Precompiled header of the engine library. Only stable headers that many files
+// need belong here. Public headers must not include this file.
+
 #include <algorithm>
+#include <array>
+#include <bit>
+#include <cmath>
+#include <cstdint>
+#include <filesystem>
+#include <format>
 #include <functional>
-
+#include <memory>
+#include <optional>
+#include <ranges>
+#include <span>
 #include <string>
-#include <sstream>
-#include <vector>
+#include <string_view>
 #include <unordered_map>
-#include <unordered_set>
+#include <utility>
+#include <vector>
 
-#include "Engine/Log.h"
-
-#ifdef ENGINE_PLATFORM_LINUX
-	#include <unistd.h>
-#endif
-
-#endif
-
+#include <glm/glm.hpp>

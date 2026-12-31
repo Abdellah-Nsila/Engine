@@ -1,39 +1,49 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Abdellah Nsila
+
 #pragma once
 
-#include "enginepch.h"
-#include "imgui.h"
-
-#include "Engine/Layer.h"
-#include "Engine/Events/Event.h"
-#include "Engine/Events/ApplicationEvent.h"
-#include "Engine/Events/KeyEvent.h"
-#include "Engine/Events/MouseEvent.h"
+#include "Engine/Core/Timestep.h"
 
 namespace Engine
 {
-	class ImGuiLayer : public Layer
+
+	class Event;
+	class Window;
+
+	// Runs Dear ImGui for the application. Other layers draw their windows in
+	// Layer::OnImGuiRender, which the application calls between Begin and End.
+	class ImGuiLayer
 	{
 		public:
-			ImGuiLayer();
+			explicit ImGuiLayer(const Window& window);
 			~ImGuiLayer();
 
-			void	OnAttach();
-			void	OnDetach();
-			void	OnUpdate();
-			void	OnEvent(Event& event);
+			ImGuiLayer(const ImGuiLayer&) = delete;
+			ImGuiLayer& operator=(const ImGuiLayer&) = delete;
 
-			static ImGuiKey	MapToImGuiKey(int keycode);
+			void Begin(Timestep timestep);
+			void End();
+
+			// True if the event belongs to the UI, for example a click on one of its windows.
+			// The game must not react to it.
+			[[nodiscard]] bool WantsEvent(const Event& event) const;
+
+			// For an editor that shows the game in one of its windows. Without this, such a window
+			// keeps the input for itself. While the game has the keyboard, the UI ignores it.
+			void SetGameInput(bool hasKeyboard, bool hasMouse)
+			{
+				m_GameHasKeyboard = hasKeyboard;
+				m_GameHasMouse = hasMouse;
+			}
+
 		private:
-			bool	OnMouseButtonPressedEvent(MouseButtonPressedEvent& e);
-			bool	OnMouseButtonReleasedEvent(MouseButtonReleasedEvent& e);
-			bool	OnMouseMovedEvent(MouseMovedEvent& e);
-			bool	OnMouseScrolledEvent(MouseScrolledEvent& e);
-			bool	OnKeyPressedEvent(KeyPressedEvent& e);
-			bool	OnKeyReleasedEvent(KeyReleasedEvent& e);
-			bool	OnKeyTypedEvent(KeyTypedEvent& e);
-			bool	OnWindowResizeEvent(WindowResizeEvent& e);
-		private:
-			float	m_Time = 0.0f;
+			// A locked cursor belongs to the game, for example to its camera.
+			[[nodiscard]] bool IsMouseLocked() const;
+
+			const Window& m_Window;
+			bool m_GameHasKeyboard = false;
+			bool m_GameHasMouse = false;
 	};
-	
+
 }

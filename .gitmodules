@@ -1,12 +1,56 @@
 [submodule "Engine/vendor/spdlog"]
 	path = Engine/vendor/spdlog
 	url = https://github.com/gabime/spdlog.git
+	shallow = true
 [submodule "Engine/vendor/GLFW"]
 	path = Engine/vendor/GLFW
-	url = https://github.com/Abdellah-Nsila/glfw
+	url = https://github.com/glfw/glfw.git
+	shallow = true
 [submodule "Engine/vendor/imgui"]
 	path = Engine/vendor/imgui
-	url = https://github.com/Abdellah-Nsila/imgui.git
+	url = https://github.com/ocornut/imgui.git
+	shallow = true
 [submodule "Engine/vendor/glm"]
 	path = Engine/vendor/glm
 	url = https://github.com/g-truc/glm.git
+	shallow = true
+[submodule "Engine/vendor/doctest"]
+	path = Engine/vendor/doctest
+	url = https://github.com/doctest/doctest.git
+	shallow = true
+[submodule "Engine/vendor/tracy"]
+	path = Engine/vendor/tracy
+	url = https://github.com/wolfpld/tracy.git
+	shallow = true
+[submodule "Engine/vendor/stb"]
+	path = Engine/vendor/stb
+	url = https://github.com/nothings/stb.git
+	shallow = true
+[submodule "Engine/vendor/entt"]
+	path = Engine/vendor/entt
+	url = https://github.com/skypjack/entt.git
+	shallow = true
+[submodule "Engine/vendor/yaml-cpp"]
+	path = Engine/vendor/yaml-cpp
+	url = https://github.com/jbeder/yaml-cpp.git
+	shallow = true
+[submodule "Engine/vendor/fastgltf"]
+	path = Engine/vendor/fastgltf
+	url = https://github.com/spnda/fastgltf.git
+	shallow = true
+[submodule "Engine/vendor/ImGuizmo"]
+	path = Engine/vendor/ImGuizmo
+	url = https://github.com/CedricGuillemet/ImGuizmo
+	shallow = true
+[submodule "Engine/vendor/JoltPhysics"]
+	path = Engine/vendor/JoltPhysics
+	url = https://github.com/jrouwe/JoltPhysics.git
+	shallow = true
+[submodule "Engine/vendor/box2d"]
+	path = Engine/vendor/box2d
+	url = https://github.com/erincatto/box2d.git
+	shallow = true
+[submodule "Engine/vendor/miniaudio"]
+	path = Engine/vendor/miniaudio
+	url = https://github.com/mackron/miniaudio.git
+	shallow = true

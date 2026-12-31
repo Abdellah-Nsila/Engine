@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches: [master, develop]
+  pull_request:
+
+# A new push makes the old run of the same branch useless.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # The runners have no graphics card. Mesa's software renderer implements OpenGL 4.6,
+  # but older versions only announce 4.5.
+  LIBGL_ALWAYS_SOFTWARE: 1
+  MESA_GL_VERSION_OVERRIDE: "4.6"
+  MESA_GLSL_VERSION_OVERRIDE: "460"
+  # Tests already run next to each other. More threads in every renderer only slow them down.
+  LP_NUM_THREADS: 1
+
+jobs:
+  build:
+    # The same compiler and Mesa as on the development machine
+    runs-on: ubuntu-26.04
+    strategy:
+      fail-fast: false
+      matrix:
+        preset: [debug, asan, release]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build ccache mold clang-format \
+            libgl1-mesa-dev libegl1-mesa-dev libgl1-mesa-dri libx11-dev libxrandr-dev \
+            libxinerama-dev libxcursor-dev libxi-dev libxfixes-dev libwayland-dev \
+            libxkbcommon-dev wayland-protocols pkg-config
+
+      - uses: actions/cache@v4
+        with:
+          path: build/.ccache
+          key: ccache-${{ matrix.preset }}-${{ github.sha }}
+          restore-keys: ccache-${{ matrix.preset }}-
+
+      # Compilers on the runner differ from the ones we develop with, so a new
+      # warning there must not fail the build.
+      - name: Configure
+        run: cmake --preset ${{ matrix.preset }} -DENGINE_WARNINGS_AS_ERRORS=OFF
+
+      - name: Build
+        run: cmake --build --preset ${{ matrix.preset }}
+
+      - name: Test
+        run: ctest --preset ${{ matrix.preset }}

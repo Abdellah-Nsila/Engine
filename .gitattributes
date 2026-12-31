@@ -1,13 +1,20 @@
-*sh		linguist-language=Shell
-*bash	linguist-language=Shell
+* text=auto
 
-*.glsl	linguist-language=GLSL
-*.vert	linguist-language=GLSL
-*.frag	linguist-language=GLSL
+*.sh	text eol=lf linguist-language=Shell
+*.glsl	text linguist-language=GLSL
+*.h		linguist-language=C++
+*.cmake	linguist-language=CMake
 
-*.c		linguist-language=C
-*.h		linguist-language=C
-*.cpp	linguist-language=C++
-*.hpp	linguist-language=C++
+# Binary assets
+*.glb	binary
+*.blend	binary
+*.png	binary
+*.jpg	binary
+*.hdr	binary
+*.ktx2	binary
+*.ttf	binary
+*.wav	binary
+*.ogg	binary
 
-*.lua	linguist-language=Lua
+# Third-party code does not count in the language statistics
+Engine/vendor/** linguist-vendored

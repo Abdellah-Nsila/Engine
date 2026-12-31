@@ -1,0 +1,21 @@
+# What the knowledge graph leaves out. It has our own code and our own docs.
+# Read the headers in Engine/vendor directly when you need the API of a library.
+Engine/vendor/
+build/
+.editor/
+.vscode/
+.github/
+
+# Pictures, models and data have no structure that the graph could show
+Tests/output/
+Tests/references/
+docs/images/
+*.png
+*.jpg
+*.svg
+*.glb
+*.blend
+*.ttf
+*.scene
+*.material
+assets/**/*LICENSE*

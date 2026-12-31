@@ -339,8 +339,8 @@ namespace Engine
 			// The height is 1, and the width follows from the picture.
 			transform = glm::scale(transform, glm::vec3(part.GetAspectRatio(), 1.0f, 1.0f));
 			renderer.DrawSprite(
-				transform, part,
-				{ .Color = sprite.Color, .FlipX = sprite.IsFlipped, .IsAdditive = sprite.IsAdditive }, sprite.Layer);
+				transform, part, { .Color = sprite.Color, .FlipX = sprite.IsFlipped, .IsAdditive = sprite.IsAdditive },
+				sprite.Layer);
 		}
 		m_FlatItems.clear();
 	}

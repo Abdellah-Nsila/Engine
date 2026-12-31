@@ -110,8 +110,12 @@ namespace Engine
 
 	void UiCanvas::DrawImage(const Ref<Texture>& image, const UiRect& rect, const SpriteStyle& style)
 	{
-		m_Renderer->DrawSprite(
-			{ .Position = ToWorld(rect.GetCenter()), .Size = rect.Size * m_Scale }, Sprite(image), style);
+		DrawSprite(Sprite(image), rect, style);
+	}
+
+	void UiCanvas::DrawSprite(const Sprite& sprite, const UiRect& rect, const SpriteStyle& style)
+	{
+		m_Renderer->DrawSprite({ .Position = ToWorld(rect.GetCenter()), .Size = rect.Size * m_Scale }, sprite, style);
 	}
 
 	void UiCanvas::DrawText(std::string_view text, const glm::vec2& position, const UiTextStyle& style)

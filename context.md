@@ -5,8 +5,7 @@ Status and history are in [PROGRESS.md](PROGRESS.md).
 
 ## Where we are
 
-- Branches: `feature/<name>` from `develop`, merged back with `--no-ff` when tested. The old `feat/m*` branches are part of
-  `develop`. Deleting them is up to the owner.
+- Branches: `feature/<name>` from `develop`, merged back with `--no-ff` when tested and then deleted.
 
 ## How to continue
 
@@ -61,11 +60,31 @@ with public sources, are in [docs/CARBALL.md](docs/CARBALL.md).
 - **For pictures**: `--play match --autopilot --skip 16 --frames 38` always shows the same moment. The log says when goals
   happen.
 
-### The 2D action game
+### Wickling, the 2D action game
 
-Run, jump of variable height, dash, wall slide and jump, attack in four directions with a bounce, a few enemies, health and
-healing, rooms with camera limits, layered backgrounds, particles. The player is a dynamic body without rotation and
-friction. `CastBox` finds the ground, `FindInBox` the victims of an attack.
+A small candle with a pin explores dark caves: run, jump of variable height, slide and jump at walls, dash (found on the
+way), strikes in four directions with a bounce, wax that heals, creatures, thorns, lanterns to rest, and a moth queen.
+
+- **Rooms are text files** in `assets/wickling/rooms/`, one letter per square meter. `Room` makes the colliders. Every
+  room is a scene of its own, so leaving one frees everything.
+- **The hero and the creatures move by searching** (`MoveBox`, with `CastBox` of the engine), not by being pushed. So a
+  jump has the same height every time, and platforms work from below. Their bodies are kinematic, and get the
+  velocity for the way that is free. So the engine can smooth the motion.
+- **`HeroComponent::Step` needs only the physics world.** A test searches with it whether all rooms can be crossed.
+- **`World` knows no pictures and sounds**, like `Match` of CarBall. It fills a list of `WorldEvent`.
+- **Rock** is drawn between the centers of four fields, see `rock()` in `tools/art/wickling.py`. So 16 pictures are enough
+  for all shapes, and they follow the colliders.
+- **Rules follow Hollow Knight, art and names are ours**: 5 flames of life, 11% wax per hit, 33% to heal (hold) or to throw a
+  flare (tap), thorns cost one flame and bring the hero back to safe ground, lanterns save, death returns to the last one.
+  Keys are the same: arrows, Z jump, X strike, C dash, A heal and flare. Menus: start, four profiles, options, quit.
+- **Files**: `Room`, `MoveBox`, `Hero`, `Creature`, `World` (rules), `WorldView`, `WorldSounds`, `Hud`, `Session`,
+  `GameSettings` (with `SaveGames`), `PlayerInput`, `GameLayer`, `WicklingApp`.
+- **`WorldView` belongs to one room.** `Session` makes a new one when `World` reports `RoomEntered`, because the scene is new.
+- **Look at a place**: `--room garden --place 12,4 --everything --skip 2 --script "right:1,strike:0.1" --saves none`, together with
+  `--headless --frames 3 --screenshot x.png`.
+- **Six rooms in a row**: hearth, chimney, garden, windhall (dash), bridge, throne (queen).
+- **Not ours, all listed in `assets/CREDITS.md`**: fonts Cinzel and EB Garamond (OFL), music and some sounds (CC0).
+- **Commits have no line about Claude.** The owner asked for that on 2026-12-31.
 
 ## Design of milestone 5
 

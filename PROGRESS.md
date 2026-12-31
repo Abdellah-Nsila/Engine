@@ -6,11 +6,8 @@ Read [CLAUDE.md](CLAUDE.md) first, then this file, then [context.md](context.md)
 
 Each feature gets a branch `feature/...`, which is merged into `develop` when it is tested.
 
-Milestones 0 to 7 are done and tagged. The order of the rest:
-
-1. Polish CarBall on `feature/carball-polish`: replays of goals, better bots, `asan` and `dist`.
-2. The 2D action game.
-3. Test everything again, measure, clean up, update the docs.
+Milestones 0 to 7 are done and tagged, and so are both games that the owner asked for. Nothing is half finished.
+Possible next steps, when the owner wants them: play both games with a real gamepad and tune them, then milestone 11.
 
 ## What the owner asked for
 
@@ -27,6 +24,11 @@ Added on 2026-12-30. This is newer than CLAUDE.md, so it wins where they differ.
 
 ## Done
 
+- **Wickling**, the 2D action game: six rooms, run, jump, wall jump, dash, strikes with a bounce, wax that mends or
+  becomes a flare, four kinds of creatures, a queen at the end, lanterns that save, four saved games, options with keys to
+  change, music and sounds. 284 FPS at 1920x1080 in release, 144 MB. Start it with
+  `./scripts/run.sh wickling --preset release`. A test searches a way through every room, and a simple player in a
+  test wins against the queen. Gamepads are tested without a real one, and nobody has listened to the sounds yet.
 - **CarBall** (milestone 10): matches from 1v1 to 3v3 with bots of three skills, a split screen, practice, boost, flips,
   flying, demolitions, overtime, ball camera, menus and settings, keyboard, mouse and gamepads. The physics follow the
   measured values of the original. 119 FPS at 1920x1080 on Medium with 6 cars, 126 MB. Start it with

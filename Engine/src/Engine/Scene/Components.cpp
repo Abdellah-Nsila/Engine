@@ -102,6 +102,7 @@ namespace Engine
 		fields.Visit("CornerRadius", CornerRadius, { .Min = 0.0f, .Max = 0.5f, .Step = 0.005f });
 		fields.Visit("IsPixelArt", IsPixelArt);
 		fields.Visit("IsFlipped", IsFlipped);
+		fields.Visit("IsAdditive", IsAdditive);
 		fields.Visit("Layer", Layer);
 	}
 

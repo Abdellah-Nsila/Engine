@@ -58,6 +58,7 @@ namespace
 					{
 						m_Menu.Begin(m_Canvas, input, { 100.0f, 100.0f }, 600.0f, time);
 						m_Clicks += m_Menu.Button("Play") ? 1 : 0;
+						m_FocusText = m_Menu.GetFocusText();
 						m_Changes += m_Menu.Toggle("Sound", m_IsOn) ? 1 : 0;
 						m_Changes += m_Menu.Choice("Quality", m_Quality, names) ? 1 : 0;
 						m_Changes += m_Menu.Slider("Volume", m_Volume, { .Step = 0.25f }) ? 1 : 0;
@@ -80,6 +81,7 @@ namespace
 			}
 
 			UiMenu m_Menu;
+			std::optional<UiRect> m_FocusText; // After the button
 			int m_Clicks = 0;
 			int m_Changes = 0;
 			bool m_IsOn = false;
@@ -294,4 +296,32 @@ TEST_CASE_FIXTURE(MenuFixture, "UI menu: the mouse chooses, clicks and drags")
 	CHECK(m_Menu.GetFocus() == 2);
 	click({ 5.0f, 5.0f });
 	CHECK(m_Clicks == 1);
+}
+
+TEST_CASE_FIXTURE(MenuFixture, "UI menu: centered buttons tell where their text is")
+{
+	Run({});
+	CHECK_FALSE(m_FocusText); // The text of other buttons starts at the left.
+	m_Menu.Style.IsCentered = true;
+	Run({});
+	REQUIRE(m_FocusText);
+	CHECK(m_FocusText->GetCenter().x == doctest::Approx(400.0f));
+	CHECK(m_FocusText->Size.x == doctest::Approx(m_Canvas.MeasureText("Play", m_Menu.Style.TextSize)));
+	Press({ .Down = true });
+	Run({});
+	CHECK_FALSE(m_FocusText); // The switch below has no text in the middle.
+	Press({ .Accept = true });
+	CHECK(m_IsOn);
+}
+
+TEST_CASE_FIXTURE(UiFixture, "UI: one picture of a sheet")
+{
+	Image image(2, 1, 4);
+	std::ranges::copy(std::array<uint8_t, 8>{ 255, 0, 0, 255, 0, 255, 0, 255 }, image.GetPixels().begin());
+	Sprite sprite(m_Device->CreateTexture(image, true, "Sheet"), Filter::Nearest);
+	sprite.TopLeft = { 0.5f, 0.0f };
+	const Image result = Draw([&] { m_Canvas.DrawSprite(sprite, { { 0.0f, 0.0f }, m_Canvas.GetSize() * 0.5f }); });
+	CHECK(GetPixel(result, 0.1f, 0.25f) == glm::ivec3(0, 255, 0));
+	CHECK(GetPixel(result, 0.4f, 0.25f) == glm::ivec3(0, 255, 0));
+	CHECK(GetPixel(result, 0.75f, 0.75f) == glm::ivec3(0, 0, 0));
 }

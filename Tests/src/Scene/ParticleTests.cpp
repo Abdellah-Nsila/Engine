@@ -166,7 +166,9 @@ TEST_CASE("Particles: they fly in the direction of the entity, fall, and get slo
 TEST_CASE("Particles: the spread is the largest angle from the direction")
 {
 	Scene scene;
-	Entity entity = scene.CreateEntity();
+	// The id seeds the random numbers. A new one in every run would leave no particle close to
+	// 180 degrees in one run of fifty.
+	Entity entity = scene.CreateEntity(UUID(1), "Emitter");
 	ParticleEmitterComponent emitter = CreateExact();
 	emitter.IsEmitting = false;
 	emitter.Radius = 0.5f;

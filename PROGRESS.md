@@ -8,9 +8,9 @@ Each feature gets a branch `feature/...`, which is merged into `develop` when it
 
 Milestones 0 to 7 are done and tagged. The order of the rest:
 
-1. Polish CarBall on `feature/carball-polish`: replays of goals, better bots, `asan` and `dist`.
-2. The 2D action game.
-3. Test everything again, measure, clean up, update the docs.
+1. The 2D action game **Wickling**, on `feature/wickling` (design in [context.md](context.md)). Steps: rooms and the motion
+   of the hero, creatures and rules, pictures with sounds and menus, polish and docs.
+2. Test everything again, measure, clean up, update the docs.
 
 ## What the owner asked for
 

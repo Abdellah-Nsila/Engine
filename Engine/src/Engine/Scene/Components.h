@@ -131,6 +131,7 @@ namespace Engine
 			float CornerRadius = 0.0f; // Only without an image. 0.5 makes a circle.
 			bool IsPixelArt = false; // Keeps the pixels sharp
 			bool IsFlipped = false; // Left and right
+			bool IsAdditive = false; // Adds light, for fire and glow
 			int Layer = 0; // Higher layers cover lower ones.
 
 			void VisitFields(FieldVisitor& fields);

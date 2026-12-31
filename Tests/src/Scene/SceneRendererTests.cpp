@@ -192,3 +192,26 @@ TEST_CASE_FIXTURE(SceneRendererFixture, "SceneRenderer: very wide pictures are v
 	camera.GetTransform().Position.x = 31.0f;
 	CHECK(IsNear(GetColor(Draw(scene), Width / 2, Height / 2), { 255, 255, 255 }));
 }
+
+TEST_CASE_FIXTURE(SceneRendererFixture, "SceneRenderer: additive pictures brighten what is behind them")
+{
+	Image dot(4, 4, 4);
+	std::ranges::fill(dot.GetPixels(), uint8_t(255));
+	const AssetHandle image = AssetManager::Add("test/Dot", m_Device->CreateTexture(dot, true, "Dot"));
+	Scene scene;
+	scene.Settings.Bloom = 0.0f;
+	scene.CreateEntity("Camera").Add<CameraComponent>(
+		{ .View = CameraComponent::ViewType::Flat, .Height = 2.0f, .BackgroundColor = Color::Hex(0x0000FF) });
+	const auto addGlow = [&](uint32_t color, bool isAdditive, int layer)
+	{
+		Entity glow = scene.CreateEntity("Glow");
+		glow.Add<SpriteComponent>(
+			{ .Image = image, .Color = Color::Hex(color), .IsAdditive = isAdditive, .Layer = layer });
+		return glow;
+	};
+	addGlow(0xFF0000, true, 0);
+	Entity second = addGlow(0x00FF00, true, 1);
+	CHECK(IsNear(GetColor(Draw(scene), Width / 2, Height / 2), { 255, 255, 255 }));
+	second.Get<SpriteComponent>().IsAdditive = false;
+	CHECK(IsNear(GetColor(Draw(scene), Width / 2, Height / 2), { 0, 255, 0 }));
+}

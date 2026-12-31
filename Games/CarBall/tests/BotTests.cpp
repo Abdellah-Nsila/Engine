@@ -103,8 +103,14 @@ TEST_CASE_FIXTURE(BotFixture, "Match: good bots beat beginners")
 	Compare(1, 0, 4);
 }
 
-// They are closer to each other, so luck needs more matches to even out.
+// They are closer to each other: the best score only a few more goals. A few matches can end either way,
+// and do so on another processor, which rounds a little differently. Optimized builds are fast enough to
+// play so many that luck evens out.
 TEST_CASE_FIXTURE(BotFixture, "Match: the best bots beat good ones")
 {
+#ifdef NDEBUG
+	Compare(2, 1, 240);
+#else
 	Compare(2, 1, 12);
+#endif
 }

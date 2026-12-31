@@ -1,0 +1,58 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build ccache mold \
+            libgl1-mesa-dev libegl1-mesa-dev libx11-dev libxrandr-dev libxinerama-dev \
+            libxcursor-dev libxi-dev libxfixes-dev libwayland-dev libxkbcommon-dev \
+            wayland-protocols pkg-config
+
+      - name: Build
+        run: |
+          cmake --preset dist -DENGINE_WARNINGS_AS_ERRORS=OFF \
+            -DCMAKE_EXE_LINKER_FLAGS="-static-libstdc++ -static-libgcc"
+          cmake --build --preset dist --target Sandbox Editor CarBall Wickling
+
+      - name: Package
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          name="Engine-$version-linux-x86_64"
+          cmake --install build/dist --component Applications --prefix "$name"
+          strip "$name"/{Sandbox,Editor,CarBall,Wickling}
+          cp README.md GUIDE.md "$name"/
+          [ -f LICENSE ] && cp LICENSE "$name"/
+          mkdir -p "$name/licenses" out
+          for dir in Engine/vendor/*/; do
+            for file in "$dir"LICENSE* "$dir"COPYING "$dir"copying.txt; do
+              [ -f "$file" ] && cp "$file" "$name/licenses/$(basename "$dir").txt" && break
+            done
+          done
+          tar -czf "out/$name.tar.gz" "$name"
+          git ls-files --recurse-submodules -z |
+            tar --null -T - --transform "s,^,Engine-$version/," -czf "out/Engine-$version-source-with-submodules.tar.gz"
+          (cd out && sha256sum *.tar.gz > SHA256SUMS.txt)
+
+      # A draft, so a person checks it before anybody sees it. A tag like v1.1.0-rc1 becomes a pre-release.
+      - name: Create the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          flags=(--draft --verify-tag --generate-notes --title "Engine $GITHUB_REF_NAME")
+          [[ "$GITHUB_REF_NAME" == *-* ]] && flags+=(--prerelease)
+          gh release create "$GITHUB_REF_NAME" out/* "${flags[@]}"

@@ -2,8 +2,13 @@ name: CI
 
 on:
   push:
-    branches: [master]
+    branches: [master, develop]
   pull_request:
+
+# A new push makes the old run of the same branch useless.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 env:
   # The runners have no graphics card. Mesa's software renderer implements OpenGL 4.6,
@@ -11,10 +16,13 @@ env:
   LIBGL_ALWAYS_SOFTWARE: 1
   MESA_GL_VERSION_OVERRIDE: "4.6"
   MESA_GLSL_VERSION_OVERRIDE: "460"
+  # Tests already run next to each other. More threads in every renderer only slow them down.
+  LP_NUM_THREADS: 1
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    # The same compiler and Mesa as on the development machine
+    runs-on: ubuntu-26.04
     strategy:
       fail-fast: false
       matrix:

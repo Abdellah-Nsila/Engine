@@ -38,6 +38,20 @@ if (m_Menu.IsBackPressed())
 It works with the arrow keys or WASD, every gamepad, and the mouse. Held directions repeat. `HasMoved()` and
 `HasChosen()` tell when to play a sound. `Style` changes sizes and colors. When you show another page, call `SetFocus(0)`.
 
+Some games have no boxes, only centered words with a picture on both sides of the chosen one. Wickling does it like this:
+
+```cpp
+m_Menu.Style.IsCentered = true;
+m_Menu.Style.Item = m_Menu.Style.Focus = Color::Transparent;
+if (m_Menu.Button("Start Game"))
+	StartGame();
+if (const std::optional<UiRect>& text = m_Menu.GetFocusText())
+	DrawPointers(*text); // Your own function
+```
+
+`Button("Jump", "Z")` shows a value at the right end, for lists of keys or saved games. `DrawSprite` draws one picture of a
+sheet, for example a flame that is on or off.
+
 ## Split screen
 
 `SetPart` moves everything that follows into a part of the screen, here the lower half:

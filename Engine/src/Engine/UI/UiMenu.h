@@ -3,6 +3,7 @@
 #include "Engine/Core/Timestep.h"
 #include "Engine/UI/UiCanvas.h"
 
+#include <optional>
 #include <span>
 #include <string_view>
 
@@ -35,6 +36,9 @@ namespace Engine
 			float Spacing = 8.0f;
 			float TextSize = 28.0f;
 			float CornerRadius = 8.0f;
+			// Buttons with their text in the middle. With transparent colors for Item and Focus, only text is
+			// left, and GetFocusText tells where to draw something beside the chosen one.
+			bool IsCentered = false;
 	};
 
 	// A list of buttons and settings that works with the keyboard, a gamepad and the mouse. It keeps
@@ -63,6 +67,8 @@ namespace Engine
 				UiCanvas& canvas, const UiInput& input, const glm::vec2& position, float width, Timestep timestep);
 			// True when somebody has chosen it
 			bool Button(std::string_view label);
+			// With something at its right end, for example the key that does what the label says
+			bool Button(std::string_view label, std::string_view value);
 			// The others are true when the value has changed.
 			bool Toggle(std::string_view label, bool& value);
 			bool Choice(std::string_view label, int& value, std::span<const std::string_view> names);
@@ -74,6 +80,8 @@ namespace Engine
 			// For the first frame of another page. Buttons that are still held do nothing.
 			void SetFocus(int item);
 			[[nodiscard]] int GetFocus() const { return m_Focus; }
+			// Where the text of the button with the focus is. Nothing if another item has it.
+			[[nodiscard]] const std::optional<UiRect>& GetFocusText() const { return m_FocusText; }
 			// The height of the list so far
 			[[nodiscard]] float GetUsedHeight() const { return m_Next.y - m_Start.y; }
 
@@ -91,7 +99,7 @@ namespace Engine
 					int Direction = 0; // -1 for left, 1 for right
 			};
 
-			Item AddItem(std::string_view label);
+			Item AddItem(std::string_view label, bool isCentered = false);
 			void DrawValue(const Item& item, std::string_view text);
 
 			UiCanvas* m_Canvas = nullptr;
@@ -106,6 +114,7 @@ namespace Engine
 			int m_Focus = 0;
 			int m_Count = 0; // In this frame so far
 			int m_LastCount = 0;
+			std::optional<UiRect> m_FocusText; // In this frame
 			int m_Dragged = -1; // The slider that the mouse holds
 			bool m_IsNewPage = true;
 			bool m_IsMouseUsed = false;

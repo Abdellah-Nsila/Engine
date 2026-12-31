@@ -54,6 +54,7 @@ namespace Engine
 		m_Start = position;
 		m_Next = position;
 		m_Width = width;
+		m_FocusText.reset();
 		m_Count = 0;
 		m_HasMoved = false;
 		m_HasChosen = false;
@@ -91,7 +92,7 @@ namespace Engine
 		}
 	}
 
-	UiMenu::Item UiMenu::AddItem(std::string_view label)
+	UiMenu::Item UiMenu::AddItem(std::string_view label, bool isCentered)
 	{
 		const int index = m_Count++;
 		Item item;
@@ -111,9 +112,14 @@ namespace Engine
 
 		m_Canvas->DrawRectangle(
 			item.Rect, { .Color = item.HasFocus ? Style.Focus : Style.Item, .CornerRadius = Style.CornerRadius });
+		const float width = isCentered ? m_Canvas->MeasureText(label, Style.TextSize) : 0.0f;
+		const float left =
+			isCentered ? item.Rect.GetCenter().x - width * 0.5f : item.Rect.Position.x + Style.TextSize * 0.8f;
 		m_Canvas->DrawText(
-			label, { item.Rect.Position.x + Style.TextSize * 0.8f, item.Rect.GetCenter().y },
+			label, { left, item.Rect.GetCenter().y },
 			{ .Color = item.HasFocus ? Style.FocusText : Style.Text, .Size = Style.TextSize, .Weight = 0.02f });
+		if (isCentered && item.HasFocus)
+			m_FocusText = { { left, item.Rect.GetCenter().y - Style.TextSize * 0.5f }, { width, Style.TextSize } };
 		return item;
 	}
 
@@ -128,9 +134,18 @@ namespace Engine
 
 	bool UiMenu::Button(std::string_view label)
 	{
+		const Item item = AddItem(label, Style.IsCentered);
+		const bool isChosen = item.IsAccepted || item.IsClicked;
+		m_HasChosen = m_HasChosen || isChosen;
+		return isChosen;
+	}
+
+	bool UiMenu::Button(std::string_view label, std::string_view value)
+	{
 		const Item item = AddItem(label);
 		const bool isChosen = item.IsAccepted || item.IsClicked;
 		m_HasChosen = m_HasChosen || isChosen;
+		DrawValue(item, value);
 		return isChosen;
 	}
 

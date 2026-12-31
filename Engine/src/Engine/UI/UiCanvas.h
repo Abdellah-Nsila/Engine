@@ -71,6 +71,8 @@ namespace Engine
 				const glm::vec2& center, float radius, float width, float start, float end,
 				const glm::vec4& color = Color::White);
 			void DrawImage(const Ref<Texture>& image, const UiRect& rect, const SpriteStyle& style = {});
+			// The same for a part of an image, such as one picture of a sheet
+			void DrawSprite(const Sprite& sprite, const UiRect& rect, const SpriteStyle& style = {});
 			// The position is the left end, the middle or the right end of the text, at half the height
 			// of its capital letters. So a text sits in the middle of a button without any math.
 			void DrawText(std::string_view text, const glm::vec2& position, const UiTextStyle& style = {});

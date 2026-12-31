@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Abdellah Nsila
+
 #include "Engine/Assets/AssetManager.h"
 #include "Engine/Audio/Audio.h"
 #include "Engine/Audio/Sound.h"

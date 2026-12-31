@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Abdellah Nsila
+
 #pragma once
 
 // Everything a game needs. An application also includes "Engine/Core/EntryPoint.h" in

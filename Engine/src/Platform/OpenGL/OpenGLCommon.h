@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Abdellah Nsila
+
 #pragma once
 
 // Included by the .cpp files of the OpenGL backend only.

@@ -1,4 +1,4 @@
-# Matches the style described in CLAUDE.md, section 15.
+# The code style of the project. scripts/format.sh applies it.
 Language: Cpp
 BasedOnStyle: LLVM
 Standard: c++20

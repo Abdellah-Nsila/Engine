@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Abdellah Nsila
+
 #include "Demos/Bricks.h"
 #include "Demos/Lighting.h"
 #include "Demos/Materials.h"

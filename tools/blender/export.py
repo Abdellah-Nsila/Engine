@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Abdellah Nsila
+
 """Exports the open .blend file as a .glb for the engine.
 
 Use scripts/export.sh, which starts Blender with this script.

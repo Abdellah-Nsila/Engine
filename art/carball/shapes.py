@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Abdellah Nsila
+
 """What the scripts for the models of CarBall share: materials, and meshes made from lists of faces."""
 
 import os

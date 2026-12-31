@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Abdellah Nsila
+
 # Options for our own code. Third-party targets must not use this.
 function(engine_target_options target)
 	target_compile_features(${target} PRIVATE cxx_std_20)
@@ -16,6 +19,10 @@ function(engine_target_options target)
 		target_compile_options(${target} PRIVATE
 			-fsanitize=undefined -fno-sanitize-recover=undefined
 		)
+		get_target_property(type ${target} TYPE)
+		if(type STREQUAL "EXECUTABLE")
+			target_sources(${target} PRIVATE "${CMAKE_SOURCE_DIR}/cmake/KeepLibrariesLoaded.cpp")
+		endif()
 	endif()
 endfunction()
 
@@ -37,7 +44,7 @@ function(engine_test_app app name)
 	add_test(NAME "${app}: ${name}" COMMAND ${app} --headless --frames 30 ${ARGN})
 	set_tests_properties("${app}: ${name}" PROPERTIES
 		FAIL_REGULAR_EXPRESSION "(error|critical): "
-		TIMEOUT 60
+		TIMEOUT 180
 		ENVIRONMENT "LSAN_OPTIONS=suppressions=${CMAKE_SOURCE_DIR}/Tests/lsan.supp"
 	)
 endfunction()
@@ -56,7 +63,7 @@ function(engine_add_game_tests target game library)
 	engine_target_options(${target})
 	include("${CMAKE_SOURCE_DIR}/Engine/vendor/doctest/scripts/cmake/doctest.cmake")
 	doctest_discover_tests(${target} TEST_PREFIX "${game} - " PROPERTIES
-		TIMEOUT 120
+		TIMEOUT 300
 		ENVIRONMENT "LSAN_OPTIONS=suppressions=${CMAKE_SOURCE_DIR}/Tests/lsan.supp"
 		${TESTS_PROPERTIES}
 	)

@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Abdellah Nsila
+
 """The sounds of Wickling that we made ourselves. Run it with: python3 tools/sounds/wickling.py
 
 The music, the strikes, the steps and some hits are recordings of other people, see assets/CREDITS.md.

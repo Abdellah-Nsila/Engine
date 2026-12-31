@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Abdellah Nsila
+
 #include "enginepch.h"
 #include "Engine/Renderer/Camera.h"
 #include "Engine/Core/Math.h"

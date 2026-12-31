@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Abdellah Nsila
+
 #include "enginepch.h"
 #include "Engine/RHI/Texture.h"
 #include "Engine/Core/Assert.h"

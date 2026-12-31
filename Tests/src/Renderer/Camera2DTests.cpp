@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Abdellah Nsila
+
 #include "Engine/Renderer/Camera2D.h"
 #include "Engine/Renderer/Color.h"
 

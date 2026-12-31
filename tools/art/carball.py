@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Abdellah Nsila
+
 """Draws the images of CarBall: grass, glass, the net and the ball.
 
 python3 tools/art/carball.py

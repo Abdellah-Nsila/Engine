@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Abdellah Nsila
+
 # Adds the editor to the menu of your desktop, with its icon. It is only for your user, and needs no password.
 # Run it again if you move this folder.
 #

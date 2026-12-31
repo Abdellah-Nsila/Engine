@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Abdellah Nsila
+
 """The sounds of CarBall. Run it with: python3 tools/sounds/carball.py"""
 
 from synth import *

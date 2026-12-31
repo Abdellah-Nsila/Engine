@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Abdellah Nsila
+
 #include "Panels/AssetsPanel.h"
 #include "EditorSettings.h"
 #include "EntityTemplates.h"

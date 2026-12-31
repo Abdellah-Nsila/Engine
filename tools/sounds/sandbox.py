@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Abdellah Nsila
+
 """The sounds of the Sandbox. Run it with: python3 tools/sounds/sandbox.py"""
 
 from synth import *

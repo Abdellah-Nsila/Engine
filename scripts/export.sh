@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Abdellah Nsila
+
 # Exports a Blender file for the engine: ./scripts/export.sh art/mygame/Car.blend
 # The result is assets/mygame/Car.glb. A second argument chooses another file.
 set -euo pipefail

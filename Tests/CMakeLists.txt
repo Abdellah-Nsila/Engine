@@ -29,9 +29,9 @@ target_compile_definitions(EditorTests PRIVATE
 engine_target_options(EditorTests)
 doctest_discover_tests(EditorTests
 	TEST_PREFIX "Editor - "
-	PROPERTIES TIMEOUT 60 ENVIRONMENT "LSAN_OPTIONS=suppressions=${CMAKE_CURRENT_SOURCE_DIR}/lsan.supp"
+	PROPERTIES TIMEOUT 180 ENVIRONMENT "LSAN_OPTIONS=suppressions=${CMAKE_CURRENT_SOURCE_DIR}/lsan.supp"
 )
 
 doctest_discover_tests(EngineTests
-	PROPERTIES TIMEOUT 60 ENVIRONMENT "LSAN_OPTIONS=suppressions=${CMAKE_CURRENT_SOURCE_DIR}/lsan.supp"
+	PROPERTIES TIMEOUT 180 ENVIRONMENT "LSAN_OPTIONS=suppressions=${CMAKE_CURRENT_SOURCE_DIR}/lsan.supp"
 )

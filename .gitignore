@@ -21,3 +21,10 @@ callgrind.out.*
 
 # Map of the code, made by `graphify update .`
 /graphify-out/
+
+# Working notes and editor settings of the developer
+/CLAUDE.md
+/context.md
+/PROGRESS.md
+/.vscode/
+/.claude/

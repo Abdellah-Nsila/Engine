@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Abdellah Nsila
+
 # Settings that apply to every target, ours and third party.
 
 set(CMAKE_CXX_STANDARD 20)

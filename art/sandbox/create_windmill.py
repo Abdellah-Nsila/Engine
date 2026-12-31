@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Abdellah Nsila
+
 """Creates Windmill.blend. The custom property on the sails becomes a component of the Sandbox.
 
 blender --background --factory-startup --python art/sandbox/create_windmill.py

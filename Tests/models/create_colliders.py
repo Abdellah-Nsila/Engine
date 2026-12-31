@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Abdellah Nsila
+
 """Creates Colliders.blend: shapes for physics, which are recognized by their names.
 
 blender --background --factory-startup --python Tests/models/create_colliders.py

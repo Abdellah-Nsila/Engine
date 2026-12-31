@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.25)
 
 project(Engine
-	VERSION 0.1.0
+	VERSION 1.0.0
 	DESCRIPTION "A C++ game engine for 3D and 2D games"
 	LANGUAGES C CXX
 )

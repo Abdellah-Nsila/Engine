@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Abdellah Nsila
+
 #pragma once
 
 // Marks code for the Tracy profiler. Without ENGINE_PROFILE the macros disappear.

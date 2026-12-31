@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Abdellah Nsila
+
 """Draws the logo of the engine: a cube with an E on its side.
 
 Writes assets/engine/Logo.svg and Logo.png. The PNG needs the Python package Pillow.

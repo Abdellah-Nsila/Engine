@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Abdellah Nsila
+
 # Formats our C++ code with clang-format. Third-party code is never touched.
 #
 #   scripts/format.sh            rewrite the files

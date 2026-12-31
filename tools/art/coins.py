@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Abdellah Nsila
+
 """Draws assets/sandbox/textures/Coins.png: a turning coin, 8 pictures of 32x32 pixels."""
 
 import math

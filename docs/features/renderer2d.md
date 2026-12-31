@@ -54,7 +54,7 @@ class GameLayer : public Layer
 ## Speed
 
 One draw call holds any number of things with up to 16 different images. Put small pictures
-together into one sprite sheet if you have many. On the laptop in CLAUDE.md, 10,000 animated
+together into one sprite sheet if you have many. On a laptop with an i5-1135G7, 10,000 animated
 sprites need 0.9 ms of CPU and 2.1 ms of GPU time at 1920x1080.
 
 ## Limits

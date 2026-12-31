@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Abdellah Nsila
+
 """Creates Car.blend: a small buggy with a rocket. The game colors the object "Paint" and moves the wheels.
 
 blender --background --factory-startup --python art/carball/create_car.py

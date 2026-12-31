@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Abdellah Nsila
+
 """Creates Stadium.blend: the field, the goals, the glass, the stands and the people.
 
 blender --background --factory-startup --python art/carball/create_stadium.py

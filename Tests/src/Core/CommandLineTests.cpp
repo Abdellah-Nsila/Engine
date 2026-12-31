@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Abdellah Nsila
+
 #include <doctest/doctest.h>
 
 #include "Engine/Core/CommandLine.h"

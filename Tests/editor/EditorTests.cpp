@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Abdellah Nsila
+
 #include "EditorDriver.h"
 #include "TestSounds.h"
 #include "Widgets.h"
@@ -430,7 +433,7 @@ TEST_CASE("Editor: flies through the scene without using shortcuts")
 	driver.SetMouseButton(MouseButton::Right, true);
 	CHECK(camera.IsFlying());
 	driver.SetKey(ImGuiKey_W, true);
-	driver.RunSeconds(0.3f);
+	driver.RunFrames(18);
 	driver.SetKey(ImGuiKey_W, false);
 	driver.SetKey(ImGuiKey_E, true);
 	driver.RunFrames(5);
@@ -438,14 +441,14 @@ TEST_CASE("Editor: flies through the scene without using shortcuts")
 	CHECK(driver.GetEditor().GetViewport().GetTool() == Tool::Move); // E is a direction now.
 	CHECK(glm::dot(camera.GetView().Position - start, direction) > 0.5f);
 	driver.SetMouseButton(MouseButton::Right, false);
-	driver.RunSeconds(0.6f);
+	driver.RunFrames(36);
 	CHECK_FALSE(camera.IsFlying());
 	CHECK_FALSE(camera.IsMoving());
 	CHECK(driver.GetApplication().GetWindow().GetCursorMode() == CursorMode::Normal);
 
 	// F brings the selection back.
 	driver.Press(ImGuiKey_F);
-	driver.RunSeconds(0.8f);
+	driver.RunFrames(48);
 	CHECK(
 		glm::distance(
 			driver.GetScreenPoint(driver.GetDocument().GetSelected().GetTransform().Position),
@@ -454,7 +457,7 @@ TEST_CASE("Editor: flies through the scene without using shortcuts")
 	const glm::vec3 far = camera.GetView().Position;
 	driver.MoveMouse(driver.GetViewportPoint(0.5f, 0.5f));
 	driver.Scroll(3.0f);
-	driver.RunSeconds(0.6f);
+	driver.RunFrames(36);
 	CHECK(glm::length(camera.GetView().Position) < glm::length(far));
 	CHECK_FALSE(driver.GetDocument().GetSelection().empty()); // Looking around does not select.
 }

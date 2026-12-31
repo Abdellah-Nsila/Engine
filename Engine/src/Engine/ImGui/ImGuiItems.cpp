@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Abdellah Nsila
+
 #include "Engine/ImGui/ImGuiItems.h"
 
 // This file is a part of the ImGui target, because ImGui calls the functions at the end.

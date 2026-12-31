@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Abdellah Nsila
+
 """Creates Features.blend, which contains everything that the engine can import.
 
 blender --background --factory-startup --python Tests/models/create_features.py

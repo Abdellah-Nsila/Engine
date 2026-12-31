@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Abdellah Nsila
+
 """Small tools to calculate sounds. A sound is an array of numbers from -1 to 1, with RATE of them for each second.
 
 The scripts next to this file use it. They need numpy, and ffmpeg for .ogg files.

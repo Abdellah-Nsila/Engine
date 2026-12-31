@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Abdellah Nsila
+
 #pragma once
 
 // Letters of the icon font assets/editor/fonts/Lucide.ttf. All icons: https://lucide.dev/icons

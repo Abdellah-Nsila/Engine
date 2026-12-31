@@ -1,18 +1,22 @@
 # Engine
 
+[![CI](https://github.com/Abdellah-Nsila/Engine/actions/workflows/ci.yml/badge.svg)](https://github.com/Abdellah-Nsila/Engine/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/Abdellah-Nsila/Engine)](https://github.com/Abdellah-Nsila/Engine/releases/latest)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
 A C++20 game engine for 3D and 2D games, inspired by [TheCherno's Hazel](https://github.com/TheCherno/Hazel).
 It runs on Linux with OpenGL 4.6.
 
 Two games are built with it: **[CarBall](Games/CarBall/README.md)**, football with rocket cars, and
 **[Wickling](Games/Wickling/README.md)**, a 2D action game in dark caves.
 
-![CarBall](docs/images/carball.jpg)
+![CarBall](docs/images/carball.gif)
 
-![Wickling](docs/images/wickling.jpg)
+![Wickling](docs/images/wickling.gif)
 
 ![The editor](docs/images/editor.jpg)
 
-> The engine is under construction. [PROGRESS.md](PROGRESS.md) shows what works today and what comes next.
+Ready programs for Linux are on the [releases page](https://github.com/Abdellah-Nsila/Engine/releases). [CHANGELOG.md](CHANGELOG.md) lists what changed.
 
 ## Install
 
@@ -94,3 +98,10 @@ cmake --install build/dist --component Applications --prefix MyFolder
 - [Blender](docs/BLENDER.md): how to export models
 - [Architecture](docs/ARCHITECTURE.md): structure and decisions
 - [Dependencies](docs/DEPENDENCIES.md): libraries, versions and licenses
+
+## Contributing and license
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) before you send a change.
+
+The code and our own pictures, models and sounds are under the [MIT license](LICENSE). Libraries and files made by
+others keep their own licenses, see [docs/DEPENDENCIES.md](docs/DEPENDENCIES.md) and [assets/CREDITS.md](assets/CREDITS.md).

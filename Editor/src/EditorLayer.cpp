@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Abdellah Nsila
+
 #include "EditorLayer.h"
 #include "Icons.h"
 #include "Theme.h"

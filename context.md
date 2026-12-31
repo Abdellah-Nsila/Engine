@@ -5,8 +5,7 @@ Status and history are in [PROGRESS.md](PROGRESS.md).
 
 ## Where we are
 
-- Branches: `feature/<name>` from `develop`, merged back with `--no-ff` when tested. The old `feat/m*` branches are part of
-  `develop`. Deleting them is up to the owner.
+- Branches: `feature/<name>` from `develop`, merged back with `--no-ff` when tested and then deleted.
 
 ## How to continue
 
@@ -79,7 +78,10 @@ way), strikes in four directions with a bounce, wax that heals, creatures, thorn
   flare (tap), thorns cost one flame and bring the hero back to safe ground, lanterns save, death returns to the last one.
   Keys are the same: arrows, Z jump, X strike, C dash, A heal and flare. Menus: start, four profiles, options, quit.
 - **Files**: `Room`, `MoveBox`, `Hero`, `Creature`, `World` (rules), `WorldView`, `WorldSounds`, `Hud`, `Session`,
-  `GameSettings`, `SaveGame`, `PlayerInput`, `GameLayer`, `WicklingApp`.
+  `GameSettings` (with `SaveGames`), `PlayerInput`, `GameLayer`, `WicklingApp`.
+- **`WorldView` belongs to one room.** `Session` makes a new one when `World` reports `RoomEntered`, because the scene is new.
+- **Look at a place**: `--room garden --place 12,4 --everything --skip 2 --script "right:1,strike:0.1" --saves none`, together with
+  `--headless --frames 3 --screenshot x.png`.
 - **Six rooms in a row**: hearth, chimney, garden, windhall (dash), bridge, throne (queen).
 - **Not ours, all listed in `assets/CREDITS.md`**: fonts Cinzel and EB Garamond (OFL), music and some sounds (CC0).
 - **Commits have no line about Claude.** The owner asked for that on 2026-12-31.

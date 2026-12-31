@@ -150,6 +150,19 @@ TEST_CASE_FIXTURE(GameFixture, "Wickling: from the title into a new game and bac
 		Wait(0.1f);
 		CHECK(game.GetSession()->GetWorld().GetProgress().Seconds > seconds);
 	}
+	SUBCASE("the key that closes the menu is not a jump")
+	{
+		Wait(0.5f);
+		Press(Key::Escape);
+		Hold(Key::Z); // Continue
+		Wait(0.5f);
+		REQUIRE(game.GetPage() == Page::None);
+		CHECK(game.GetSession()->GetWorld().GetHero().Jumps == 0);
+		Release(Key::Z);
+		Wait(0.1f);
+		Press(Key::Z);
+		CHECK(game.GetSession()->GetWorld().GetHero().Jumps == 1);
+	}
 	SUBCASE("it is still there after a restart, until somebody clears it")
 	{
 		Wait(0.5f);
@@ -228,6 +241,27 @@ TEST_CASE_FIXTURE(GameFixture, "Wickling: lighting the beacon ends the game")
 	REQUIRE(game.GetPage() == Page::Ending);
 	Press(Key::Enter);
 	CHECK(game.GetPage() == Page::Title);
+}
+
+TEST_CASE_FIXTURE(GameFixture, "Wickling: a creature leaves something behind, and it goes away")
+{
+	GameLayer& game = Start({ .Room = "garden" });
+	World& world = game.GetSession()->GetWorld();
+	world.PlaceHero(world.GetRoom().Find('c')->Position - glm::vec2(1.8f, 0.0f));
+	const auto hasRemains = [&] { return static_cast<bool>(world.GetScene().FindEntity("Remains")); };
+	bool wasThere = false;
+	const size_t count = world.GetCreatures().size();
+	for (int i = 0; i < 40 && !wasThere; i++)
+	{
+		world.GetHero().SafeLeft = 1.0f;
+		Press(Key::X);
+		Wait(0.15f);
+		wasThere = hasRemains();
+	}
+	CHECK(wasThere);
+	CHECK(world.GetCreatures().size() == count - 1);
+	Wait(2.5f);
+	CHECK_FALSE(hasRemains());
 }
 
 TEST_CASE("Wickling settings: a damaged file is no problem")

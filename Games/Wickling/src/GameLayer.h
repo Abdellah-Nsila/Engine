@@ -103,6 +103,7 @@ namespace Wickling
 			bool m_IsClearing = false; // The next chosen game will be deleted.
 			int m_SlotToClear = 0;
 			std::optional<Action> m_ActionToBind; // Waits for a key
+			bool m_WaitsForRelease = false; // The button that closed a menu must not make the hero jump.
 			size_t m_ScriptStep = 0;
 			float m_ScriptTime = 0.0f;
 	};

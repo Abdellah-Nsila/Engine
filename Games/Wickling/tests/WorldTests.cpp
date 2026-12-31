@@ -312,3 +312,48 @@ TEST_CASE_FIXTURE(WorldFixture, "Wickling world: a room that does not exist is a
 	Run(1.0f, { .Move = 1.0f });
 	CHECK(Game->GetHero().IsOnGround);
 }
+
+// It walks away from dives, jumps over sweeps, and strikes when she is dazed. Nobody helps it with its life.
+TEST_CASE_FIXTURE(WorldFixture, "Wickling world: somebody with patience wins against the queen")
+{
+	using Mood = CreatureComponent::Mood;
+	int wins = 0;
+	int fights = 0;
+	for (; fights < 8 && wins == 0; fights++)
+	{
+		Start("throne", { .HasWind = true });
+		Game->PlaceHero({ 15.0f + static_cast<float>(fights), 3.0f });
+		float time = 0.0f;
+		while (time < 150.0f && Events[Kind::QueenDies] == 0 && Events[Kind::Death] == 0)
+		{
+			const Entity queen = Game->GetQueen();
+			time += Step;
+			const CreatureComponent& creature = queen.Get<CreatureComponent>();
+			const HeroComponent& hero = Game->GetHero();
+			const glm::vec2 place = queen.GetTransform().Position;
+			const glm::vec2 me = Game->GetHeroPosition();
+			const float way = place.x - me.x;
+			const float toQueen = way < 0.0f ? -1.0f : 1.0f;
+			const bool isDive =
+				creature.State == Mood::Attack || (creature.State == Mood::Aim && creature.Next == Mood::Attack);
+			HeroControls controls;
+			if (isDive)
+				controls.Move = std::abs(way) < 6.0f ? (me.x > 33.0f ? -1.0f : me.x < 11.0f ? 1.0f : -toQueen) : 0.0f;
+			else if (creature.State == Mood::Sweep)
+				controls.Jump = std::abs(way) < 6.5f && way * static_cast<float>(creature.Direction) < 1.0f;
+			else if (creature.State == Mood::Dazed)
+			{
+				controls.Move = std::abs(way) > 1.9f || hero.Direction != static_cast<int>(toQueen) ? toQueen : 0.0f;
+				controls.Strike = std::abs(way) < 3.0f && std::fmod(time, 0.4f) < 0.2f;
+			}
+			else if (hero.Life < HeroComponent::MaxLife && hero.Wax >= HeroComponent::HealCost)
+				controls.Heal = true;
+			Game->SetControls(controls);
+			Game->Update(Step);
+			for (const WorldEvent& event : Game->TakeEvents())
+				Events[event.Type]++;
+		}
+		wins += Events[Kind::QueenDies] > 0 ? 1 : 0;
+	}
+	CHECK(wins == 1);
+}

@@ -108,6 +108,7 @@ namespace Wickling
 		m_Page = page;
 		m_PageTime = 0.0f;
 		m_Menu.SetFocus(focus);
+		m_WaitsForRelease = page == Page::None;
 		Input::SetCursorMode(page == Page::None ? CursorMode::Hidden : CursorMode::Normal);
 	}
 
@@ -132,7 +133,10 @@ namespace Wickling
 			}
 			return step.Controls;
 		}
-		return ReadControls(Application::Get().GetInputState(), m_Settings.Bindings);
+		const HeroControls controls = ReadControls(Application::Get().GetInputState(), m_Settings.Bindings);
+		m_WaitsForRelease =
+			m_WaitsForRelease && (controls.Jump || controls.Strike || controls.Dash || controls.Heal || controls.Cast);
+		return m_WaitsForRelease ? HeroControls{ .Move = controls.Move, .Look = controls.Look } : controls;
 	}
 
 	void GameLayer::OnFixedUpdate(Timestep step)

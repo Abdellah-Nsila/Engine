@@ -651,8 +651,9 @@ namespace Wickling
 		{
 			for (const Entity entity : m_World.GetCreatures())
 			{
-				if (glm::distance(glm::vec2(entity.GetTransform().Position), event.Position) > 0.01f ||
-					entity.GetChildren().IsEmpty())
+				// It has moved a little since the strike.
+				if (entity.Get<CreatureComponent>().IsAlive() || entity.GetChildren().IsEmpty() ||
+					glm::distance(glm::vec2(entity.GetTransform().Position), event.Position) > 1.0f)
 					continue;
 				const Entity picture = *entity.GetChildren().begin();
 				Entity copy = m_Scene.CreateEntity("Remains");
